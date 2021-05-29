@@ -2,7 +2,7 @@
 using Trader.Models;
 
 namespace Trader.Exchanges {
-    public abstract class Exchange<T> {
+    public abstract class Exchange {
         public abstract List<Coin> GetCoins();
     }
 }

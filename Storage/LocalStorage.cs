@@ -2,6 +2,7 @@
 using System.IO;
 using Trader.Models;
 using SQLite;
+using Trader.Models.Coinbase;
 using Trader.Models.CoinbasePro;
 
 namespace Trader.Storage {
@@ -18,7 +19,10 @@ namespace Trader.Storage {
                 //CoinbasePro Tables
                 Db.CreateTable<CoinbaseProAuth>();
                 Db.CreateTable<Product>();
-                
+
+                //Coinbase Tables
+                Db.CreateTable<CoinbaseAuth>();
+
                 return Db;
             }
         }

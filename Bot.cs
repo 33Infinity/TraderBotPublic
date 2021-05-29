@@ -1,18 +1,35 @@
 ﻿using System;
+using System.Collections.Generic;
 using Trader.Exchanges;
+using Trader.Models;
 
 namespace Trader
 {
     public class Bot
     {
         static void Main(string[] args) {
-            //var signature = Coinbase.GenerateSignature("1622246063.109", "GET", "/products", "", "oeDuC9OlFvxKq+26Ve4CIPgtjtqCZ2C/cHTFaxDjMJrT9zzI16Lk84mFwBPUnCemBLT1HO0vpf8Q044zg/tAyQ==");
-            Process();
+            while (!Console.KeyAvailable) {
+                Process();
+                System.Threading.Thread.Sleep(10000);
+            }
         }
 
         private static void Process() {
-            var coinbasePro = CoinbasePro.AuthenticateNew();
-            var coinbaseProCoins = coinbasePro.GetCoins();
+            List<Coin> coins = new List<Coin>();
+            Process(coins, CoinbasePro.AuthenticateNew());
+            Process(coins, Coinbase.AuthenticateNew());
+
+            Console.WriteLine(DateTime.Now);
+            foreach (var coin in coins) {
+                var line = $"Current price for {coin.Name} on exchange {coin.Exchange} is {coin.Price}";
+                Console.WriteLine(line);
+            }
+            Console.WriteLine();
+        }
+
+        private static void Process(List<Coin> someCoins, Exchange anExchange) {
+            var exchangeCoins = anExchange.GetCoins();
+            someCoins.AddRange(exchangeCoins);
         }
     }
 }
