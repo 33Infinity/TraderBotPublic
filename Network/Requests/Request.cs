@@ -6,6 +6,9 @@ using System.Text.Json;
 
 namespace Trader.Network.Requests {
     public static class Request {
+        internal static readonly string UserAgent =
+            $"{AssemblyVersionInformation.AssemblyProduct}/{AssemblyVersionInformation.AssemblyVersion} ({AssemblyVersionInformation.AssemblyTitle}; {AssemblyVersionInformation.AssemblyDescription})";
+
         public static WebRequest CreateRequest(string aUrl, string aRequestMethod) {
             var request = WebRequest.Create(aUrl) as HttpWebRequest;
             Debug.Assert(request != null, nameof(request) + " != null");
@@ -26,7 +29,13 @@ namespace Trader.Network.Requests {
             return JsonSerializer.Deserialize<T>(respbody);
         }
 
-        internal static readonly string UserAgent =
-            $"{System.AssemblyVersionInformation.AssemblyProduct}/{AssemblyVersionInformation.AssemblyVersion} ({AssemblyVersionInformation.AssemblyTitle}; {AssemblyVersionInformation.AssemblyDescription})";
+        public static T Get<T>(WebRequest aRequest, string aStringToRemove) {
+            string respbody = null;
+            using (var resp = aRequest.GetResponse().GetResponseStream()) {
+                var respR = new StreamReader(resp);
+                respbody = respR.ReadToEnd();
+            }
+            return JsonSerializer.Deserialize<T>(respbody.Replace(aStringToRemove, ""));
+        }
     }
 }

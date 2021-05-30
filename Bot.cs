@@ -20,6 +20,7 @@ namespace Trader
             Process(coins, Coinbase.AuthenticateNew());
             Process(coins, CryptoDotCom.AuthenticateNew());
             Process(coins, BTCAlpha.AuthenticateNew());
+            Process(coins, CurrencyDotCom.AuthenticateNew());
 
             Console.WriteLine(DateTime.Now);
             foreach (var coin in coins) {
