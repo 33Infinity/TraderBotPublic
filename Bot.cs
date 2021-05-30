@@ -21,6 +21,7 @@ namespace Trader
             Process(coins, CryptoDotCom.AuthenticateNew());
             Process(coins, BTCAlpha.AuthenticateNew());
             Process(coins, CurrencyDotCom.AuthenticateNew());
+            Process(coins, CEXIO.AuthenticateNew());
 
             Console.WriteLine(DateTime.Now);
             foreach (var coin in coins) {
