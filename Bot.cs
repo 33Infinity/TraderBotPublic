@@ -24,6 +24,7 @@ namespace Trader
             Process(coins, CEXIO.AuthenticateNew());
             Process(coins, EXMO.AuthenticateNew());
             Process(coins, Exrates.AuthenticateNew());
+            Process(coins, Liquid.AuthenticateNew());
 
             Console.WriteLine(DateTime.Now);
             foreach (var coin in coins) {
