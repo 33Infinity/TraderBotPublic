@@ -23,6 +23,7 @@ namespace Trader
             Process(coins, CurrencyDotCom.AuthenticateNew());
             Process(coins, CEXIO.AuthenticateNew());
             Process(coins, EXMO.AuthenticateNew());
+            Process(coins, Exrates.AuthenticateNew());
 
             Console.WriteLine(DateTime.Now);
             foreach (var coin in coins) {
