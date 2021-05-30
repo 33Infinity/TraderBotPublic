@@ -5,6 +5,7 @@ using Trader.Models;
 using Trader.Models.Coinbase;
 using Trader.Network.Requests;
 using Trader.Storage;
+using Trader.Utils;
 
 namespace Trader.Exchanges {
     public sealed class Coinbase : CoinbaseParent {
@@ -27,7 +28,7 @@ namespace Trader.Exchanges {
             var coins = new List<Coin>();
             foreach (var supportedProduct in SupportedProductIds) {
                 var coin = new Coin();
-                var name = GetDisplayNameFromSupportedProductType(supportedProduct);
+                var name = supportedProduct.FirstStringFromSplit('-');
                 coin.DisplayName = name;
                 coin.Name = name;
                 coin.Exchange = EXCHANGE_NAME;
@@ -38,8 +39,6 @@ namespace Trader.Exchanges {
             }
             return coins;
         }
-
-        private string GetDisplayNameFromSupportedProductType(string aSupportedType) => aSupportedType.Split('-')[0];
 
         private string BuildSpotPriceUrl(string aProductId) => $"{BASE_URL}/{Endpoints.PRICES}/{aProductId}/{Endpoints.SPOT}";
 

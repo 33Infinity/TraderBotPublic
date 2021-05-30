@@ -18,6 +18,7 @@ namespace Trader
             List<Coin> coins = new List<Coin>();
             Process(coins, CoinbasePro.AuthenticateNew());
             Process(coins, Coinbase.AuthenticateNew());
+            Process(coins, CryptoDotCom.AuthenticateNew());
 
             Console.WriteLine(DateTime.Now);
             foreach (var coin in coins) {
