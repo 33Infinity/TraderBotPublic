@@ -4,8 +4,8 @@
         public string product_type { get; set; }
         public string code { get; set; }
         public string name { get; set; }
-        public double? market_ask { get; set; }
-        public double? market_bid { get; set; }
+        public string market_ask { get; set; }
+        public string market_bid { get; set; }
         public int? indicator { get; set; }
         public string currency { get; set; }
         public string currency_pair_code { get; set; }

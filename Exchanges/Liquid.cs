@@ -1,4 +1,5 @@
 ﻿using System.Collections.Generic;
+using System.Net;
 using Trader.Models;
 using Trader.Models.Liquid;
 using Trader.Network.Requests;
@@ -34,7 +35,14 @@ namespace Trader.Exchanges {
 
         private List<Product> GetProducts() {
             var productRequest = Request.CreateRequest(BuildProductsUrl(), RequestMethods.GET);
+            AddAuthHeaders(productRequest);
             return Request.Get<List<Product>>(productRequest);
+        }
+
+        private void AddAuthHeaders(WebRequest aRequest) => Request.AddHeader(aRequest, HeaderNames.VERSON, "2");
+
+        private static class HeaderNames {
+            public const string VERSON = "X-Quoine-API-Version";
         }
 
         private static class Endpoints {
