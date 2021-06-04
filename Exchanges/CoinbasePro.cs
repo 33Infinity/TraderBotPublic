@@ -6,13 +6,14 @@ using Trader.Models;
 using Trader.Models.CoinbasePro;
 using Trader.Network.Requests;
 using Trader.Storage;
+using Trader.Utils;
 
 namespace Trader.Exchanges {
     public sealed class CoinbasePro : CoinbaseParent {
         private const string BASE_URL = "https://api.pro.coinbase.com";
         private const string PRODUCT_CACHE_KEY = "PRODUCT_CACHE_KEY";
         private const string EXCHANGE_NAME = "CoinbasePro";
-        private string Secret { get; set; }
+        public override string Name => EXCHANGE_NAME;
         private string Passphrase { get; }
 
         private string BuildTimeUrl => $"{BASE_URL}/{Endpoints.TIME}";
@@ -23,6 +24,12 @@ namespace Trader.Exchanges {
             Secret = aSecret;
             Passphrase = aPassphrase;
         }
+
+        public override decimal GetCurrentBalance(string aCurrency) => throw new NotImplementedException();
+
+        public override bool Convert(string aFromCurrency, string aToCurrency) => throw new NotImplementedException();
+
+        public override bool Transfer(string aPotentialTransferToExchange, string aPotentialTransferCurrencyType, in decimal aPotentialTransferStartingAmount) => throw new NotImplementedException();
 
         public static CoinbasePro AuthenticateNew() {
             var auth = SqlHelper.Select<CoinbaseProAuth>().FirstOrDefault();
@@ -52,13 +59,13 @@ namespace Trader.Exchanges {
                     Tradable = !product.trading_disabled
                 };
                 var productTicker = GetProductTicker(product.id);
-                coin.Price = productTicker.price;
+                coin.Price = productTicker.price.ToDecimal();
                 coins.Add(coin);
             }
             return coins;
         }
 
-        private Time GetTime() => Request.Get<Time>(Request.CreateRequest(BuildTimeUrl, RequestMethods.GET));
+        public override string GetDepositAddress() => throw new NotImplementedException();
 
         private Ticker GetProductTicker(string aProductId) {
             var productTickerRequest = Request.CreateRequest(BuildProductTickerUrl(aProductId), RequestMethods.GET);
@@ -69,7 +76,7 @@ namespace Trader.Exchanges {
         private string BuildProductTickerUrl(string aProductId) => $"{BASE_URL}/{Endpoints.PRODUCTS}/{aProductId}/{Endpoints.PRODUCT_TICKER}";
 
         private void AddAuthHeaders(WebRequest aRequest, string aPartialUrl, string aBody = "") {
-            var time = GetTime();
+            var time = GetTime(BuildTimeUrl);
             Request.AddHeader(aRequest, HeaderNames.CB_ACCESS_KEY, Key);
             Request.AddHeader(aRequest, HeaderNames.CB_ACCESS_PASSPHRASE, Passphrase);
             Request.AddHeader(aRequest, HeaderNames.CB_ACCESS_TIMESTAMP, time.epoch.ToString());

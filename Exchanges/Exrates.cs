@@ -2,11 +2,20 @@
 using Trader.Models;
 using Trader.Models.Exrates;
 using Trader.Network.Requests;
+using Trader.Utils;
 
 namespace Trader.Exchanges {
     public class Exrates : Exchange {
         private const string BASE_URL = "https://api.exrates.me/v1/public";
         private const string EXCHANGE_NAME = "Exrates";
+        public override string Name => EXCHANGE_NAME;
+
+        public override decimal GetCurrentBalance(string aCurrency) => throw new System.NotImplementedException();
+
+        public override bool Convert(string aFromCurrency, string aToCurrency) => throw new System.NotImplementedException();
+
+        public override bool Transfer(string aPotentialTransferToExchange, string aPotentialTransferCurrencyType, in decimal aPotentialTransferStartingAmount) => throw new System.NotImplementedException();
+
         private static List<string> SupportedProductIds { get; } = new List<string> {"BTCUSD"};
         public static Exrates AuthenticateNew() => new Exrates();
         public override List<Coin> GetCoins() {
@@ -19,11 +28,13 @@ namespace Trader.Exchanges {
                 coin.Exchange = EXCHANGE_NAME;
                 coin.Tradable = true;
                 var ticker = GetTicker(supportedProduct);
-                coin.Price = ticker.data.last;
+                coin.Price = ticker.data.last.ToDecimal();
                 coins.Add(coin);
             }
             return coins;
         }
+
+        public override string GetDepositAddress() => throw new System.NotImplementedException();
 
         private string BuildTickerUrl(string aProductId) => $"{BASE_URL}/{Endpoints.TICKER}?{Endpoints.PAIR}={aProductId}";
 

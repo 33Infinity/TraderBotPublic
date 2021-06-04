@@ -15,6 +15,7 @@ namespace Trader.Storage {
                 Db = new SQLiteConnection(DbPath);
                 //Base Tables
                 Db.CreateTable<MemCache>();
+                Db.CreateTable<Transfer>();
 
                 //CoinbasePro Tables
                 Db.CreateTable<CoinbaseProAuth>();

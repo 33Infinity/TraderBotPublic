@@ -4,6 +4,6 @@
         public string Name { get; set; }
         public string DisplayName { get; set; }
         public bool Tradable { get; set; }
-        public string Price { get; set; }
+        public decimal Price { get; set; }
     }
 }

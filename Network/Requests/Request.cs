@@ -21,21 +21,32 @@ namespace Trader.Network.Requests {
         public static void AddHeader(WebRequest aRequest, string aHeaderName, string aHeaderValue) => aRequest.Headers[aHeaderName] = aHeaderValue;
 
         public static T Get<T>(WebRequest aRequest) {
-            string respbody = null;
-            using (var resp = aRequest.GetResponse().GetResponseStream()) {
-                var respR = new StreamReader(resp);
-                respbody = respR.ReadToEnd();
+            try {
+                string respbody = null;
+                using (var resp = aRequest.GetResponse().GetResponseStream()) {
+                    var respR = new StreamReader(resp);
+                    respbody = respR.ReadToEnd();
+                }
+                return JsonSerializer.Deserialize<T>(respbody);
+            } catch (Exception ex)  {
+                Console.WriteLine(ex.Message);
+                Console.Write($"Web request exception occurred in ${typeof(T)} exchange");
             }
-            return JsonSerializer.Deserialize<T>(respbody);
+            return default;
         }
 
         public static T Get<T>(WebRequest aRequest, string aStringToRemove) {
-            string respbody = null;
-            using (var resp = aRequest.GetResponse().GetResponseStream()) {
-                var respR = new StreamReader(resp);
-                respbody = respR.ReadToEnd();
+            try {
+                string respbody = null;
+                using (var resp = aRequest.GetResponse().GetResponseStream()) {
+                    var respR = new StreamReader(resp);
+                    respbody = respR.ReadToEnd();
+                }
+                return JsonSerializer.Deserialize<T>(respbody.Replace(aStringToRemove, ""));
+            } catch {
+                Console.Write($"Web request exception occurred in ${typeof(T)} exchange");
             }
-            return JsonSerializer.Deserialize<T>(respbody.Replace(aStringToRemove, ""));
+            return default;
         }
     }
 }
