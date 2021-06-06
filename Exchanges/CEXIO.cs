@@ -33,7 +33,7 @@ namespace Trader.Exchanges {
 
         public override bool Convert(string aFromCurrency, string aToCurrency) => throw new NotImplementedException();
 
-        public override bool Transfer(string aPotentialTransferToExchange, string aPotentialTransferCurrencyType, in decimal aPotentialTransferStartingAmount, Exchange anExchange) => throw new NotImplementedException();
+        public override Transfer Transfer(Transfer aTransfer, Exchange anExchange) => throw new NotImplementedException();
 
         public static CEXIO AuthenticateNew() {
             var auth = SqlHelper.Select<CEXIOAuth>().FirstOrDefault();

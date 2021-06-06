@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading;
 using Trader.Exchanges;
 using Trader.Models;
+using Trader.Storage;
 using static Trader.Storage.SqlHelper;
 
 namespace Trader {
@@ -13,7 +14,7 @@ namespace Trader {
             //    Process();
             //    Thread.Sleep(10000);
             //}
-            var exchange = CoinbasePro.AuthenticateNew();
+            var exchange = Bitmart.AuthenticateNew();
             exchange.GetDepositAddress("USDC");
         }
 
@@ -122,7 +123,14 @@ namespace Trader {
             var currentExchange = someExchanges.Find(eachExchange => eachExchange.Name == aPotentialTransfer.FromExchange);
             var toExchange = someExchanges.Find(eachExchange => eachExchange.Name == aPotentialTransfer.ToExchange);
             if (currentExchange == null || toExchange == null) return false;
-            return currentExchange.Transfer(aPotentialTransfer.ToExchange, aPotentialTransfer.CurrencyType, aPotentialTransfer.StartingAmount, toExchange);
+            var transfer = currentExchange.Transfer(aPotentialTransfer, toExchange);
+            if (transfer == null) return false;
+            Insert(transfer);
+            return ConfirmTransfer(transfer);
+        }
+
+        private static bool ConfirmTransfer(Transfer aTransferToConfirm) {
+            return true;
         }
 
         private static bool Convert(string aFromCurrency, string aToCurrency, Exchange anExchange) => anExchange.Convert(aFromCurrency, aToCurrency);

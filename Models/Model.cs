@@ -10,5 +10,7 @@ namespace Trader.Models {
         public int row_id { get; set; }
         [Timestamp]
         public DateTime datetime_insert { get; set; }
+
+        public object Shallowcopy() => MemberwiseClone();
     }
 }

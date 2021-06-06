@@ -14,6 +14,6 @@ namespace Trader.Exchanges {
 
         public abstract bool Convert(string aFromCurrency, string aToCurrency);
 
-        public abstract bool Transfer(string aPotentialTransferToExchange, string aPotentialTransferCurrencyType, in decimal aPotentialTransferStartingAmount, Exchange anExchange);
+        public abstract Transfer Transfer(Transfer aTransfer, Exchange anExchange);
     }
 }

@@ -15,7 +15,7 @@ namespace Trader.Exchanges {
 
         public override bool Convert(string aFromCurrency, string aToCurrency) => throw new System.NotImplementedException();
 
-        public override bool Transfer(string aPotentialTransferToExchange, string aPotentialTransferCurrencyType, in decimal aPotentialTransferStartingAmount, Exchange anExchange) => throw new System.NotImplementedException();
+        public override Transfer Transfer(Transfer aTransfer, Exchange anExchange) => throw new System.NotImplementedException();
 
         public static EXMO AuthenticateNew() => new EXMO();
         public override List<Coin> GetCoins() {

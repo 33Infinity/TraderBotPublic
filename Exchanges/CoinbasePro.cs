@@ -5,10 +5,12 @@ using System.Linq;
 using System.Net;
 using System.Security.Cryptography;
 using System.Text;
+using Newtonsoft.Json;
 using Trader.Models;
 using Trader.Models.CoinbasePro;
 using Trader.Models.CoinbasePro.Account;
 using Trader.Models.CoinbasePro.Public;
+using Trader.Models.CoinbasePro.Withdrawal;
 using Trader.Network.Requests;
 using Trader.Storage;
 using Trader.Utils;
@@ -43,9 +45,25 @@ namespace Trader.Exchanges {
 
         public override bool Convert(string aFromCurrency, string aToCurrency) => throw new NotImplementedException();
 
-        public override bool Transfer(string aPotentialTransferToExchange, string aPotentialTransferCurrencyType, in decimal aPotentialTransferStartingAmount, Exchange anExchange) {
-            var addressToSendTo = anExchange.GetDepositAddress(aPotentialTransferCurrencyType);
-            return false;
+        public override Transfer Transfer(Transfer aTransfer, Exchange anExchange) {
+            try {
+                var addressToSendTo = anExchange.GetDepositAddress(aTransfer.CurrencyType);
+                var withdrawalRequest = Request.CreateRequest(BuildWithdrawalUrl(), RequestMethods.POST);
+                AddAuthHeaders(withdrawalRequest, withdrawalRequest.RequestUri.AbsolutePath);
+                var cryptoRequest = new CryptoRequest {
+                    amount = aTransfer.StartingAmount.ToDouble(),
+                    currency = aTransfer.CurrencyType,
+                    crypto_address = addressToSendTo
+                };
+                var cryptResponse = Request.Post<CryptoResponse>(withdrawalRequest, JsonConvert.SerializeObject(cryptoRequest));
+                var transfer = (Transfer) aTransfer.Shallowcopy();
+                transfer.TransferId = cryptResponse.id;
+                transfer.EndingAmount = cryptResponse.amount.ToDecimal();
+                transfer.Fee = cryptResponse.fee;
+                return transfer;
+            } catch {
+                return null;
+            }
         }
 
         public static CoinbasePro AuthenticateNew() {
@@ -91,7 +109,7 @@ namespace Trader.Exchanges {
 
         private string BuildAccountsUrl() => $"{BASE_URL}/{Endpoints.ACCOUNTS}";
 
-        private string BuildCoinbaseAccountsUrl() => $"{BASE_URL}/{Endpoints.COINBASE_ACCOUNTS}";
+        private string BuildWithdrawalUrl() => $"{BASE_URL}/{Endpoints.WITHDRAWALS}/{Endpoints.CRYPTO}";
 
         private Ticker GetProductTicker(string aProductId) {
             var productTickerRequest = Request.CreateRequest(BuildProductTickerUrl(aProductId), RequestMethods.GET);
@@ -102,12 +120,6 @@ namespace Trader.Exchanges {
             var accountRequest = Request.CreateRequest(BuildAccountsUrl(), RequestMethods.GET);
             AddAuthHeaders(accountRequest, accountRequest.RequestUri.AbsolutePath);
             return Request.Get<List<Account>>(accountRequest);
-        }
-
-        private List<Models.CoinbasePro.Account.Coinbase> GetCoinbaseAccounts() {
-            var coinbaseAccountRequest = Request.CreateRequest(BuildCoinbaseAccountsUrl(), RequestMethods.GET);
-            AddAuthHeaders(coinbaseAccountRequest, coinbaseAccountRequest.RequestUri.AbsolutePath);
-            return Request.Get<List<Models.CoinbasePro.Account.Coinbase>>(coinbaseAccountRequest);
         }
 
         private void AddAuthHeaders(WebRequest aRequest, string aPartialUrl, string aBody = "") {
@@ -140,10 +152,10 @@ namespace Trader.Exchanges {
 
         private static class Endpoints {
             public const string ACCOUNTS = "accounts";
-            public const string ADDRESSES = "addresses";
-            public const string COINBASE_ACCOUNTS = "coinbase-accounts";
+            public const string CRYPTO = "crypto";
             public const string PRODUCTS = "products";
             public const string PRODUCT_TICKER = "ticker";
+            public const string WITHDRAWALS = "withdrawals";
         }
     }
 }
