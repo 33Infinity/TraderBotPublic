@@ -5,7 +5,7 @@ using Trader.Utils;
 
 namespace Trader.Exchanges {
     public abstract class CoinbaseParent : Exchange {
-        protected static List<string> SupportedProductIds { get; } = new List<string> {"BTC-USD"};
+        protected static List<string> SupportedProductIds { get; } = new List<string> {"BTC-USDT"};
         protected string Key { get; set; }
         protected string Secret { get; set; }
 

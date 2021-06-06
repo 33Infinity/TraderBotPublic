@@ -9,12 +9,13 @@ namespace Trader.Exchanges {
         private const string BASE_URL = "https://api.crypto.com/v2";
         private const string EXCHANGE_NAME = "Crypto.com";
         public override string Name => EXCHANGE_NAME;
+        public override List<Address> Addresses { get; }
 
         public override decimal GetCurrentBalance(string aCurrency) => throw new System.NotImplementedException();
 
         public override bool Convert(string aFromCurrency, string aToCurrency) => throw new System.NotImplementedException();
 
-        public override bool Transfer(string aPotentialTransferToExchange, string aPotentialTransferCurrencyType, in decimal aPotentialTransferStartingAmount) => throw new System.NotImplementedException();
+        public override bool Transfer(string aPotentialTransferToExchange, string aPotentialTransferCurrencyType, in decimal aPotentialTransferStartingAmount, Exchange anExchange) => throw new System.NotImplementedException();
 
         private static List<string> SupportedProductIds { get; } = new List<string> {"BTC_USDT"};
         public static CryptoDotCom AuthenticateNew() => new CryptoDotCom();
@@ -35,7 +36,7 @@ namespace Trader.Exchanges {
             return coins;
         }
 
-        public override string GetDepositAddress() => throw new System.NotImplementedException();
+        public override string GetDepositAddress(string aCurrencyType) => throw new System.NotImplementedException();
 
         private string BuildTickerPriceUrl(string aProductId) => $"{BASE_URL}/{Endpoints.PUBLIC}/{Endpoints.GET_TICKER}?{ParameterNames.INSTRUMENT_NAME}={aProductId}";
 

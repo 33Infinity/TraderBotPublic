@@ -21,12 +21,14 @@ namespace Trader.Storage {
                 Db.CreateTable<Transfer>();
 
                 //Bitmart Tables
+                Db.DropTable<BitmartAuth>();
                 Db.CreateTable<BitmartAuth>();
 
                 //CEXIO Tables
                 Db.CreateTable<CEXIOAuth>();
 
                 //CoinbasePro Tables
+                Db.DropTable<CoinbaseProAuth>();
                 Db.CreateTable<CoinbaseProAuth>();
                 Db.CreateTable<Product>();
 

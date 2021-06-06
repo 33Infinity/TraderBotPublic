@@ -9,10 +9,12 @@ using static Trader.Storage.SqlHelper;
 namespace Trader {
     public class Bot {
         private static void Main(string[] args) {
-            while (!Console.KeyAvailable) {
-                Process();
-                Thread.Sleep(10000);
-            }
+            //while (!Console.KeyAvailable) {
+            //    Process();
+            //    Thread.Sleep(10000);
+            //}
+            var exchange = CoinbasePro.AuthenticateNew();
+            exchange.GetDepositAddress("USDC");
         }
 
         private static void Process() {
@@ -118,7 +120,9 @@ namespace Trader {
 
         private static bool Transfer(Transfer aPotentialTransfer, List<Exchange> someExchanges) {
             var currentExchange = someExchanges.Find(eachExchange => eachExchange.Name == aPotentialTransfer.FromExchange);
-            return currentExchange != null && currentExchange.Transfer(aPotentialTransfer.ToExchange, aPotentialTransfer.CurrencyType, aPotentialTransfer.StartingAmount);
+            var toExchange = someExchanges.Find(eachExchange => eachExchange.Name == aPotentialTransfer.ToExchange);
+            if (currentExchange == null || toExchange == null) return false;
+            return currentExchange.Transfer(aPotentialTransfer.ToExchange, aPotentialTransfer.CurrencyType, aPotentialTransfer.StartingAmount, toExchange);
         }
 
         private static bool Convert(string aFromCurrency, string aToCurrency, Exchange anExchange) => anExchange.Convert(aFromCurrency, aToCurrency);

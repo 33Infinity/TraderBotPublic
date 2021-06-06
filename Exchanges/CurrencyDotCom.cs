@@ -10,12 +10,13 @@ namespace Trader.Exchanges {
         private const string BASE_URL = "https://marketcap.backend.currency.com/api/v1";
         private const string EXCHANGE_NAME = "Currency.com";
         public override string Name => EXCHANGE_NAME;
+        public override List<Address> Addresses { get; }
 
         public override decimal GetCurrentBalance(string aCurrency) => throw new NotImplementedException();
 
         public override bool Convert(string aFromCurrency, string aToCurrency) => throw new NotImplementedException();
 
-        public override bool Transfer(string aPotentialTransferToExchange, string aPotentialTransferCurrencyType, in decimal aPotentialTransferStartingAmount) => throw new NotImplementedException();
+        public override bool Transfer(string aPotentialTransferToExchange, string aPotentialTransferCurrencyType, in decimal aPotentialTransferStartingAmount, Exchange anExchange) => throw new NotImplementedException();
 
         public static CurrencyDotCom AuthenticateNew() => new CurrencyDotCom();
         public override List<Coin> GetCoins() {
@@ -32,7 +33,7 @@ namespace Trader.Exchanges {
             return coins;
         }
 
-        public override string GetDepositAddress() => throw new NotImplementedException();
+        public override string GetDepositAddress(string aCurrencyType) => throw new NotImplementedException();
 
         private string BuildMarketDataUrl => $"{BASE_URL}/{Endpoints.SUMMARY}";
 

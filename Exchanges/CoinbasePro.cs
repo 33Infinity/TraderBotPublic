@@ -18,31 +18,39 @@ namespace Trader.Exchanges {
         private const string BASE_URL = "https://api.pro.coinbase.com";
         private const string PRODUCT_CACHE_KEY = "PRODUCT_CACHE_KEY";
         private const string EXCHANGE_NAME = "CoinbasePro";
+        private const string BASE_STORED_CURRENCY = "USDC";
         public override string Name => EXCHANGE_NAME;
         private string Passphrase { get; }
+        public override List<Address> Addresses { get; }
+        private static string BuildProductUrl => $"{BASE_URL}/{Endpoints.PRODUCTS}";
 
-        private string BuildTimeUrl => $"{BASE_URL}/{Endpoints.TIME}";
-        private string BuildProductUrl => $"{BASE_URL}/{Endpoints.PRODUCTS}";
-
-        private CoinbasePro(string aKey, string aSecret, string aPassphrase) {
+        private CoinbasePro(string aKey, string aSecret, string aPassphrase, List<Address> someAddresses) {
             Key = aKey;
             Secret = aSecret;
             Passphrase = aPassphrase;
+            Addresses = someAddresses;
         }
 
         public override decimal GetCurrentBalance(string aCurrency) {
-            var accounts = GetAccounts();
-            var account = accounts.Find(eachAccount => eachAccount.currency == "USDC");
+            var account = GetAccountFromCurrency(BASE_STORED_CURRENCY);
             return account?.balance.ToDecimal() ?? 0;
+        }
+
+        private Account GetAccountFromCurrency(string aCurrency) {
+            var accounts = GetAccounts();
+            return accounts.Find(eachAccount => eachAccount.currency == aCurrency);
         }
 
         public override bool Convert(string aFromCurrency, string aToCurrency) => throw new NotImplementedException();
 
-        public override bool Transfer(string aPotentialTransferToExchange, string aPotentialTransferCurrencyType, in decimal aPotentialTransferStartingAmount) => throw new NotImplementedException();
+        public override bool Transfer(string aPotentialTransferToExchange, string aPotentialTransferCurrencyType, in decimal aPotentialTransferStartingAmount, Exchange anExchange) {
+            var addressToSendTo = anExchange.GetDepositAddress(aPotentialTransferCurrencyType);
+            return false;
+        }
 
         public static CoinbasePro AuthenticateNew() {
             var auth = SqlHelper.Select<CoinbaseProAuth>().FirstOrDefault();
-            if (auth != null) return new CoinbasePro(auth.Key, auth.Secret, auth.Passprase);
+            if (auth != null) return new CoinbasePro(auth.Key, auth.Secret, auth.Passprase, PopulateAddresses(auth));
             var newAuth = new CoinbaseProAuth();
             Console.WriteLine("Enter Coinbase Pro Key");
             newAuth.Key = Console.ReadLine();
@@ -50,9 +58,15 @@ namespace Trader.Exchanges {
             newAuth.Secret = Console.ReadLine();
             Console.WriteLine("Enter Coinbase Pro Passphrase");
             newAuth.Passprase = Console.ReadLine();
+            Console.WriteLine("Enter Coinbase Pro USDC Address");
+            newAuth.USDCAddress = Console.ReadLine();
+            Console.WriteLine("Enter Coinbase Pro BTC Address");
+            newAuth.BTCAddress = Console.ReadLine();
             SqlHelper.Insert(newAuth);
-            return new CoinbasePro(newAuth.Key, newAuth.Secret, newAuth.Passprase);
+            return new CoinbasePro(newAuth.Key, newAuth.Secret, newAuth.Passprase, PopulateAddresses(newAuth));
         }
+
+        private static List<Address> PopulateAddresses(CoinbaseProAuth anAuthModel) => new List<Address> {Address.New("USDC", anAuthModel.USDCAddress), Address.New("BTC", anAuthModel.BTCAddress)};
 
         public override List<Coin> GetCoins() {
             var coins = new List<Coin>();
@@ -73,11 +87,11 @@ namespace Trader.Exchanges {
             return coins;
         }
 
-        public override string GetDepositAddress() => throw new NotImplementedException();
-
         private string BuildProductTickerUrl(string aProductId) => $"{BASE_URL}/{Endpoints.PRODUCTS}/{aProductId}/{Endpoints.PRODUCT_TICKER}";
 
         private string BuildAccountsUrl() => $"{BASE_URL}/{Endpoints.ACCOUNTS}";
+
+        private string BuildCoinbaseAccountsUrl() => $"{BASE_URL}/{Endpoints.COINBASE_ACCOUNTS}";
 
         private Ticker GetProductTicker(string aProductId) {
             var productTickerRequest = Request.CreateRequest(BuildProductTickerUrl(aProductId), RequestMethods.GET);
@@ -90,8 +104,17 @@ namespace Trader.Exchanges {
             return Request.Get<List<Account>>(accountRequest);
         }
 
+        private List<Models.CoinbasePro.Account.Coinbase> GetCoinbaseAccounts() {
+            var coinbaseAccountRequest = Request.CreateRequest(BuildCoinbaseAccountsUrl(), RequestMethods.GET);
+            AddAuthHeaders(coinbaseAccountRequest, coinbaseAccountRequest.RequestUri.AbsolutePath);
+            return Request.Get<List<Models.CoinbasePro.Account.Coinbase>>(coinbaseAccountRequest);
+        }
+
         private void AddAuthHeaders(WebRequest aRequest, string aPartialUrl, string aBody = "") {
             var time = (double) DateTimeOffset.Now.ToUnixTimeSeconds();
+            Console.WriteLine(time);
+            var test = ComputeSignature(aRequest.Method, Secret, time, aPartialUrl, aBody);
+            Console.WriteLine(test);
             Request.AddHeader(aRequest, HeaderNames.CB_ACCESS_KEY, Key);
             Request.AddHeader(aRequest, HeaderNames.CB_ACCESS_PASSPHRASE, Passphrase);
             Request.AddHeader(aRequest, HeaderNames.CB_ACCESS_TIMESTAMP, time.ToString());
@@ -117,7 +140,8 @@ namespace Trader.Exchanges {
 
         private static class Endpoints {
             public const string ACCOUNTS = "accounts";
-            public const string TIME = "time";
+            public const string ADDRESSES = "addresses";
+            public const string COINBASE_ACCOUNTS = "coinbase-accounts";
             public const string PRODUCTS = "products";
             public const string PRODUCT_TICKER = "ticker";
         }

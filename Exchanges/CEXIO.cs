@@ -14,6 +14,7 @@ namespace Trader.Exchanges {
         private const string BASE_URL = "https://cex.io/api";
         private const string EXCHANGE_NAME = "CEXIO";
         public override string Name => EXCHANGE_NAME;
+        public override List<Address> Addresses { get; }
 
         private static List<string> SupportedProductIds { get; } = new List<string> {"BTC"};
         private string Key { get; }
@@ -32,7 +33,7 @@ namespace Trader.Exchanges {
 
         public override bool Convert(string aFromCurrency, string aToCurrency) => throw new NotImplementedException();
 
-        public override bool Transfer(string aPotentialTransferToExchange, string aPotentialTransferCurrencyType, in decimal aPotentialTransferStartingAmount) => throw new NotImplementedException();
+        public override bool Transfer(string aPotentialTransferToExchange, string aPotentialTransferCurrencyType, in decimal aPotentialTransferStartingAmount, Exchange anExchange) => throw new NotImplementedException();
 
         public static CEXIO AuthenticateNew() {
             var auth = SqlHelper.Select<CEXIOAuth>().FirstOrDefault();
@@ -62,7 +63,7 @@ namespace Trader.Exchanges {
             return coins;
         }
 
-        public override string GetDepositAddress() => throw new NotImplementedException();
+        public override string GetDepositAddress(string aCurrencyType) => throw new NotImplementedException();
 
         private string BuildLastPriceUrl(string aProductId) => $"{BASE_URL}/{Endpoints.LAST_PRICE}/{aProductId}/{Endpoints.USD}";
 

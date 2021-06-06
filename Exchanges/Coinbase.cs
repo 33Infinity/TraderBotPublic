@@ -17,6 +17,7 @@ namespace Trader.Exchanges {
 
         private static readonly Dictionary<string, string> MappedCurrencies = new Dictionary<string, string> {{"USD", "USDC"}};
         public override string Name => EXCHANGE_NAME;
+        public override List<Address> Addresses { get; }
         private string BuildTimeUrl => $"{PRO_BASE_URL}/{Endpoints.TIME}";
 
         private Coinbase(string aKey, string aSecret) {
@@ -33,7 +34,7 @@ namespace Trader.Exchanges {
 
         public override bool Convert(string aFromCurrency, string aToCurrency) => throw new NotImplementedException();
 
-        public override bool Transfer(string aPotentialTransferToExchange, string aPotentialTransferCurrencyType, in decimal aPotentialTransferStartingAmount) => throw new NotImplementedException();
+        public override bool Transfer(string aPotentialTransferToExchange, string aPotentialTransferCurrencyType, in decimal aPotentialTransferStartingAmount, Exchange anExchange) => throw new NotImplementedException();
 
         public static Coinbase AuthenticateNew() {
             var auth = SqlHelper.Select<CoinbaseAuth>().FirstOrDefault();
@@ -63,7 +64,7 @@ namespace Trader.Exchanges {
             return coins;
         }
 
-        public override string GetDepositAddress() => throw new NotImplementedException();
+        public override string GetDepositAddress(string aCurrencyType) => throw new NotImplementedException();
 
         private string BuildSpotPriceUrl(string aProductId) => $"{BASE_URL}/{Endpoints.PRICES}/{aProductId}/{Endpoints.SPOT}";
 
