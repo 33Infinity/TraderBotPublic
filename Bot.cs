@@ -52,7 +52,7 @@ namespace Trader {
 
         private static void InitializeExchanges(List<Exchange> someExchanges) {
             someExchanges.Add(CoinbasePro.AuthenticateNew());
-            someExchanges.Add(Coinbase.AuthenticateNew());
+            someExchanges.Add(Bitmart.AuthenticateNew());
         }
 
         private static void PopulateCoins(List<Coin> someCoins, List<Exchange> someExchanges) {
@@ -63,8 +63,8 @@ namespace Trader {
 
         private static Transfer GetBestPotentialTransfer(Transfer aLastTransfer, List<Exchange> someExchanges, List<Coin> someCoins) {
             var bestTransfer = new Transfer();
-            var currentExchange = someExchanges.Find(eachExchange => eachExchange.Name == (aLastTransfer==null ? Globals.DEFAULT_EXCHANGE_NAME:aLastTransfer.ToExchange));
-            var currentCoin = someCoins.Find(eachCoin => eachCoin.Exchange == (aLastTransfer==null ? Globals.DEFAULT_EXCHANGE_NAME:aLastTransfer.ToExchange));
+            var currentExchange = someExchanges.Find(eachExchange => eachExchange.Name == (aLastTransfer == null ? Globals.DEFAULT_EXCHANGE_NAME : aLastTransfer.ToExchange));
+            var currentCoin = someCoins.Find(eachCoin => eachCoin.Exchange == (aLastTransfer == null ? Globals.DEFAULT_EXCHANGE_NAME : aLastTransfer.ToExchange));
             if (currentCoin == null || currentExchange == null) return null;
             var coins = someCoins.FindAll(eachCoin => eachCoin.Exchange != Globals.DEFAULT_EXCHANGE_NAME).ToList();
             bestTransfer.FromExchange = currentExchange.Name;
@@ -77,8 +77,7 @@ namespace Trader {
                 bestTransfer.StartingAmount = currentExchange.GetCurrentBalance(Globals.STATIC_CURRENCY);
                 return bestTransfer.StartingAmount > 0 ? bestTransfer : null;
             }
-            if (currentCoin.Price < leastExpensiveCoin.Price)
-            {
+            if (currentCoin.Price < leastExpensiveCoin.Price) {
                 bestTransfer.ToExchange = leastExpensiveCoin.Exchange;
                 bestTransfer.LowToHigh = true;
                 bestTransfer.CurrencyType = Globals.BITCOIN_CURRENCY;
@@ -101,10 +100,11 @@ namespace Trader {
             return bestTransfer.StartingAmount > 0 ? bestTransfer : null;
         }
 
-        private static Coin GetMostExpensiveCoin(List<Coin> someCoins) => someCoins.Aggregate((aCoin1, aCoin2)=> aCoin1.Price > aCoin2.Price ? aCoin1:aCoin2);
-        private static Coin GetLeastExpensiveCoin(List<Coin> someCoins) => someCoins.Aggregate((aCoin1, aCoin2)=> aCoin1.Price < aCoin2.Price ? aCoin1:aCoin2);
+        private static Coin GetMostExpensiveCoin(List<Coin> someCoins) => someCoins.Aggregate((aCoin1, aCoin2) => aCoin1.Price > aCoin2.Price ? aCoin1 : aCoin2);
 
-        private static Transfer GetReverseTransfer(Transfer aLastTransfer, List<Exchange> someExchanges ) {
+        private static Coin GetLeastExpensiveCoin(List<Coin> someCoins) => someCoins.Aggregate((aCoin1, aCoin2) => aCoin1.Price < aCoin2.Price ? aCoin1 : aCoin2);
+
+        private static Transfer GetReverseTransfer(Transfer aLastTransfer, List<Exchange> someExchanges) {
             var currentExchange = someExchanges.Find(eachExchange => eachExchange.Name == aLastTransfer.ToExchange);
             if (currentExchange == null) return null;
             var reverseTransfer = new Transfer {

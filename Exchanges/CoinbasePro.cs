@@ -1,9 +1,14 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Net;
+using System.Security.Cryptography;
+using System.Text;
 using Trader.Models;
 using Trader.Models.CoinbasePro;
+using Trader.Models.CoinbasePro.Account;
+using Trader.Models.CoinbasePro.Public;
 using Trader.Network.Requests;
 using Trader.Storage;
 using Trader.Utils;
@@ -25,7 +30,11 @@ namespace Trader.Exchanges {
             Passphrase = aPassphrase;
         }
 
-        public override decimal GetCurrentBalance(string aCurrency) => throw new NotImplementedException();
+        public override decimal GetCurrentBalance(string aCurrency) {
+            var accounts = GetAccounts();
+            var account = accounts.Find(eachAccount => eachAccount.currency == "USDC");
+            return account?.balance.ToDecimal() ?? 0;
+        }
 
         public override bool Convert(string aFromCurrency, string aToCurrency) => throw new NotImplementedException();
 
@@ -48,7 +57,6 @@ namespace Trader.Exchanges {
         public override List<Coin> GetCoins() {
             var coins = new List<Coin>();
             var productRequest = Request.CreateRequest(BuildProductUrl, RequestMethods.GET);
-            AddAuthHeaders(productRequest, $"/{Endpoints.PRODUCTS}");
             var products = Cache.GetIfAbsentSet(PRODUCT_CACHE_KEY, () => Request.Get<List<Product>>(productRequest), DateTime.Now.AddHours(1));
             foreach (var product in products) {
                 if (!SupportedProductIds.Contains(product.id)) continue;
@@ -67,30 +75,48 @@ namespace Trader.Exchanges {
 
         public override string GetDepositAddress() => throw new NotImplementedException();
 
+        private string BuildProductTickerUrl(string aProductId) => $"{BASE_URL}/{Endpoints.PRODUCTS}/{aProductId}/{Endpoints.PRODUCT_TICKER}";
+
+        private string BuildAccountsUrl() => $"{BASE_URL}/{Endpoints.ACCOUNTS}";
+
         private Ticker GetProductTicker(string aProductId) {
             var productTickerRequest = Request.CreateRequest(BuildProductTickerUrl(aProductId), RequestMethods.GET);
-            AddAuthHeaders(productTickerRequest, $"/{Endpoints.PRODUCTS}/{aProductId}/{Endpoints.PRODUCT_TICKER}");
             return Request.Get<Ticker>(productTickerRequest);
         }
 
-        private string BuildProductTickerUrl(string aProductId) => $"{BASE_URL}/{Endpoints.PRODUCTS}/{aProductId}/{Endpoints.PRODUCT_TICKER}";
-
-        private void AddAuthHeaders(WebRequest aRequest, string aPartialUrl, string aBody = "") {
-            var time = GetTime(BuildTimeUrl);
-            Request.AddHeader(aRequest, HeaderNames.CB_ACCESS_KEY, Key);
-            Request.AddHeader(aRequest, HeaderNames.CB_ACCESS_PASSPHRASE, Passphrase);
-            Request.AddHeader(aRequest, HeaderNames.CB_ACCESS_TIMESTAMP, time.epoch.ToString());
-            Request.AddHeader(aRequest, HeaderNames.CB_ACCESS_SIGN, GenerateSignature(time.epoch.ToString(), aRequest.Method, aPartialUrl, aBody, Secret));
+        private List<Account> GetAccounts() {
+            var accountRequest = Request.CreateRequest(BuildAccountsUrl(), RequestMethods.GET);
+            AddAuthHeaders(accountRequest, accountRequest.RequestUri.AbsolutePath);
+            return Request.Get<List<Account>>(accountRequest);
         }
 
-        private static class HeaderNames {
-            public const string CB_ACCESS_KEY = "CB_ACCESS_KEY";
-            public const string CB_ACCESS_SIGN = "CB_ACCESS_SIGN";
-            public const string CB_ACCESS_TIMESTAMP = "CB_ACCESS_TIMESTAMP";
-            public const string CB_ACCESS_PASSPHRASE = "CB_ACCESS_PASSPHRASE";
+        private void AddAuthHeaders(WebRequest aRequest, string aPartialUrl, string aBody = "") {
+            var time = (double) DateTimeOffset.Now.ToUnixTimeSeconds();
+            Request.AddHeader(aRequest, HeaderNames.CB_ACCESS_KEY, Key);
+            Request.AddHeader(aRequest, HeaderNames.CB_ACCESS_PASSPHRASE, Passphrase);
+            Request.AddHeader(aRequest, HeaderNames.CB_ACCESS_TIMESTAMP, time.ToString());
+            Request.AddHeader(aRequest, HeaderNames.CB_ACCESS_SIGN, ComputeSignature(aRequest.Method, Secret, time, aPartialUrl, aBody));
+        }
+
+        private static string ComputeSignature(
+            string aMethod,
+            string aSecret,
+            double aTimestamp,
+            string aPartialUrl,
+            string aBody = "") {
+            var convertedString = System.Convert.FromBase64String(aSecret);
+            var prehash = aTimestamp.ToString("F0", CultureInfo.InvariantCulture) + aMethod.ToUpper() + aPartialUrl + aBody;
+            return HashString(prehash, convertedString);
+        }
+
+        private static string HashString(string aHash, byte[] aSecret) {
+            var bytes = Encoding.UTF8.GetBytes(aHash);
+            using var hmaccsha = new HMACSHA256(aSecret);
+            return System.Convert.ToBase64String(hmaccsha.ComputeHash(bytes));
         }
 
         private static class Endpoints {
+            public const string ACCOUNTS = "accounts";
             public const string TIME = "time";
             public const string PRODUCTS = "products";
             public const string PRODUCT_TICKER = "ticker";

@@ -1,7 +1,12 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Net;
 using Trader.Models;
 using Trader.Models.CEXIO;
+using Trader.Models.Coinbase;
 using Trader.Network.Requests;
+using Trader.Storage;
 using Trader.Utils;
 
 namespace Trader.Exchanges {
@@ -10,24 +15,46 @@ namespace Trader.Exchanges {
         private const string EXCHANGE_NAME = "CEXIO";
         public override string Name => EXCHANGE_NAME;
 
-        public override decimal GetCurrentBalance(string aCurrency) => throw new System.NotImplementedException();
-
-        public override bool Convert(string aFromCurrency, string aToCurrency) => throw new System.NotImplementedException();
-
-        public override bool Transfer(string aPotentialTransferToExchange, string aPotentialTransferCurrencyType, in decimal aPotentialTransferStartingAmount) => throw new System.NotImplementedException();
-
         private static List<string> SupportedProductIds { get; } = new List<string> {"BTC"};
+        private string Key { get; }
+        private string Secret { get; }
 
-        public static CEXIO AuthenticateNew() => new CEXIO();
+        private CEXIO(string aKey, string aSecret) {
+            Key = aKey;
+            Secret = aSecret;
+        }
+
+        public override decimal GetCurrentBalance(string aCurrency) {
+            var currency = aCurrency;
+            var account = GetAccountForCurrencyType(currency);
+            return 0;
+        }
+
+        public override bool Convert(string aFromCurrency, string aToCurrency) => throw new NotImplementedException();
+
+        public override bool Transfer(string aPotentialTransferToExchange, string aPotentialTransferCurrencyType, in decimal aPotentialTransferStartingAmount) => throw new NotImplementedException();
+
+        public static CEXIO AuthenticateNew() {
+            var auth = SqlHelper.Select<CEXIOAuth>().FirstOrDefault();
+            if (auth != null) return new CEXIO(auth.Key, auth.Secret);
+            var newAuth = new CEXIOAuth();
+            Console.WriteLine("Enter CEXIO Key");
+            newAuth.Key = Console.ReadLine();
+            Console.WriteLine("Enter CEXIO Secret");
+            newAuth.Secret = Console.ReadLine();
+            SqlHelper.Insert(newAuth);
+            return new CEXIO(newAuth.Key, newAuth.Secret);
+        }
 
         public override List<Coin> GetCoins() {
             var coins = new List<Coin>();
             foreach (var supportedProduct in SupportedProductIds) {
-                var coin = new Coin();
-                coin.DisplayName = supportedProduct;
-                coin.Name = supportedProduct;
-                coin.Exchange = EXCHANGE_NAME;
-                coin.Tradable = true;
+                var coin = new Coin {
+                    DisplayName = supportedProduct,
+                    Name = supportedProduct,
+                    Exchange = EXCHANGE_NAME,
+                    Tradable = true
+                };
                 var lastPrice = GetLastPrice(supportedProduct);
                 coin.Price = lastPrice.lprice.ToDecimal();
                 coins.Add(coin);
@@ -35,16 +62,44 @@ namespace Trader.Exchanges {
             return coins;
         }
 
-        public override string GetDepositAddress() => throw new System.NotImplementedException();
+        public override string GetDepositAddress() => throw new NotImplementedException();
 
         private string BuildLastPriceUrl(string aProductId) => $"{BASE_URL}/{Endpoints.LAST_PRICE}/{aProductId}/{Endpoints.USD}";
+
+        private string BuildAccountBalanceUrl() => $"{BASE_URL}/{Endpoints.ACCOUNT_STATUS}";
 
         private LastPrice GetLastPrice(string aProductId) {
             var lastPriceRequest = Request.CreateRequest(BuildLastPriceUrl(aProductId), RequestMethods.GET);
             return Request.Get<LastPrice>(lastPriceRequest);
         }
 
+        private Accounts GetAccountForCurrencyType(string aCurrencyType) {
+            var accountRequest = Request.CreateRequest(BuildAccountBalanceUrl(), RequestMethods.POST);
+            AddAuthHeaders(accountRequest, Endpoints.ACCOUNT_STATUS);
+            return Request.Get<Accounts>(accountRequest);
+        }
+
+        private static string GenerateSignature(string aTimestamp, string aUrl, string aBody, string aSecret = "") =>
+            StringUtil.GetHmacInHex(aSecret, aUrl + aTimestamp + aBody);
+
+        private void AddAuthHeaders(WebRequest aRequest, string aPartialUrl, string aBody = "") {
+            var time = DateTimeOffset.Now.ToUnixTimeSeconds().ToString();
+            Console.WriteLine(time);
+            var test = GenerateSignature(time, aPartialUrl, aBody, Secret);
+            Console.WriteLine(test);
+            Request.AddHeader(aRequest, HeaderNames.X_AGGR_KEY, Key);
+            Request.AddHeader(aRequest, HeaderNames.X_AGGR_TIMESTAMP, time);
+            Request.AddHeader(aRequest, HeaderNames.X_AGGR_SIGNATURE, GenerateSignature(time, aPartialUrl, aBody, Secret));
+        }
+
+        private static class HeaderNames {
+            public const string X_AGGR_KEY = "X-AGGR-KEY";
+            public const string X_AGGR_SIGNATURE = "X-AGGR-SIGNATURE";
+            public const string X_AGGR_TIMESTAMP = "X-AGGR-TIMESTAMP";
+        }
+
         private static class Endpoints {
+            public const string ACCOUNT_STATUS = "get_my_account_status";
             public const string LAST_PRICE = "last_price";
             public const string USD = "USD";
         }

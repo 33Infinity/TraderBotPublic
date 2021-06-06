@@ -87,12 +87,6 @@ namespace Trader.Exchanges {
             Request.AddHeader(aRequest, HeaderNames.CB_ACCESS_SIGN, GenerateSignature(time, aRequest.Method, aPartialUrl, aBody, Secret));
         }
 
-        private static class HeaderNames {
-            public const string CB_ACCESS_KEY = "CB-ACCESS-KEY";
-            public const string CB_ACCESS_SIGN = "CB-ACCESS-SIGN";
-            public const string CB_ACCESS_TIMESTAMP = "CB-ACCESS-TIMESTAMP";
-        }
-
         private static class Endpoints {
             public const string ACCOUNTS = "accounts";
             public const string PRICES = "prices";

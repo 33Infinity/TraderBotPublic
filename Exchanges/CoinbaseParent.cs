@@ -1,5 +1,5 @@
 ﻿using System.Collections.Generic;
-using Trader.Models.CoinbasePro;
+using Trader.Models.CoinbasePro.Public;
 using Trader.Network.Requests;
 using Trader.Utils;
 
@@ -13,5 +13,12 @@ namespace Trader.Exchanges {
             StringUtil.GetHmacInHex(aSecret, aTimestamp + aMethod + aUrl + aBody);
 
         protected Time GetTime(string aUrl) => Request.Get<Time>(Request.CreateRequest(aUrl, RequestMethods.GET));
+
+        protected static class HeaderNames {
+            public const string CB_ACCESS_KEY = "CB-ACCESS-KEY";
+            public const string CB_ACCESS_SIGN = "CB-ACCESS-SIGN";
+            public const string CB_ACCESS_TIMESTAMP = "CB-ACCESS-TIMESTAMP";
+            public const string CB_ACCESS_PASSPHRASE = "CB-ACCESS-PASSPHRASE";
+        }
     }
 }

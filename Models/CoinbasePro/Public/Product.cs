@@ -1,4 +1,4 @@
-﻿namespace Trader.Models.CoinbasePro {
+﻿namespace Trader.Models.CoinbasePro.Public {
     public class Product : Model {
         public string id { get; set; }
         public string base_currency { get; set; }
