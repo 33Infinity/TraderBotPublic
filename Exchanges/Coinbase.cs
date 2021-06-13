@@ -32,7 +32,7 @@ namespace Trader.Exchanges {
             return account?.data.balance.amount.ToDecimal() ?? 0;
         }
 
-        public override bool Convert(string aFromCurrency, string aToCurrency) => throw new NotImplementedException();
+        public override bool Convert(string aFromCurrency, string aToCurrency, decimal anAmount) => throw new NotImplementedException();
 
         public override Transfer Transfer(Transfer aTransfer, Exchange anExchange) => throw new NotImplementedException();
 

@@ -6,8 +6,8 @@
 
 namespace System {
     internal static class AssemblyVersionInformation {
-        internal const string AssemblyTitle = "Coinbase Pro BOT for .NET CORE";
-        internal const string AssemblyProduct = "Coinbase";
+        internal const string AssemblyTitle = "Crypto Bot for .NET CORE";
+        internal const string AssemblyProduct = "CryptoBot";
         internal const string AssemblyVersion = "0.0.0";
         internal const string AssemblyDescription = "https://github.com/33Infinity/TraderBot";
     }

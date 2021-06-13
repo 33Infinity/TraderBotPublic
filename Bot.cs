@@ -124,15 +124,13 @@ namespace Trader {
             var toExchange = someExchanges.Find(eachExchange => eachExchange.Name == aPotentialTransfer.ToExchange);
             if (currentExchange == null || toExchange == null) return false;
             var transfer = currentExchange.Transfer(aPotentialTransfer, toExchange);
-            if (transfer == null) return false;
-            Insert(transfer);
-            return ConfirmTransfer(transfer);
+            return transfer != null && ConfirmTransfer(transfer);
         }
 
         private static bool ConfirmTransfer(Transfer aTransferToConfirm) {
             return true;
         }
 
-        private static bool Convert(string aFromCurrency, string aToCurrency, Exchange anExchange) => anExchange.Convert(aFromCurrency, aToCurrency);
+        private static bool Convert(string aFromCurrency, string aToCurrency, Exchange anExchange) => anExchange.Convert(aFromCurrency, aToCurrency, TODO);
     }
 }
