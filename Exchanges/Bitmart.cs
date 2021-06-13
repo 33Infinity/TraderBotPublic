@@ -5,9 +5,11 @@ using System.Net;
 using Trader.Models;
 using Trader.Models.Bitmart;
 using Trader.Models.Bitmart.Public;
+using Trader.Models.Bitmart.SpotTrading.Order;
 using Trader.Network.Requests;
 using Trader.Storage;
 using Trader.Utils;
+using Request = Trader.Network.Requests.Request;
 
 namespace Trader.Exchanges {
     public class Bitmart : Exchange {
@@ -64,10 +66,14 @@ namespace Trader.Exchanges {
             return coins;
         }
 
-        private string GenerateSignature(string aTimestamp, string aUrl, string aBody) =>
-            StringUtil.GetHmacInHex(Secret, $"{aTimestamp}#{Memo}#{aUrl}");
+        private string GenerateSignature(string aTimestamp, string aBody) =>
+            StringUtil.GetHmacInHex(Secret, $"{aTimestamp}#{Memo}#{aBody}");
 
         private string BuildTickerUrl(string aProductId) => $"{BASE_URL}/{Endpoints.SPOT}/{Endpoints.V1}/{Endpoints.TICKER}?{ParameterNames.SYMBOL}={aProductId}";
+
+        private string BuildOrderUrl() => $"{BASE_URL}/{Endpoints.SPOT}/{Endpoints.V1}/{Endpoints.SUBMITORDER}";
+
+        private string BuildWithdrawalUrl() => $"{BASE_URL}/{Endpoints.ACCOUNT}/{Endpoints.V1}/{Endpoints.WITHDRAWAL}/{Endpoints.APPLY}";
 
         private Currency GetTicker(string aProductId) {
             var tickerRequest = Request.CreateRequest(BuildTickerUrl(aProductId), RequestMethods.GET);
@@ -76,19 +82,60 @@ namespace Trader.Exchanges {
 
         public override decimal GetCurrentBalance(string aCurrency) => throw new NotImplementedException();
 
-        public override bool Convert(string aFromCurrency, string aToCurrency, decimal anAmount) => throw new NotImplementedException();
+        public override bool Convert(string aFromCurrency, string aToCurrency, decimal anAmount) {
+            try {
+                var orderRequest = new Models.Bitmart.SpotTrading.Order.Request {
+                    symbol = CurrenciesToSymbol(aFromCurrency, aToCurrency),
+                    side = PurchaseTypes.SELL,
+                    type = OrderTypes.MARKET,
+                    size = anAmount.ToString()
+                };
+                var request = Request.CreateRequest(BuildOrderUrl(), RequestMethods.POST);
+                AddAuthHeaders(request, orderRequest.ToJsonString());
+                var response = Request.Post<Response>(request, orderRequest.ToJsonString());
+                if (response == null || !SuccessfulServerResponse(response.message)) return false;
+                StoreConversion(response.data.order_id.ToString(), aFromCurrency, aToCurrency, anAmount);
+                return true;
+            } catch (Exception anexception) {
+                Console.WriteLine(anexception.Message);
+                return false;
+            }
+        }
 
-        public override Transfer Transfer(Transfer aTransfer, Exchange anExchange) => throw new NotImplementedException();
+        public override Transfer Transfer(Transfer aTransfer, Exchange anExchange) {
+            try {
+                var withdrawalRequest = new Models.Bitmart.SpotTrading.Withdrawal.Request {
+                    currency = aTransfer.CurrencyType,
+                    amount = aTransfer.StartingAmount.ToString(),
+                    destination = aTransfer.ToExchange,
+                    address = anExchange.GetDepositAddress(aTransfer.CurrencyType),
+                    address_memo = TransferMemo(aTransfer.CurrencyType, anExchange.Name, aTransfer.StartingAmount.ToString())
+                };
+                var request = Request.CreateRequest(BuildWithdrawalUrl(), RequestMethods.POST);
+                AddAuthHeaders(request, withdrawalRequest.ToJsonString());
+                var response = Request.Post<Models.Bitmart.SpotTrading.Withdrawal.Response>(request, withdrawalRequest.ToJsonString());
+                return StoreTransfer(aTransfer, response.data.withdraw_id, aTransfer.StartingAmount, "");
+            } catch (Exception exception) {
+                Console.WriteLine(exception.Message);
+                return null;
+            }
+        }
 
-        private void AddAuthHeaders(WebRequest aRequest, string aPartialUrl, string aBody = "") {
+        private void AddAuthHeaders(WebRequest aRequest, string aBody = "") {
             var time = DateTimeOffset.Now.ToUnixTimeSeconds().ToString();
             Console.WriteLine(time);
-            var test = GenerateSignature(time, aPartialUrl, aBody);
+            var test = GenerateSignature(time, aBody);
             Console.WriteLine(test);
             Request.AddHeader(aRequest, HeaderNames.X_BM_KEY, Key);
             Request.AddHeader(aRequest, HeaderNames.X_BM_TIMESTAMP, time);
-            Request.AddHeader(aRequest, HeaderNames.X_BM_SIGN, GenerateSignature(time, aPartialUrl, aBody));
+            Request.AddHeader(aRequest, HeaderNames.X_BM_SIGN, GenerateSignature(time, aBody));
         }
+
+        private static string CurrenciesToSymbol(string aFromCurrency, string aToCurrency) => $"{aFromCurrency}_{aToCurrency}";
+
+        private static bool SuccessfulServerResponse(string aResponse) => aResponse == ServerResponses.OK;
+
+        private static string TransferMemo(string aCurrency, string aToExchange, string anAmount) => $"Sending {aCurrency} from {EXCHANGE_NAME}";
 
         private static class HeaderNames {
             public const string X_BM_KEY = "X-BM-KEY";
@@ -98,16 +145,32 @@ namespace Trader.Exchanges {
 
         private static class Endpoints {
             public const string ACCOUNT = "account";
-            public const string ADDRESS = "address";
+            public const string APPLY = "apply";
             public const string DEPOSIT = "deposit";
             public const string SPOT = "spot";
+            public const string SUBMITORDER = "submit_order";
             public const string TICKER = "ticker";
             public const string V1 = "v1";
+            public const string WITHDRAWAL = "withdraw";
         }
 
         private static class ParameterNames {
             public const string CURENCY = "currency";
             public const string SYMBOL = "symbol";
+        }
+
+        private static class OrderTypes {
+            public const string LIMIT = "limit";
+            public const string MARKET = "market";
+        }
+
+        private static class PurchaseTypes {
+            public const string BUY = "buy";
+            public const string SELL = "sell";
+        }
+
+        private static class ServerResponses {
+            public static readonly string OK = "OK";
         }
     }
 }

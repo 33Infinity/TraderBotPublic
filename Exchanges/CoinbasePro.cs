@@ -54,7 +54,7 @@ namespace Trader.Exchanges {
                 };
                 var request = Network.Requests.Request.CreateRequest(BuildConversionUrl(), RequestMethods.POST);
                 AddAuthHeaders(request, request.RequestUri.AbsolutePath);
-                var response = Network.Requests.Request.Post<Response>(request, JsonConvert.SerializeObject(conversionRequest));
+                var response = Network.Requests.Request.Post<Response>(request, conversionRequest.ToJsonString());
                 if (string.IsNullOrEmpty(response.id)) return false;
                 StoreConversion(response.id, aFromCurrency, aToCurrency, anAmount);
                 return true;
@@ -74,7 +74,7 @@ namespace Trader.Exchanges {
                     currency = aTransfer.CurrencyType,
                     crypto_address = addressToSendTo
                 };
-                var cryptoResponse = Network.Requests.Request.Post<CryptoResponse>(withdrawalRequest, JsonConvert.SerializeObject(cryptoRequest));
+                var cryptoResponse = Network.Requests.Request.Post<CryptoResponse>(withdrawalRequest, cryptoRequest.ToJsonString());
                 return StoreTransfer(aTransfer, cryptoResponse.id, cryptoResponse.amount.ToDecimal(), cryptoResponse.fee);
             } catch {
                 return null;
