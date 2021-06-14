@@ -10,12 +10,21 @@ using static Trader.Storage.SqlHelper;
 namespace Trader {
     public class Bot {
         private static void Main(string[] args) {
-            //while (!Console.KeyAvailable) {
-            //    Process();
-            //    Thread.Sleep(10000);
-            //}
-            var exchange = Bitmart.AuthenticateNew();
-            exchange.GetDepositAddress("USDC");
+            while (!Console.KeyAvailable) {
+                Process();
+                Thread.Sleep(5000);
+            }
+            //var transfer = new Transfer();
+            //transfer.TransferId = "1";
+            //transfer.FromExchange = "CoinbasePro";
+            //transfer.ToExchange = "Bitmart";
+            //transfer.StartingAmount = (decimal)115.86;
+            //transfer.EndingAmount = (decimal) 115.14;
+            //transfer.CurrencyType = "USDC";
+            //transfer.Fee = "72";
+            //SqlHelper.Insert(transfer);
+            //var exchange = Bitmart.AuthenticateNew();
+            //exchange.GetDepositAddress("USDC");
         }
 
         private static void Process() {
@@ -28,28 +37,28 @@ namespace Trader {
             if (transferToPerform == null) return;
             var currentExchange = exchanges.Find(eachExchange => eachExchange.Name == transferToPerform.FromExchange);
             if (transferToPerform.LowToHigh) {
-                if (!Convert("USD", transferToPerform.CurrencyType, currentExchange)) return;
+                if (!Convert("USD", transferToPerform.CurrencyType, currentExchange, transferToPerform.StartingAmount)) return;
                 var converted = false;
                 if (!Transfer(transferToPerform, exchanges)) {
                     while (!converted)
-                        converted = Convert(transferToPerform.CurrencyType, "USD", currentExchange);
+                        converted = Convert(transferToPerform.CurrencyType, "USD", currentExchange, transferToPerform.StartingAmount);
                     return;
                 }
                 currentExchange = exchanges.Find(eachExchange => eachExchange.Name == transferToPerform.ToExchange);
                 while (!converted)
-                    converted = Convert(transferToPerform.CurrencyType, "USD", currentExchange);
+                    converted = Convert(transferToPerform.CurrencyType, "USD", currentExchange, transferToPerform.StartingAmount);
             } else {
                 if (!Transfer(transferToPerform, exchanges)) return;
-                if (!Convert("USD", transferToPerform.CurrencyType, currentExchange)) return;
+                if (!Convert("USD", transferToPerform.CurrencyType, currentExchange, transferToPerform.StartingAmount)) return;
                 var transferBack = GetReverseTransfer(transferToPerform, exchanges);
                 var converted = false;
                 if (!Transfer(transferBack, exchanges)) {
                     while (!converted)
-                        converted = Convert(transferToPerform.CurrencyType, "USD", currentExchange);
+                        converted = Convert(transferToPerform.CurrencyType, "USD", currentExchange, transferToPerform.StartingAmount);
                     return;
                 }
                 while (!converted)
-                    converted = Convert(transferBack.CurrencyType, "USD", currentExchange);
+                    converted = Convert(transferBack.CurrencyType, "USD", currentExchange, transferToPerform.StartingAmount);
             }
         }
 
@@ -69,26 +78,27 @@ namespace Trader {
             var currentExchange = someExchanges.Find(eachExchange => eachExchange.Name == (aLastTransfer == null ? Globals.DEFAULT_EXCHANGE_NAME : aLastTransfer.ToExchange));
             var currentCoin = someCoins.Find(eachCoin => eachCoin.Exchange == (aLastTransfer == null ? Globals.DEFAULT_EXCHANGE_NAME : aLastTransfer.ToExchange));
             if (currentCoin == null || currentExchange == null) return null;
-            var coins = someCoins.FindAll(eachCoin => eachCoin.Exchange != Globals.DEFAULT_EXCHANGE_NAME).ToList();
+            var coins = someCoins.FindAll(eachCoin => aLastTransfer==null ? eachCoin.Exchange != Globals.DEFAULT_EXCHANGE_NAME : eachCoin.Exchange != aLastTransfer.ToExchange).ToList();
             bestTransfer.FromExchange = currentExchange.Name;
             var mostExpensiveCoin = GetMostExpensiveCoin(coins);
             var leastExpensiveCoin = GetLeastExpensiveCoin(coins);
+            var mostExpensiveDiff = Math.Abs(currentCoin.Price - mostExpensiveCoin.Price);
+            var leastExpensiveDiff = Math.Abs(currentCoin.Price - leastExpensiveCoin.Price);
+            if (Globals.TRADE_THRESHOLD > mostExpensiveDiff && Globals.TRADE_THRESHOLD > leastExpensiveDiff) return null;
             if (currentCoin.Price > mostExpensiveCoin.Price) {
-                bestTransfer.ToExchange = mostExpensiveCoin.Exchange;
+                bestTransfer.ToExchange = leastExpensiveCoin.Exchange;
                 bestTransfer.LowToHigh = false;
                 bestTransfer.CurrencyType = Globals.STATIC_CURRENCY;
                 bestTransfer.StartingAmount = currentExchange.GetCurrentBalance(Globals.STATIC_CURRENCY);
                 return bestTransfer.StartingAmount > 0 ? bestTransfer : null;
             }
             if (currentCoin.Price < leastExpensiveCoin.Price) {
-                bestTransfer.ToExchange = leastExpensiveCoin.Exchange;
+                bestTransfer.ToExchange = mostExpensiveCoin.Exchange;
                 bestTransfer.LowToHigh = true;
                 bestTransfer.CurrencyType = Globals.BITCOIN_CURRENCY;
                 bestTransfer.StartingAmount = currentExchange.GetCurrentBalance(Globals.BITCOIN_CURRENCY);
                 return bestTransfer.StartingAmount > 0 ? bestTransfer : null;
             }
-            var mostExpensiveDiff = Math.Abs(currentCoin.Price - mostExpensiveCoin.Price);
-            var leastExpensiveDiff = Math.Abs(currentCoin.Price - leastExpensiveCoin.Price);
             if (mostExpensiveDiff > leastExpensiveDiff) {
                 bestTransfer.ToExchange = mostExpensiveCoin.Exchange;
                 bestTransfer.LowToHigh = true;
@@ -130,7 +140,6 @@ namespace Trader {
         private static bool ConfirmTransfer(Transfer aTransferToConfirm) {
             return true;
         }
-
-        private static bool Convert(string aFromCurrency, string aToCurrency, Exchange anExchange) => anExchange.Convert(aFromCurrency, aToCurrency, TODO);
+        private static bool Convert(string aFromCurrency, string aToCurrency, Exchange anExchange, decimal anAmount) => anExchange.Convert(aFromCurrency, aToCurrency, anAmount);
     }
 }

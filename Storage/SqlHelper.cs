@@ -24,7 +24,7 @@ namespace Trader.Storage {
         public static int Count<T>() where T : class, new() => Database.Query<T>($"select * from {typeof(T).Name}").Count;
 
         public static List<T> Select<T>() where T : class, new() => Database.Query<T>($"select * from {typeof(T).Name}");
-        public static List<T> SelectTopX<T>(int aTopX) where T : class, new() => Database.Query<T>($"select * from {typeof(T).Name} order by row_id desc LIMIT ${aTopX}");
+        public static List<T> SelectTopX<T>(int aTopX) where T : class, new() => Database.Query<T>($"select * from {typeof(T).Name} order by row_id desc LIMIT {aTopX}");
 
         private static string BuildColums(string[] someColumns) => string.Join(",", someColumns);
 

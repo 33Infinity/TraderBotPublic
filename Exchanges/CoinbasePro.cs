@@ -5,7 +5,6 @@ using System.Linq;
 using System.Net;
 using System.Security.Cryptography;
 using System.Text;
-using Newtonsoft.Json;
 using Trader.Models;
 using Trader.Models.CoinbasePro;
 using Trader.Models.CoinbasePro.Account;
@@ -50,7 +49,7 @@ namespace Trader.Exchanges {
                 var conversionRequest = new Request {
                     from = aFromCurrency,
                     to = aToCurrency,
-                    amount = anAmount.ToString()
+                    amount = anAmount.ToTwoDecimalString()
                 };
                 var request = Network.Requests.Request.CreateRequest(BuildConversionUrl(), RequestMethods.POST);
                 AddAuthHeaders(request, request.RequestUri.AbsolutePath);
@@ -68,15 +67,17 @@ namespace Trader.Exchanges {
             try {
                 var addressToSendTo = anExchange.GetDepositAddress(aTransfer.CurrencyType);
                 var withdrawalRequest = Network.Requests.Request.CreateRequest(BuildWithdrawalUrl(), RequestMethods.POST);
-                AddAuthHeaders(withdrawalRequest, withdrawalRequest.RequestUri.AbsolutePath);
                 var cryptoRequest = new CryptoRequest {
                     amount = aTransfer.StartingAmount.ToDouble(),
                     currency = aTransfer.CurrencyType,
-                    crypto_address = addressToSendTo
+                    crypto_address = addressToSendTo,
+                    no_destination_tag = true
                 };
+                AddAuthHeaders(withdrawalRequest, withdrawalRequest.RequestUri.AbsolutePath, cryptoRequest.ToJsonString());
                 var cryptoResponse = Network.Requests.Request.Post<CryptoResponse>(withdrawalRequest, cryptoRequest.ToJsonString());
                 return StoreTransfer(aTransfer, cryptoResponse.id, cryptoResponse.amount.ToDecimal(), cryptoResponse.fee);
-            } catch {
+            } catch (Exception exception) {
+                Console.Write($"Transfer failed from {EXCHANGE_NAME} to {aTransfer.ToExchange} due to following exception {exception.Message}");
                 return null;
             }
         }

@@ -2,7 +2,6 @@
 using System.Diagnostics;
 using System.IO;
 using System.Net;
-using System.Text;
 using System.Text.Json;
 
 namespace Trader.Network.Requests {
@@ -37,17 +36,16 @@ namespace Trader.Network.Requests {
         }
 
         public static T Post<T>(WebRequest aRequest, string aBody) {
-            var encoding = new ASCIIEncoding();
-            var bytes = encoding.GetBytes(aBody);
-            aRequest.ContentLength = bytes.Length;
             try {
-                string respbody = null;
-                using (var resp = aRequest.GetRequestStream()) {
-                    resp.Write(bytes, 0, bytes.Length);
-                    var respR = new StreamReader(resp);
-                    respbody = respR.ReadToEnd();
+                using (var streamWriter = new StreamWriter(aRequest.GetRequestStream())) {
+                    streamWriter.Write(aBody);
                 }
-                return JsonSerializer.Deserialize<T>(respbody);
+
+                var httpResponse = (HttpWebResponse) aRequest.GetResponse();
+                using (var streamReader = new StreamReader(httpResponse.GetResponseStream())) {
+                    var result = streamReader.ReadToEnd();
+                    return JsonSerializer.Deserialize<T>(result);
+                }
             } catch (Exception ex) {
                 Console.WriteLine(ex.Message);
                 Console.Write($"Web request exception occurred in ${typeof(T)} exchange");
