@@ -1,5 +1,5 @@
 ﻿namespace Trader.Models.Bitmart.SpotTrading.Order {
-    public class Request : Model {
+    public class Request {
         public string symbol { get; set; }
         public string side { get; set; }
         public string type { get; set; }

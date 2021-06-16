@@ -1,5 +1,5 @@
 ﻿namespace Trader.Models.Bitmart.SpotTrading.Withdrawal {
-    public class Request : Model {
+    public class Request  {
         public string currency { get; set; }
         public string amount { get; set; }
         public string destination { get; set; }

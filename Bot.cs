@@ -1,16 +1,25 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
 using System.Threading;
 using Trader.Exchanges;
 using Trader.Models;
 using Trader.Storage;
+using Trader.Utils;
 using static Trader.Storage.SqlHelper;
 
 namespace Trader {
     public class Bot {
+        
         private static void Main(string[] args) {
-            while (!Console.KeyAvailable) {
+            var blah = "123";
+            var test = "{\"category\":\"Cancellation Notification\",\"unique_args\":{\"ReservationId\":\"" + blah + "\", \"AmountRefunded\":\"" + blah + "\", \"RewardsRefunded\":\"" + blah + "\"}}";
+            //var bitmart = Bitmart.AuthenticateNew();
+            //var balance = bitmart.GetCurrentBalance("USDC");
+            while (!Console.KeyAvailable)
+            {
                 Process();
                 Thread.Sleep(5000);
             }

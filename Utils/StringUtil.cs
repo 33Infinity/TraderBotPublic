@@ -10,6 +10,7 @@ namespace Trader.Utils {
         }
 
         public static decimal ToDecimal(this string aString) => decimal.TryParse(aString, out _) ? decimal.Parse(aString) : 0;
+        public static double ToDouble(this string aString) => double.TryParse(aString, out _) ? double.Parse(aString) : 0;
 
         public static string GetHmacInHex(string aKey, string aStringOfData) {
             var hmacKey = Encoding.UTF8.GetBytes(aKey);

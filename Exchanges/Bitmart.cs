@@ -2,8 +2,11 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Net;
+using System.Security.Cryptography;
+using System.Text;
 using Trader.Models;
 using Trader.Models.Bitmart;
+using Trader.Models.Bitmart.Account;
 using Trader.Models.Bitmart.Public;
 using Trader.Models.Bitmart.SpotTrading.Order;
 using Trader.Network.Requests;
@@ -66,8 +69,26 @@ namespace Trader.Exchanges {
             return coins;
         }
 
+        private string GetTime() {
+            var timeRequest = Request.CreateRequest(BuildTimeUrl(), RequestMethods.GET);
+            var respone = Request.Get<Time>(timeRequest);
+            return respone.data.server_time.ToString();
+        }
+
         private string GenerateSignature(string aTimestamp, string aBody) =>
-            StringUtil.GetHmacInHex(Secret, $"{aTimestamp}#{Memo}#{aBody}");
+            CreateSignature(Secret, $"{aTimestamp}#{Memo}#{aBody}");
+
+        private static string CreateSignature(string aSecret, string aQueryString) {
+            var keyBytes = Encoding.UTF8.GetBytes(aSecret);
+            var queryStringBytes = Encoding.UTF8.GetBytes(aQueryString);
+            var hmacsha256 = new HMACSHA256(keyBytes);
+
+            var bytes = hmacsha256.ComputeHash(queryStringBytes);
+
+            return BitConverter.ToString(bytes).Replace("-", "").ToLower();
+        }
+
+        private string BuildAccountBalanceUrl() => $"{BASE_URL}/{Endpoints.ACCOUNT}/{Endpoints.V1}/{Endpoints.WALLET}?{ParameterNames.ACCOUNT_TYPE}={AccountTypes.SPOT}";
 
         private string BuildTickerUrl(string aProductId) => $"{BASE_URL}/{Endpoints.SPOT}/{Endpoints.V1}/{Endpoints.TICKER}?{ParameterNames.SYMBOL}={aProductId}";
 
@@ -75,12 +96,20 @@ namespace Trader.Exchanges {
 
         private string BuildWithdrawalUrl() => $"{BASE_URL}/{Endpoints.ACCOUNT}/{Endpoints.V1}/{Endpoints.WITHDRAWAL}/{Endpoints.APPLY}";
 
+        private string BuildTimeUrl() => $"{BASE_URL}/{Endpoints.SYSTEM}/{Endpoints.TIME}";
+
         private Currency GetTicker(string aProductId) {
             var tickerRequest = Request.CreateRequest(BuildTickerUrl(aProductId), RequestMethods.GET);
             return Request.Get<Currency>(tickerRequest);
         }
 
-        public override decimal GetCurrentBalance(string aCurrency) => throw new NotImplementedException();
+        public override decimal GetCurrentBalance(string aCurrency) {
+            var accountBalanceRequest = Request.CreateRequest(BuildAccountBalanceUrl(), RequestMethods.GET);
+            AddAuthHeaders(accountBalanceRequest, accountBalanceRequest.RequestUri.AbsolutePath);
+            var response = Request.Get<Account>(accountBalanceRequest);
+            var wallet = response.data.wallet.Find(eachWallet => eachWallet.currency == aCurrency);
+            return wallet?.available.ToDecimal() ?? 0;
+        }
 
         public override bool Convert(string aFromCurrency, string aToCurrency, decimal anAmount) {
             try {
@@ -111,7 +140,9 @@ namespace Trader.Exchanges {
                     address = anExchange.GetDepositAddress(aTransfer.CurrencyType),
                     address_memo = TransferMemo(aTransfer.CurrencyType, anExchange.Name, aTransfer.StartingAmount.ToString())
                 };
-                var request = Request.CreateRequest(BuildWithdrawalUrl(), RequestMethods.POST);
+                var test = $"?currency={aTransfer.CurrencyType}&amount={aTransfer.StartingAmount}&destination={aTransfer.ToExchange}&address={anExchange.GetDepositAddress(aTransfer.CurrencyType)}";
+                var request = Request.CreateRequest(BuildWithdrawalUrl() + test, RequestMethods.POST);
+                //AddAuthHeaders(request, request.RequestUri.AbsolutePath + test);
                 AddAuthHeaders(request, withdrawalRequest.ToJsonString());
                 var response = Request.Post<Models.Bitmart.SpotTrading.Withdrawal.Response>(request, withdrawalRequest.ToJsonString());
                 return StoreTransfer(aTransfer, response.data.withdraw_id, aTransfer.StartingAmount, "");
@@ -122,12 +153,13 @@ namespace Trader.Exchanges {
         }
 
         private void AddAuthHeaders(WebRequest aRequest, string aBody = "") {
-            var time = DateTimeOffset.Now.ToUnixTimeSeconds().ToString();
+            var time = GetTime();
+            var sig = GenerateSignature(time, aBody);
             Console.WriteLine(time);
-            var test = GenerateSignature(time, aBody);
-            Console.WriteLine(test);
+            Console.WriteLine(sig);
             Request.AddHeader(aRequest, HeaderNames.X_BM_KEY, Key);
             Request.AddHeader(aRequest, HeaderNames.X_BM_TIMESTAMP, time);
+            //Request.AddHeader(aRequest, HeaderNames.X_BM_SIGN, GenerateSignature(time, aBody));
             Request.AddHeader(aRequest, HeaderNames.X_BM_SIGN, GenerateSignature(time, aBody));
         }
 
@@ -149,12 +181,16 @@ namespace Trader.Exchanges {
             public const string DEPOSIT = "deposit";
             public const string SPOT = "spot";
             public const string SUBMITORDER = "submit_order";
+            public const string SYSTEM = "system";
             public const string TICKER = "ticker";
+            public const string TIME = "time";
             public const string V1 = "v1";
+            public const string WALLET = "wallet";
             public const string WITHDRAWAL = "withdraw";
         }
 
         private static class ParameterNames {
+            public const string ACCOUNT_TYPE = "account_type";
             public const string CURENCY = "currency";
             public const string SYMBOL = "symbol";
         }
@@ -167,6 +203,11 @@ namespace Trader.Exchanges {
         private static class PurchaseTypes {
             public const string BUY = "buy";
             public const string SELL = "sell";
+        }
+
+        private static class AccountTypes {
+            public const string SPOT = "1";
+            public const string CONTRACT = "2";
         }
 
         private static class ServerResponses {

@@ -15,6 +15,7 @@ namespace Trader.Network.Requests {
             request.Method = aRequestMethod;
             request.Headers["Content-Type"] = "application/json";
             request.Headers["User-Agent"] = UserAgent;
+            request.Headers["Content-Length"] = "0";
             return request;
         }
 
