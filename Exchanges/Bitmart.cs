@@ -82,9 +82,7 @@ namespace Trader.Exchanges {
             var keyBytes = Encoding.UTF8.GetBytes(aSecret);
             var queryStringBytes = Encoding.UTF8.GetBytes(aQueryString);
             var hmacsha256 = new HMACSHA256(keyBytes);
-
             var bytes = hmacsha256.ComputeHash(queryStringBytes);
-
             return BitConverter.ToString(bytes).Replace("-", "").ToLower();
         }
 
@@ -140,9 +138,7 @@ namespace Trader.Exchanges {
                     address = anExchange.GetDepositAddress(aTransfer.CurrencyType),
                     address_memo = TransferMemo(aTransfer.CurrencyType, anExchange.Name, aTransfer.StartingAmount.ToString())
                 };
-                var test = $"?currency={aTransfer.CurrencyType}&amount={aTransfer.StartingAmount}&destination={aTransfer.ToExchange}&address={anExchange.GetDepositAddress(aTransfer.CurrencyType)}";
                 var request = Request.CreateRequest(BuildWithdrawalUrl() + test, RequestMethods.POST);
-                //AddAuthHeaders(request, request.RequestUri.AbsolutePath + test);
                 AddAuthHeaders(request, withdrawalRequest.ToJsonString());
                 var response = Request.Post<Models.Bitmart.SpotTrading.Withdrawal.Response>(request, withdrawalRequest.ToJsonString());
                 return StoreTransfer(aTransfer, response.data.withdraw_id, aTransfer.StartingAmount, "");
@@ -154,12 +150,8 @@ namespace Trader.Exchanges {
 
         private void AddAuthHeaders(WebRequest aRequest, string aBody = "") {
             var time = GetTime();
-            var sig = GenerateSignature(time, aBody);
-            Console.WriteLine(time);
-            Console.WriteLine(sig);
             Request.AddHeader(aRequest, HeaderNames.X_BM_KEY, Key);
             Request.AddHeader(aRequest, HeaderNames.X_BM_TIMESTAMP, time);
-            //Request.AddHeader(aRequest, HeaderNames.X_BM_SIGN, GenerateSignature(time, aBody));
             Request.AddHeader(aRequest, HeaderNames.X_BM_SIGN, GenerateSignature(time, aBody));
         }
 
