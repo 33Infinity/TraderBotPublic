@@ -38,7 +38,7 @@ namespace Trader.Exchanges {
         private string BuildMarketDataUrl => $"{BASE_URL}/{Endpoints.SUMMARY}";
 
         private MarketData GetMarketData() {
-            var marketDataRequest = Request.CreateRequest(BuildMarketDataUrl, RequestMethods.GET);
+            var marketDataRequest = Request.CreateRequestWithAgent(BuildMarketDataUrl, RequestMethods.GET);
             return Request.Get<MarketData>(marketDataRequest, "/");
         }
 

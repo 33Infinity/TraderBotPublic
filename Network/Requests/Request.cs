@@ -9,13 +9,18 @@ namespace Trader.Network.Requests {
         internal static readonly string UserAgent =
             $"{AssemblyVersionInformation.AssemblyProduct}/{AssemblyVersionInformation.AssemblyVersion} ({AssemblyVersionInformation.AssemblyTitle}; {AssemblyVersionInformation.AssemblyDescription})";
 
+        public static WebRequest CreateRequestWithAgent(string aUrl, string aRequestMethod) {
+            var request = CreateRequest(aUrl, aRequestMethod);
+            request.Headers["User-Agent"] = UserAgent;
+            request.Headers["Content-Length"] = "0";
+            return request;
+        }
+
         public static WebRequest CreateRequest(string aUrl, string aRequestMethod) {
             var request = WebRequest.Create(aUrl) as HttpWebRequest;
             Debug.Assert(request != null, nameof(request) + " != null");
             request.Method = aRequestMethod;
             request.Headers["Content-Type"] = "application/json";
-            request.Headers["User-Agent"] = UserAgent;
-            request.Headers["Content-Length"] = "0";
             return request;
         }
 

@@ -1,21 +1,16 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Security.Cryptography;
-using System.Text;
 using System.Threading;
 using Trader.Exchanges;
 using Trader.Models;
-using Trader.Storage;
-using Trader.Utils;
 using static Trader.Storage.SqlHelper;
 
 namespace Trader {
     public class Bot {
-        
         private static void Main(string[] args) {
-            var blah = "123";
-            var test = "{\"category\":\"Cancellation Notification\",\"unique_args\":{\"ReservationId\":\"" + blah + "\", \"AmountRefunded\":\"" + blah + "\", \"RewardsRefunded\":\"" + blah + "\"}}";
+            //var blah = "123";
+            //var test = "{\"category\":\"Cancellation Notification\",\"unique_args\":{\"ReservationId\":\"" + blah + "\", \"AmountRefunded\":\"" + blah + "\", \"RewardsRefunded\":\"" + blah + "\"}}";
             //var bitmart = Bitmart.AuthenticateNew();
             //var balance = bitmart.GetCurrentBalance("USDC");
             while (!Console.KeyAvailable)
@@ -33,6 +28,7 @@ namespace Trader {
             //transfer.Fee = "72";
             //SqlHelper.Insert(transfer);
             //var exchange = Bitmart.AuthenticateNew();
+            //exchange.Transfer(null, null);
             //exchange.GetDepositAddress("USDC");
         }
 
@@ -87,7 +83,7 @@ namespace Trader {
             var currentExchange = someExchanges.Find(eachExchange => eachExchange.Name == (aLastTransfer == null ? Globals.DEFAULT_EXCHANGE_NAME : aLastTransfer.ToExchange));
             var currentCoin = someCoins.Find(eachCoin => eachCoin.Exchange == (aLastTransfer == null ? Globals.DEFAULT_EXCHANGE_NAME : aLastTransfer.ToExchange));
             if (currentCoin == null || currentExchange == null) return null;
-            var coins = someCoins.FindAll(eachCoin => aLastTransfer==null ? eachCoin.Exchange != Globals.DEFAULT_EXCHANGE_NAME : eachCoin.Exchange != aLastTransfer.ToExchange).ToList();
+            var coins = someCoins.FindAll(eachCoin => aLastTransfer == null ? eachCoin.Exchange != Globals.DEFAULT_EXCHANGE_NAME : eachCoin.Exchange != aLastTransfer.ToExchange).ToList();
             bestTransfer.FromExchange = currentExchange.Name;
             var mostExpensiveCoin = GetMostExpensiveCoin(coins);
             var leastExpensiveCoin = GetLeastExpensiveCoin(coins);
@@ -146,9 +142,8 @@ namespace Trader {
             return transfer != null && ConfirmTransfer(transfer);
         }
 
-        private static bool ConfirmTransfer(Transfer aTransferToConfirm) {
-            return true;
-        }
+        private static bool ConfirmTransfer(Transfer aTransferToConfirm) => true;
+
         private static bool Convert(string aFromCurrency, string aToCurrency, Exchange anExchange, decimal anAmount) => anExchange.Convert(aFromCurrency, aToCurrency, anAmount);
     }
 }

@@ -43,7 +43,7 @@ namespace Trader.Exchanges {
         private string BuildExchangesUrl(string aProductId) => $"{BASE_URL}/{Endpoints.EXCHANGES}?{ParameterNames.PAIR}={aProductId}&{ParameterNames.ORDERING}=-id&{ParameterNames.LIMIT}=1";
 
         private Models.BTCAlpha.Exchanges GetExchangePrices(string aProductId) {
-            var exchangeRequest = Request.CreateRequest(BuildExchangesUrl(aProductId), RequestMethods.GET);
+            var exchangeRequest = Request.CreateRequestWithAgent(BuildExchangesUrl(aProductId), RequestMethods.GET);
             return Request.Get<List<Models.BTCAlpha.Exchanges>>(exchangeRequest).FirstOrDefault();
         }
 

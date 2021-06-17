@@ -70,12 +70,12 @@ namespace Trader.Exchanges {
         private string BuildAccountBalanceUrl() => $"{BASE_URL}/{Endpoints.ACCOUNT_STATUS}";
 
         private LastPrice GetLastPrice(string aProductId) {
-            var lastPriceRequest = Request.CreateRequest(BuildLastPriceUrl(aProductId), RequestMethods.GET);
+            var lastPriceRequest = Request.CreateRequestWithAgent(BuildLastPriceUrl(aProductId), RequestMethods.GET);
             return Request.Get<LastPrice>(lastPriceRequest);
         }
 
         private Accounts GetAccountForCurrencyType(string aCurrencyType) {
-            var accountRequest = Request.CreateRequest(BuildAccountBalanceUrl(), RequestMethods.POST);
+            var accountRequest = Request.CreateRequestWithAgent(BuildAccountBalanceUrl(), RequestMethods.POST);
             AddAuthHeaders(accountRequest, Endpoints.ACCOUNT_STATUS);
             return Request.Get<Accounts>(accountRequest);
         }

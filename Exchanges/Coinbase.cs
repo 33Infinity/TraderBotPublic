@@ -71,12 +71,12 @@ namespace Trader.Exchanges {
         private string BuildAccountBalanceUrl(string aCurrencyType) => $"{BASE_URL}/{Endpoints.ACCOUNTS}/{aCurrencyType}";
 
         private SpotPrice GetSpotPrice(string aProductId) {
-            var spotPriceRequest = Request.CreateRequest(BuildSpotPriceUrl(aProductId), RequestMethods.GET);
+            var spotPriceRequest = Request.CreateRequestWithAgent(BuildSpotPriceUrl(aProductId), RequestMethods.GET);
             return Request.Get<SpotPrice>(spotPriceRequest);
         }
 
         private Account GetAccountForCurrencyType(string aCurrencyType) {
-            var accountRequest = Request.CreateRequest(BuildAccountBalanceUrl(aCurrencyType), RequestMethods.GET);
+            var accountRequest = Request.CreateRequestWithAgent(BuildAccountBalanceUrl(aCurrencyType), RequestMethods.GET);
             AddAuthHeaders(accountRequest, $"/v2/{Endpoints.ACCOUNTS}/{aCurrencyType}");
             return Request.Get<Account>(accountRequest);
         }

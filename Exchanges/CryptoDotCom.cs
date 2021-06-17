@@ -41,7 +41,7 @@ namespace Trader.Exchanges {
         private string BuildTickerPriceUrl(string aProductId) => $"{BASE_URL}/{Endpoints.PUBLIC}/{Endpoints.GET_TICKER}?{ParameterNames.INSTRUMENT_NAME}={aProductId}";
 
         private Ticker GetTickerPrice(string aProductId) {
-            var tickerRequest = Request.CreateRequest(BuildTickerPriceUrl(aProductId), RequestMethods.GET);
+            var tickerRequest = Request.CreateRequestWithAgent(BuildTickerPriceUrl(aProductId), RequestMethods.GET);
             return Request.Get<Ticker>(tickerRequest);
         }
 

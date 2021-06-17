@@ -51,7 +51,7 @@ namespace Trader.Exchanges {
                     to = aToCurrency,
                     amount = anAmount.ToTwoDecimalString()
                 };
-                var request = Network.Requests.Request.CreateRequest(BuildConversionUrl(), RequestMethods.POST);
+                var request = Network.Requests.Request.CreateRequestWithAgent(BuildConversionUrl(), RequestMethods.POST);
                 AddAuthHeaders(request, request.RequestUri.AbsolutePath);
                 var response = Network.Requests.Request.Post<Response>(request, conversionRequest.ToJsonString());
                 if (string.IsNullOrEmpty(response.id)) return false;
@@ -66,7 +66,7 @@ namespace Trader.Exchanges {
         public override Transfer Transfer(Transfer aTransfer, Exchange anExchange) {
             try {
                 var addressToSendTo = anExchange.GetDepositAddress(aTransfer.CurrencyType);
-                var withdrawalRequest = Network.Requests.Request.CreateRequest(BuildWithdrawalUrl(), RequestMethods.POST);
+                var withdrawalRequest = Network.Requests.Request.CreateRequestWithAgent(BuildWithdrawalUrl(), RequestMethods.POST);
                 var cryptoRequest = new CryptoRequest {
                     amount = aTransfer.StartingAmount.ToDouble(),
                     currency = aTransfer.CurrencyType,
@@ -104,7 +104,7 @@ namespace Trader.Exchanges {
 
         public override List<Coin> GetCoins() {
             var coins = new List<Coin>();
-            var productRequest = Network.Requests.Request.CreateRequest(BuildProductUrl, RequestMethods.GET);
+            var productRequest = Network.Requests.Request.CreateRequestWithAgent(BuildProductUrl, RequestMethods.GET);
             var products = Cache.GetIfAbsentSet(PRODUCT_CACHE_KEY, () => Network.Requests.Request.Get<List<Product>>(productRequest), DateTime.Now.AddHours(1));
             foreach (var product in products) {
                 if (!SupportedProductIds.Contains(product.id)) continue;
@@ -130,12 +130,12 @@ namespace Trader.Exchanges {
         private string BuildWithdrawalUrl() => $"{BASE_URL}/{Endpoints.WITHDRAWALS}/{Endpoints.CRYPTO}";
 
         private Ticker GetProductTicker(string aProductId) {
-            var productTickerRequest = Network.Requests.Request.CreateRequest(BuildProductTickerUrl(aProductId), RequestMethods.GET);
+            var productTickerRequest = Network.Requests.Request.CreateRequestWithAgent(BuildProductTickerUrl(aProductId), RequestMethods.GET);
             return Network.Requests.Request.Get<Ticker>(productTickerRequest);
         }
 
         private List<Account> GetAccounts() {
-            var accountRequest = Network.Requests.Request.CreateRequest(BuildAccountsUrl(), RequestMethods.GET);
+            var accountRequest = Network.Requests.Request.CreateRequestWithAgent(BuildAccountsUrl(), RequestMethods.GET);
             AddAuthHeaders(accountRequest, accountRequest.RequestUri.AbsolutePath);
             return Network.Requests.Request.Get<List<Account>>(accountRequest);
         }

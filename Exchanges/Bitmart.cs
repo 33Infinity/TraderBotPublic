@@ -70,7 +70,7 @@ namespace Trader.Exchanges {
         }
 
         private string GetTime() {
-            var timeRequest = Request.CreateRequest(BuildTimeUrl(), RequestMethods.GET);
+            var timeRequest = Request.CreateRequestWithAgent(BuildTimeUrl(), RequestMethods.GET);
             var respone = Request.Get<Time>(timeRequest);
             return respone.data.server_time.ToString();
         }
@@ -97,12 +97,12 @@ namespace Trader.Exchanges {
         private string BuildTimeUrl() => $"{BASE_URL}/{Endpoints.SYSTEM}/{Endpoints.TIME}";
 
         private Currency GetTicker(string aProductId) {
-            var tickerRequest = Request.CreateRequest(BuildTickerUrl(aProductId), RequestMethods.GET);
+            var tickerRequest = Request.CreateRequestWithAgent(BuildTickerUrl(aProductId), RequestMethods.GET);
             return Request.Get<Currency>(tickerRequest);
         }
 
         public override decimal GetCurrentBalance(string aCurrency) {
-            var accountBalanceRequest = Request.CreateRequest(BuildAccountBalanceUrl(), RequestMethods.GET);
+            var accountBalanceRequest = Request.CreateRequestWithAgent(BuildAccountBalanceUrl(), RequestMethods.GET);
             AddAuthHeaders(accountBalanceRequest, accountBalanceRequest.RequestUri.AbsolutePath);
             var response = Request.Get<Account>(accountBalanceRequest);
             var wallet = response.data.wallet.Find(eachWallet => eachWallet.currency == aCurrency);
@@ -117,7 +117,7 @@ namespace Trader.Exchanges {
                     type = OrderTypes.MARKET,
                     size = anAmount.ToString()
                 };
-                var request = Request.CreateRequest(BuildOrderUrl(), RequestMethods.POST);
+                var request = Request.CreateRequestWithAgent(BuildOrderUrl(), RequestMethods.POST);
                 AddAuthHeaders(request, orderRequest.ToJsonString());
                 var response = Request.Post<Response>(request, orderRequest.ToJsonString());
                 if (response == null || !SuccessfulServerResponse(response.message)) return false;
@@ -133,12 +133,11 @@ namespace Trader.Exchanges {
             try {
                 var withdrawalRequest = new Models.Bitmart.SpotTrading.Withdrawal.Request {
                     currency = aTransfer.CurrencyType,
-                    amount = aTransfer.StartingAmount.ToString(),
+                    amount = aTransfer.StartingAmount.ToTwoDecimalString(),
                     destination = aTransfer.ToExchange,
-                    address = anExchange.GetDepositAddress(aTransfer.CurrencyType),
-                    address_memo = TransferMemo(aTransfer.CurrencyType, anExchange.Name, aTransfer.StartingAmount.ToString())
+                    address = anExchange.GetDepositAddress(aTransfer.CurrencyType)
                 };
-                var request = Request.CreateRequest(BuildWithdrawalUrl() + test, RequestMethods.POST);
+                var request = Request.CreateRequest(BuildWithdrawalUrl(), RequestMethods.POST);
                 AddAuthHeaders(request, withdrawalRequest.ToJsonString());
                 var response = Request.Post<Models.Bitmart.SpotTrading.Withdrawal.Response>(request, withdrawalRequest.ToJsonString());
                 return StoreTransfer(aTransfer, response.data.withdraw_id, aTransfer.StartingAmount, "");
@@ -158,8 +157,6 @@ namespace Trader.Exchanges {
         private static string CurrenciesToSymbol(string aFromCurrency, string aToCurrency) => $"{aFromCurrency}_{aToCurrency}";
 
         private static bool SuccessfulServerResponse(string aResponse) => aResponse == ServerResponses.OK;
-
-        private static string TransferMemo(string aCurrency, string aToExchange, string anAmount) => $"Sending {aCurrency} from {EXCHANGE_NAME}";
 
         private static class HeaderNames {
             public const string X_BM_KEY = "X-BM-KEY";

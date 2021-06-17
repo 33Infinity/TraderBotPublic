@@ -36,7 +36,7 @@ namespace Trader.Exchanges {
         private string BuildTickerUrl() => $"{BASE_URL}/{Endpoints.TICKER}";
 
         private Ticker GetTicker() {
-            var tickerRequest = Request.CreateRequest(BuildTickerUrl(), RequestMethods.GET);
+            var tickerRequest = Request.CreateRequestWithAgent(BuildTickerUrl(), RequestMethods.GET);
             return Request.Get<Ticker>(tickerRequest);
         }
 

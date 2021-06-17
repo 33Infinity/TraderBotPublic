@@ -46,7 +46,7 @@ namespace Trader.Exchanges {
         private string BuildProductsUrl() => $"{BASE_URL}/{Endpoints.PRODUCTS}";
 
         private List<Product> GetProducts() {
-            var productRequest = Request.CreateRequest(BuildProductsUrl(), RequestMethods.GET);
+            var productRequest = Request.CreateRequestWithAgent(BuildProductsUrl(), RequestMethods.GET);
             AddAuthHeaders(productRequest);
             return Request.Get<List<Product>>(productRequest);
         }

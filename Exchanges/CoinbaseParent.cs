@@ -12,7 +12,7 @@ namespace Trader.Exchanges {
         protected static string GenerateSignature(string aTimestamp, string aMethod, string aUrl, string aBody, string aSecret = "") =>
             StringUtil.GetHmacInHex(aSecret, aTimestamp + aMethod + aUrl + aBody);
 
-        protected Time GetTime(string aUrl) => Request.Get<Time>(Request.CreateRequest(aUrl, RequestMethods.GET));
+        protected Time GetTime(string aUrl) => Request.Get<Time>(Request.CreateRequestWithAgent(aUrl, RequestMethods.GET));
 
         protected static class HeaderNames {
             public const string CB_ACCESS_KEY = "CB-ACCESS-KEY";

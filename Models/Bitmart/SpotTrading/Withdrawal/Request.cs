@@ -4,6 +4,5 @@
         public string amount { get; set; }
         public string destination { get; set; }
         public string address { get; set; }
-        public string address_memo { get; set; }
     }
 }
