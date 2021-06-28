@@ -32,7 +32,7 @@ namespace Trader.Exchanges {
             return account?.data.balance.amount.ToDecimal() ?? 0;
         }
 
-        public override bool Convert(string aFromCurrency, string aToCurrency, decimal anAmount) => throw new NotImplementedException();
+        public override bool Convert(string aFromCurrency, string aToCurrency, decimal anAmount, Guid anActionId) => throw new NotImplementedException();
 
         public override Transfer Transfer(Transfer aTransfer, Exchange anExchange) => throw new NotImplementedException();
 
@@ -50,16 +50,20 @@ namespace Trader.Exchanges {
 
         public override List<Coin> GetCoins() {
             var coins = new List<Coin>();
-            foreach (var supportedProduct in SupportedProductIds) {
-                var coin = new Coin();
-                var name = supportedProduct.FirstStringFromSplit('-');
-                coin.DisplayName = name;
-                coin.Name = name;
-                coin.Exchange = EXCHANGE_NAME;
-                coin.Tradable = true;
-                var spotPrice = GetSpotPrice(supportedProduct);
-                coin.Price = spotPrice.data.amount.ToDecimal();
-                coins.Add(coin);
+            try {
+                foreach (var supportedProduct in SupportedProductIds) {
+                    var coin = new Coin();
+                    var name = supportedProduct.FirstStringFromSplit('-');
+                    coin.DisplayName = name;
+                    coin.Name = name;
+                    coin.Exchange = EXCHANGE_NAME;
+                    coin.Tradable = true;
+                    var spotPrice = GetSpotPrice(supportedProduct);
+                    coin.Price = spotPrice.data.amount.ToDecimal();
+                    coins.Add(coin);
+                }
+            } catch {
+                Console.WriteLine("Failed to get price for " + EXCHANGE_NAME);
             }
             return coins;
         }

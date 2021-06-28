@@ -109,19 +109,23 @@ namespace Trader.Exchanges {
             return wallet?.available.ToDecimal() ?? 0;
         }
 
-        public override bool Convert(string aFromCurrency, string aToCurrency, decimal anAmount) {
+        public override bool Convert(string aFromCurrency, string aToCurrency, decimal anAmount, Guid anActionId) {
             try {
                 var orderRequest = new Models.Bitmart.SpotTrading.Order.Request {
                     symbol = CurrenciesToSymbol(aFromCurrency, aToCurrency),
-                    side = PurchaseTypes.SELL,
+                    side = aFromCurrency==Globals.BITCOIN_CURRENCY ? PurchaseTypes.SELL : PurchaseTypes.BUY,
                     type = OrderTypes.MARKET,
-                    size = anAmount.ToString()
                 };
-                var request = Request.CreateRequestWithAgent(BuildOrderUrl(), RequestMethods.POST);
+                if (orderRequest.side == PurchaseTypes.BUY) {
+                    orderRequest.notional = anAmount.ToTwoDecimalString();
+                } else {
+                    orderRequest.size = anAmount.ToString();
+                }
+                var request = Request.CreateRequest(BuildOrderUrl(), RequestMethods.POST);
                 AddAuthHeaders(request, orderRequest.ToJsonString());
                 var response = Request.Post<Response>(request, orderRequest.ToJsonString());
                 if (response == null || !SuccessfulServerResponse(response.message)) return false;
-                StoreConversion(response.data.order_id.ToString(), aFromCurrency, aToCurrency, anAmount);
+                StoreConversion(response.data.order_id, aFromCurrency, aToCurrency, anAmount, anActionId);
                 return true;
             } catch (Exception anexception) {
                 Console.WriteLine(anexception.Message);
@@ -149,12 +153,19 @@ namespace Trader.Exchanges {
 
         private void AddAuthHeaders(WebRequest aRequest, string aBody = "") {
             var time = GetTime();
+            var test = GenerateSignature(time, aBody);
+            Console.WriteLine(time);
+            Console.WriteLine(test);
             Request.AddHeader(aRequest, HeaderNames.X_BM_KEY, Key);
             Request.AddHeader(aRequest, HeaderNames.X_BM_TIMESTAMP, time);
             Request.AddHeader(aRequest, HeaderNames.X_BM_SIGN, GenerateSignature(time, aBody));
         }
 
-        private static string CurrenciesToSymbol(string aFromCurrency, string aToCurrency) => $"{aFromCurrency}_{aToCurrency}";
+        private static string CurrenciesToSymbol(string aFromCurrency, string aToCurrency) {
+            var currency1 = aFromCurrency != Globals.STATIC_CURRENCY ? aFromCurrency : aToCurrency;
+            var currency2 = aFromCurrency == Globals.STATIC_CURRENCY ? aFromCurrency : aToCurrency;
+            return $"{currency1}_{currency2}";
+        }
 
         private static bool SuccessfulServerResponse(string aResponse) => aResponse == ServerResponses.OK;
 

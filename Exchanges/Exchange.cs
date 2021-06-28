@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using Trader.Models;
 using Trader.Storage;
 
@@ -9,20 +10,22 @@ namespace Trader.Exchanges {
 
         public abstract List<Coin> GetCoins();
 
+
         public virtual string GetDepositAddress(string aCurrencyType) => Addresses.Find(eachAddress => eachAddress.Currency == aCurrencyType)?.Location;
 
         public abstract decimal GetCurrentBalance(string aCurrency);
 
-        public abstract bool Convert(string aFromCurrency, string aToCurrency, decimal anAmount);
+        public abstract bool Convert(string aFromCurrency, string aToCurrency, decimal anAmount, Guid anActionId);
 
         public abstract Transfer Transfer(Transfer aTransfer, Exchange anExchange);
 
-        protected void StoreConversion(string aConversionId, string aFromCurrency, string aToCurrency, decimal anAmount) {
+        protected void StoreConversion(long aConversionId, string aFromCurrency, string aToCurrency, decimal anAmount, Guid anActionId) {
             var conversion = new Conversion {
                 ConversionId = aConversionId,
                 FromCurrencyType = aFromCurrency,
                 ToCurrencyType = aToCurrency,
-                Amount = anAmount
+                Amount = anAmount,
+                ActionId = anActionId
             };
             SqlHelper.Insert(conversion);
         }

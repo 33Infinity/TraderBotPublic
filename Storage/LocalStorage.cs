@@ -7,6 +7,7 @@ using Trader.Models.CEXIO;
 using Trader.Models.Coinbase;
 using Trader.Models.CoinbasePro;
 using Trader.Models.CoinbasePro.Public;
+using Action = Trader.Models.Action;
 
 namespace Trader.Storage {
     public class LocalStorage {
@@ -19,6 +20,8 @@ namespace Trader.Storage {
                 //Base Tables
                 Db.CreateTable<MemCache>();
                 Db.CreateTable<Transfer>();
+                Db.CreateTable<Conversion>();
+                Db.CreateTable<Action>();
 
                 //Bitmart Tables
                 Db.CreateTable<BitmartAuth>();

@@ -12,30 +12,36 @@ namespace Trader.Exchanges {
         public override string Name => EXCHANGE_NAME;
         public override List<Address> Addresses { get; }
 
+        private string BuildMarketDataUrl => $"{BASE_URL}/{Endpoints.SUMMARY}";
+
         public override decimal GetCurrentBalance(string aCurrency) => throw new NotImplementedException();
 
-        public override bool Convert(string aFromCurrency, string aToCurrency, decimal anAmount) => throw new NotImplementedException();
+        public override bool Convert(string aFromCurrency, string aToCurrency, decimal anAmount, Guid anActionId) => throw new NotImplementedException();
 
         public override Transfer Transfer(Transfer aTransfer, Exchange anExchange) => throw new NotImplementedException();
 
         public static CurrencyDotCom AuthenticateNew() => new CurrencyDotCom();
+
         public override List<Coin> GetCoins() {
             var coins = new List<Coin>();
-            var marketData = GetMarketData();
-            var btcusdCoin = new Coin {
-                DisplayName = "BTC",
-                Name = "BTC",
-                Exchange = EXCHANGE_NAME,
-                Tradable = true,
-                Price = marketData.data.BTCUSD.last.ToDecimal()
-            };
-            coins.Add(btcusdCoin);
+            try {
+                var marketData = GetMarketData();
+                var btcusdCoin = new Coin {
+                    DisplayName = "BTC",
+                    Name = "BTC",
+                    Exchange = EXCHANGE_NAME,
+                    Tradable = true,
+                    Price = marketData.data.BTCUSD.last.ToDecimal()
+                };
+                coins.Add(btcusdCoin);
+                return coins;
+            } catch {
+                Console.WriteLine("Failed to get price for " + EXCHANGE_NAME);
+            }
             return coins;
         }
 
         public override string GetDepositAddress(string aCurrencyType) => throw new NotImplementedException();
-
-        private string BuildMarketDataUrl => $"{BASE_URL}/{Endpoints.SUMMARY}";
 
         private MarketData GetMarketData() {
             var marketDataRequest = Request.CreateRequestWithAgent(BuildMarketDataUrl, RequestMethods.GET);

@@ -44,7 +44,7 @@ namespace Trader.Exchanges {
             return accounts.Find(eachAccount => eachAccount.currency == aCurrency);
         }
 
-        public override bool Convert(string aFromCurrency, string aToCurrency, decimal anAmount) {
+        public override bool Convert(string aFromCurrency, string aToCurrency, decimal anAmount, Guid anActionId) {
             try {
                 var conversionRequest = new Request {
                     from = aFromCurrency,
@@ -55,7 +55,7 @@ namespace Trader.Exchanges {
                 AddAuthHeaders(request, request.RequestUri.AbsolutePath);
                 var response = Network.Requests.Request.Post<Response>(request, conversionRequest.ToJsonString());
                 if (string.IsNullOrEmpty(response.id)) return false;
-                StoreConversion(response.id, aFromCurrency, aToCurrency, anAmount);
+                StoreConversion(int.Parse(response.id), aFromCurrency, aToCurrency, anAmount, anActionId);
                 return true;
             } catch (Exception anexception) {
                 Console.WriteLine(anexception.Message);
