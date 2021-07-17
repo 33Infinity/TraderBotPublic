@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using Trader.Models;
+using Trader.Static;
 using Trader.Storage;
 
 namespace Trader.Exchanges {
@@ -8,7 +9,16 @@ namespace Trader.Exchanges {
         public abstract string Name { get; }
         public abstract List<Address> Addresses { get; }
 
+        public virtual Dictionary<string, string> CurrencyPairs =>
+            new Dictionary<string, string> {
+                {CurrencyPairKeys.LTC_BTC, "LTC_BTC"},
+                {CurrencyPairKeys.LTC_ETH, "LTC_ETH"},
+                {CurrencyPairKeys.BTC_USDC, "BTC_USDC"},
+                {CurrencyPairKeys.ETH_BTC, "ETH_BTC"}
+            };
+
         public abstract List<Coin> GetCoins();
+
         public virtual string GetDepositAddress(string aCurrencyType) => Addresses.Find(eachAddress => eachAddress.Currency == aCurrencyType)?.Location;
 
         public abstract decimal GetCurrentBalance(string aCurrency);

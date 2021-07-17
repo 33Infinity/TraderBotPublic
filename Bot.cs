@@ -6,7 +6,7 @@ using Trader.Strategies;
 namespace Trader {
     public class Bot {
         private static void Main(string[] args) {
-            ProcessAverageStrategy();
+            ProcessTriangleStrategy();
             while (!Console.KeyAvailable)
                 Environment.Exit(0);
         }
@@ -17,6 +17,11 @@ namespace Trader {
             var averageParticipatingExchanges = new List<Exchange> {Bitmart.AuthenticateNew()};
             var averageStrategy = Average.New(averageParticipatingExchanges);
             averageStrategy.Start(true);
+        }
+
+        private static void ProcessTriangleStrategy() {
+            var triangleStrategy = new Triangle();
+            triangleStrategy.Start(false);
         }
     }
 }

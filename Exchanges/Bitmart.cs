@@ -18,7 +18,7 @@ namespace Trader.Exchanges {
     public class Bitmart : Exchange {
         private const string BASE_URL = "https://api-cloud.bitmart.com";
         private const string EXCHANGE_NAME = "Bitmart";
-        private static List<string> SupportedProductIds { get; } = new List<string> {"BTC_USDC"};
+        private static List<string> SupportedProductIds { get; } = new List<string> {"BTC_USDC", "LTC_BTC", "LTC_ETH", "ETH_BTC"};
         public override List<Address> Addresses { get; }
         private string Key { get; }
         private string Secret { get; }
@@ -65,6 +65,8 @@ namespace Trader.Exchanges {
                     };
                     var ticker = GetTicker(supportedProduct);
                     coin.Price = ticker.data.tickers.First().last_price.ToDecimal();
+                    coin.Bid = ticker.data.tickers.First().best_bid.ToDecimal();
+                    coin.Ask = ticker.data.tickers.First().best_ask.ToDecimal();
                     coins.Add(coin);
                 }
             } catch {

@@ -5,5 +5,7 @@
         public string DisplayName { get; set; }
         public bool Tradable { get; set; }
         public decimal Price { get; set; }
+        public decimal Bid { get; set; }
+        public decimal Ask { get; set; }
     }
 }
