@@ -9,8 +9,6 @@ namespace Trader.Exchanges {
         public abstract List<Address> Addresses { get; }
 
         public abstract List<Coin> GetCoins();
-
-
         public virtual string GetDepositAddress(string aCurrencyType) => Addresses.Find(eachAddress => eachAddress.Currency == aCurrencyType)?.Location;
 
         public abstract decimal GetCurrentBalance(string aCurrency);

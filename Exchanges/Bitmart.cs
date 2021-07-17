@@ -55,16 +55,20 @@ namespace Trader.Exchanges {
 
         public override List<Coin> GetCoins() {
             var coins = new List<Coin>();
-            foreach (var supportedProduct in SupportedProductIds) {
-                var coin = new Coin {
-                    DisplayName = supportedProduct,
-                    Name = supportedProduct,
-                    Exchange = EXCHANGE_NAME,
-                    Tradable = true
-                };
-                var ticker = GetTicker(supportedProduct);
-                coin.Price = ticker.data.tickers.First().last_price.ToDecimal();
-                coins.Add(coin);
+            try {
+                foreach (var supportedProduct in SupportedProductIds) {
+                    var coin = new Coin {
+                        DisplayName = supportedProduct,
+                        Name = supportedProduct,
+                        Exchange = EXCHANGE_NAME,
+                        Tradable = true
+                    };
+                    var ticker = GetTicker(supportedProduct);
+                    coin.Price = ticker.data.tickers.First().last_price.ToDecimal();
+                    coins.Add(coin);
+                }
+            } catch {
+                Console.WriteLine("Failed to get price for " + EXCHANGE_NAME);
             }
             return coins;
         }
@@ -92,6 +96,9 @@ namespace Trader.Exchanges {
 
         private string BuildOrderUrl() => $"{BASE_URL}/{Endpoints.SPOT}/{Endpoints.V1}/{Endpoints.SUBMITORDER}";
 
+        private string BuildOrderDetailUrl(long anOrderId, string aFromCurrency, string aToCurrency)
+            => $"{BASE_URL}/{Endpoints.SPOT}/{Endpoints.V1}/{Endpoints.ORDERDETAIL}?{ParameterNames.ORDER_ID}={anOrderId}&{ParameterNames.SYMBOL}={FormatSymbol(aFromCurrency, aToCurrency)}";
+
         private string BuildWithdrawalUrl() => $"{BASE_URL}/{Endpoints.ACCOUNT}/{Endpoints.V1}/{Endpoints.WITHDRAWAL}/{Endpoints.APPLY}";
 
         private string BuildTimeUrl() => $"{BASE_URL}/{Endpoints.SYSTEM}/{Endpoints.TIME}";
@@ -113,24 +120,29 @@ namespace Trader.Exchanges {
             try {
                 var orderRequest = new Models.Bitmart.SpotTrading.Order.Request {
                     symbol = CurrenciesToSymbol(aFromCurrency, aToCurrency),
-                    side = aFromCurrency==Globals.BITCOIN_CURRENCY ? PurchaseTypes.SELL : PurchaseTypes.BUY,
+                    side = aFromCurrency == Globals.BITCOIN_CURRENCY ? PurchaseTypes.SELL : PurchaseTypes.BUY,
                     type = OrderTypes.MARKET,
                 };
-                if (orderRequest.side == PurchaseTypes.BUY) {
-                    orderRequest.notional = anAmount.ToTwoDecimalString();
-                } else {
-                    orderRequest.size = anAmount.ToString();
-                }
+                if (orderRequest.side == PurchaseTypes.BUY) orderRequest.notional = anAmount.ToTwoDecimalString();
+                else orderRequest.size = anAmount.ToString();
                 var request = Request.CreateRequest(BuildOrderUrl(), RequestMethods.POST);
                 AddAuthHeaders(request, orderRequest.ToJsonString());
                 var response = Request.Post<Response>(request, orderRequest.ToJsonString());
                 if (response == null || !SuccessfulServerResponse(response.message)) return false;
                 StoreConversion(response.data.order_id, aFromCurrency, aToCurrency, anAmount, anActionId);
+                PrintOrderDetail(response.data.order_id, aFromCurrency, aToCurrency);
                 return true;
             } catch (Exception anexception) {
                 Console.WriteLine(anexception.Message);
                 return false;
             }
+        }
+
+        private void PrintOrderDetail(long anOrderId, string aFromCurrency, string aToCurrency) {
+            var detailRequest = Request.CreateRequestWithAgent(BuildOrderDetailUrl(anOrderId, aFromCurrency, aToCurrency), RequestMethods.GET);
+            AddAuthHeaders(detailRequest, detailRequest.RequestUri.AbsolutePath);
+            var response = Request.Get<DetailResponse>(detailRequest);
+            Console.WriteLine($"Performed {response.data.side} with currency {aToCurrency} at price of {response.data.filled_notional} with size of {response.data.filled_size}");
         }
 
         public override Transfer Transfer(Transfer aTransfer, Exchange anExchange) {
@@ -153,9 +165,6 @@ namespace Trader.Exchanges {
 
         private void AddAuthHeaders(WebRequest aRequest, string aBody = "") {
             var time = GetTime();
-            var test = GenerateSignature(time, aBody);
-            Console.WriteLine(time);
-            Console.WriteLine(test);
             Request.AddHeader(aRequest, HeaderNames.X_BM_KEY, Key);
             Request.AddHeader(aRequest, HeaderNames.X_BM_TIMESTAMP, time);
             Request.AddHeader(aRequest, HeaderNames.X_BM_SIGN, GenerateSignature(time, aBody));
@@ -164,8 +173,10 @@ namespace Trader.Exchanges {
         private static string CurrenciesToSymbol(string aFromCurrency, string aToCurrency) {
             var currency1 = aFromCurrency != Globals.STATIC_CURRENCY ? aFromCurrency : aToCurrency;
             var currency2 = aFromCurrency == Globals.STATIC_CURRENCY ? aFromCurrency : aToCurrency;
-            return $"{currency1}_{currency2}";
+            return FormatSymbol(currency1, currency2);
         }
+
+        private static string FormatSymbol(string aFromCurrency, string aToCurrency) => $"{aFromCurrency}_{aToCurrency}";
 
         private static bool SuccessfulServerResponse(string aResponse) => aResponse == ServerResponses.OK;
 
@@ -178,7 +189,7 @@ namespace Trader.Exchanges {
         private static class Endpoints {
             public const string ACCOUNT = "account";
             public const string APPLY = "apply";
-            public const string DEPOSIT = "deposit";
+            public const string ORDERDETAIL = "order_detail";
             public const string SPOT = "spot";
             public const string SUBMITORDER = "submit_order";
             public const string SYSTEM = "system";
@@ -191,7 +202,7 @@ namespace Trader.Exchanges {
 
         private static class ParameterNames {
             public const string ACCOUNT_TYPE = "account_type";
-            public const string CURENCY = "currency";
+            public const string ORDER_ID = "order_id";
             public const string SYMBOL = "symbol";
         }
 
