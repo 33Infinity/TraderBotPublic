@@ -5,10 +5,11 @@ using System.Threading;
 using Trader.Exchanges;
 using Trader.Models;
 using Trader.Static;
+using Trader.Utils;
 
 namespace Trader.Strategies {
     public class Triangle : Strategy {
-        private const decimal THRESHOLD_AMOUNT = (decimal) 1.005;
+        private const decimal THRESHOLD_AMOUNT = (decimal) 1.009;
 
         public override void Start(bool isPaper) {
             while (true) {
@@ -27,7 +28,7 @@ namespace Trader.Strategies {
                 PopulateCoins(coins, new List<Exchange> {exchange});
                 var profitableTriangularPair = ProfitableTrianglePair(triangularPairs, coins);
                 if (profitableTriangularPair == null) continue;
-                ExecuteTriangle(profitableTriangularPair, exchange);
+                ExecuteTriangle(profitableTriangularPair, exchange, coins);
             }
         }
 
@@ -37,12 +38,17 @@ namespace Trader.Strategies {
                 var coin2 = someCoins.Find(eachCoin => eachCoin.Name == triangularPair.Coin2);
                 var coin3 = someCoins.Find(eachCoin => eachCoin.Name == triangularPair.Coin3);
                 if (coin1 == null || coin2 == null || coin3 == null) continue;
-                var element1 = InverseAmount(coin1.Bid);
-                var element2 = InverseAmount(coin2.Ask);
-                var element3 = coin3.Bid;
-                var result = element1 / element2 * element3;
-                Console.WriteLine($"Triangle results in {result} for {coin1.Name}, {coin2.Name}, {coin3.Name}");
-                if (result >= THRESHOLD_AMOUNT) return triangularPair;
+                //var step1Amount = InverseAmount(coin1.Ask);
+                //var step2Amount = step1Amount * coin2.Bid;
+                //var step3Amount = step2Amount * coin3.Bid;
+                var step1Amount = InverseAmount(coin1.Price);
+                var step2Amount = step1Amount * coin2.Price;
+                var step3Amount = step2Amount * coin3.Price;
+                Console.WriteLine($"Triangle results in {step3Amount} for {coin1.Name}, {coin2.Name}, {coin3.Name}");
+                if (step3Amount >= THRESHOLD_AMOUNT) {
+                    Console.WriteLine($"$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$ {step3Amount} for {coin1.Name}, {coin2.Name}, {coin3.Name}");
+                    return triangularPair;
+                }
             }
             return null;
         }
@@ -52,7 +58,18 @@ namespace Trader.Strategies {
             return 1 / anAmountToInvert;
         }
 
-        private void ExecuteTriangle(TriangularPair aTriangularPair, Exchange anExchange) { }
+        private void ExecuteTriangle(TriangularPair aTriangularPair, Exchange anExchange, List<Coin> someCoins) {
+            var coin1 = someCoins.Find(eachCoin => eachCoin.Name == aTriangularPair.Coin1);
+            var coin2 = someCoins.Find(eachCoin => eachCoin.Name == aTriangularPair.Coin2);
+            var coin3 = someCoins.Find(eachCoin => eachCoin.Name == aTriangularPair.Coin3);
+            if (coin1 == null || coin2 == null || coin3 == null) return;
+            var currentBalance = anExchange.GetCurrentBalance(aTriangularPair.Coin1.Split('_')[1]);
+            anExchange.Convert(aTriangularPair.Coin1.Split('_')[0], aTriangularPair.Coin1.Split('_')[1], currentBalance, new Guid(), true);
+            currentBalance = anExchange.GetCurrentBalance(aTriangularPair.Coin2.Split('_')[0]);
+            anExchange.Convert(aTriangularPair.Coin2.Split('_')[0], aTriangularPair.Coin2.Split('_')[1], currentBalance, new Guid(), false);
+            currentBalance = anExchange.GetCurrentBalance(aTriangularPair.Coin3.Split('_')[0]);
+            var converted = anExchange.Convert(aTriangularPair.Coin3.Split('_')[0], aTriangularPair.Coin3.Split('_')[1], currentBalance, new Guid(), false);
+        }
 
         private void InitializeExchanges(List<Exchange> someExchanges) => someExchanges.Add(Bitmart.AuthenticateNew());
 
@@ -60,6 +77,9 @@ namespace Trader.Strategies {
             someTriangularPairs.AddRange(someExchanges.Select(anExchange => TriangularPair.New(anExchange.CurrencyPairs[CurrencyPairKeys.LTC_BTC],
                 anExchange.CurrencyPairs[CurrencyPairKeys.LTC_ETH],
                 anExchange.CurrencyPairs[CurrencyPairKeys.ETH_BTC])));
+            //someTriangularPairs.AddRange(someExchanges.Select(anExchange => TriangularPair.New(anExchange.CurrencyPairs[CurrencyPairKeys.XLM_BTC],
+            //    anExchange.CurrencyPairs[CurrencyPairKeys.XLM_ETH],
+            //    anExchange.CurrencyPairs[CurrencyPairKeys.ETH_BTC])));
         }
 
         private class TriangularPair {

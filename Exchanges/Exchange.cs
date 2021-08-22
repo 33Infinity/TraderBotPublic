@@ -11,10 +11,12 @@ namespace Trader.Exchanges {
 
         public virtual Dictionary<string, string> CurrencyPairs =>
             new Dictionary<string, string> {
+                {CurrencyPairKeys.BTC_USDC, "BTC_USDC"},
+                {CurrencyPairKeys.ETH_BTC, "ETH_BTC"},
                 {CurrencyPairKeys.LTC_BTC, "LTC_BTC"},
                 {CurrencyPairKeys.LTC_ETH, "LTC_ETH"},
-                {CurrencyPairKeys.BTC_USDC, "BTC_USDC"},
-                {CurrencyPairKeys.ETH_BTC, "ETH_BTC"}
+                {CurrencyPairKeys.XLM_BTC, "XLM_BTC"},
+                {CurrencyPairKeys.XLM_ETH, "XLM_ETH"},
             };
 
         public abstract List<Coin> GetCoins();
@@ -23,7 +25,7 @@ namespace Trader.Exchanges {
 
         public abstract decimal GetCurrentBalance(string aCurrency);
 
-        public abstract bool Convert(string aFromCurrency, string aToCurrency, decimal anAmount, Guid anActionId);
+        public abstract bool Convert(string aFromCurrency, string aToCurrency, decimal anAmount, Guid anActionId, bool isBuy);
 
         public abstract Transfer Transfer(Transfer aTransfer, Exchange anExchange);
 

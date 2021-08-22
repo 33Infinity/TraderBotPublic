@@ -123,6 +123,6 @@ namespace Trader.Strategies {
 
         private static bool ConfirmTransfer(Transfer aTransferToConfirm) => true;
 
-        private static bool Convert(string aFromCurrency, string aToCurrency, Exchange anExchange, decimal anAmount) => anExchange.Convert(aFromCurrency, aToCurrency, anAmount, new Guid());
+        private static bool Convert(string aFromCurrency, string aToCurrency, Exchange anExchange, decimal anAmount) => anExchange.Convert(aFromCurrency, aToCurrency, anAmount, new Guid(), true);
     }
 }

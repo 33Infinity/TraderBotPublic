@@ -18,7 +18,7 @@ namespace Trader.Exchanges {
     public class Bitmart : Exchange {
         private const string BASE_URL = "https://api-cloud.bitmart.com";
         private const string EXCHANGE_NAME = "Bitmart";
-        private static List<string> SupportedProductIds { get; } = new List<string> {"BTC_USDC", "LTC_BTC", "LTC_ETH", "ETH_BTC"};
+        private static List<string> SupportedProductIds { get; } = new List<string> {"BTC_USDC", "LTC_BTC", "LTC_ETH", "ETH_BTC", "XLM_BTC", "XLM_ETH"};
         public override List<Address> Addresses { get; }
         private string Key { get; }
         private string Secret { get; }
@@ -118,15 +118,19 @@ namespace Trader.Exchanges {
             return wallet?.available.ToDecimal() ?? 0;
         }
 
-        public override bool Convert(string aFromCurrency, string aToCurrency, decimal anAmount, Guid anActionId) {
+        public override bool Convert(string aFromCurrency, string aToCurrency, decimal anAmount, Guid anActionId, bool isBuy) {
             try {
                 var orderRequest = new Models.Bitmart.SpotTrading.Order.Request {
                     symbol = CurrenciesToSymbol(aFromCurrency, aToCurrency),
-                    side = aFromCurrency == Globals.BITCOIN_CURRENCY ? PurchaseTypes.SELL : PurchaseTypes.BUY,
-                    type = OrderTypes.MARKET,
+                    side = isBuy ? PurchaseTypes.BUY : PurchaseTypes.SELL,
+                    type = isBuy ? OrderTypes.MARKET : OrderTypes.LIMIT
                 };
-                if (orderRequest.side == PurchaseTypes.BUY) orderRequest.notional = anAmount.ToTwoDecimalString();
-                else orderRequest.size = anAmount.ToString();
+                if (orderRequest.side == PurchaseTypes.BUY) {
+                    orderRequest.notional = anAmount.ToFourDecimalString();
+                } else {
+                    orderRequest.size = anAmount.ToString();
+                    orderRequest.price = "0.001";
+                }
                 var request = Request.CreateRequest(BuildOrderUrl(), RequestMethods.POST);
                 AddAuthHeaders(request, orderRequest.ToJsonString());
                 var response = Request.Post<Response>(request, orderRequest.ToJsonString());

@@ -5,5 +5,6 @@
         public string type { get; set; }
         public string size { get; set; }
         public string notional { get; set; }
+        public string price { get; set; }
     }
 }

@@ -84,13 +84,13 @@ namespace Trader.Strategies {
 
         private bool Buy(Exchange anExchange, Guid anActionId) {
             var buyAmount = anExchange.GetCurrentBalance(Globals.STATIC_CURRENCY);
-            var successfulConversion = anExchange.Convert(Globals.STATIC_CURRENCY, Globals.BITCOIN_CURRENCY, buyAmount, anActionId);
+            var successfulConversion = anExchange.Convert(Globals.STATIC_CURRENCY, Globals.BITCOIN_CURRENCY, buyAmount, anActionId, true);
             return successfulConversion;
         }
 
         private bool Sell(Exchange anExchange, Guid anActionId) {
             var sellAmount = anExchange.GetCurrentBalance(Globals.BITCOIN_CURRENCY);
-            var successfulConversion = anExchange.Convert(Globals.BITCOIN_CURRENCY, Globals.STATIC_CURRENCY, sellAmount, anActionId);
+            var successfulConversion = anExchange.Convert(Globals.BITCOIN_CURRENCY, Globals.STATIC_CURRENCY, sellAmount, anActionId, true);
             return successfulConversion;
         }
 
