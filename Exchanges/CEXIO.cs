@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Net;
+using System.Threading.Tasks;
 using Trader.Models;
 using Trader.Models.CEXIO;
 using Trader.Models.Coinbase;
@@ -25,15 +26,15 @@ namespace Trader.Exchanges {
             Secret = aSecret;
         }
 
-        public override decimal GetCurrentBalance(string aCurrency) {
+        public override async Task<decimal> GetCurrentBalance(string aCurrency) {
             var currency = aCurrency;
-            var account = GetAccountForCurrencyType(currency);
+            var account = await GetAccountForCurrencyType(currency);
             return 0;
         }
 
-        public override bool Convert(string aFromCurrency, string aToCurrency, decimal anAmount, Guid anActionId, bool isBuy) => throw new NotImplementedException();
+        public override Task<bool> Convert(string aFromCurrency, string aToCurrency, decimal anAmount, Guid anActionId, bool isBuy) => throw new NotImplementedException();
 
-        public override Transfer Transfer(Transfer aTransfer, Exchange anExchange) => throw new NotImplementedException();
+        public override Task<Transfer> Transfer(Transfer aTransfer, Exchange anExchange) => throw new NotImplementedException();
 
         public static CEXIO AuthenticateNew() {
             var auth = SqlHelper.Select<CEXIOAuth>().FirstOrDefault();
@@ -47,7 +48,7 @@ namespace Trader.Exchanges {
             return new CEXIO(newAuth.Key, newAuth.Secret);
         }
 
-        public override List<Coin> GetCoins() {
+        public override async Task<List<Coin>> GetCoins() {
             var coins = new List<Coin>();
             try {
                 foreach (var supportedProduct in SupportedProductIds) {
@@ -57,7 +58,7 @@ namespace Trader.Exchanges {
                         Exchange = EXCHANGE_NAME,
                         Tradable = true
                     };
-                    var lastPrice = GetLastPrice(supportedProduct);
+                    var lastPrice = await GetLastPrice(supportedProduct);
                     coin.Price = lastPrice.lprice.ToDecimal();
                     coins.Add(coin);
                 }
@@ -73,12 +74,12 @@ namespace Trader.Exchanges {
 
         private string BuildAccountBalanceUrl() => $"{BASE_URL}/{Endpoints.ACCOUNT_STATUS}";
 
-        private LastPrice GetLastPrice(string aProductId) {
+        private Task<LastPrice> GetLastPrice(string aProductId) {
             var lastPriceRequest = Request.CreateRequestWithAgent(BuildLastPriceUrl(aProductId), RequestMethods.GET);
             return Request.Get<LastPrice>(lastPriceRequest);
         }
 
-        private Accounts GetAccountForCurrencyType(string aCurrencyType) {
+        private Task<Accounts> GetAccountForCurrencyType(string aCurrencyType) {
             var accountRequest = Request.CreateRequestWithAgent(BuildAccountBalanceUrl(), RequestMethods.POST);
             AddAuthHeaders(accountRequest, Endpoints.ACCOUNT_STATUS);
             return Request.Get<Accounts>(accountRequest);

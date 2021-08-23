@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Net;
 using System.Text.Json;
+using System.Threading.Tasks;
 
 namespace Trader.Network.Requests {
     public static class Request {
@@ -26,12 +27,12 @@ namespace Trader.Network.Requests {
 
         public static void AddHeader(WebRequest aRequest, string aHeaderName, string aHeaderValue) => aRequest.Headers[aHeaderName] = aHeaderValue;
 
-        public static T Get<T>(WebRequest aRequest) {
+        public static async Task<T> Get<T>(WebRequest aRequest) {
             try {
-                string respbody = null;
-                using (var resp = aRequest.GetResponse().GetResponseStream()) {
-                    var respR = new StreamReader(resp);
-                    respbody = respR.ReadToEnd();
+                string respbody;
+                await using (var resp = (await aRequest.GetResponseAsync()).GetResponseStream()) {
+                    var respR = new StreamReader(resp ?? throw new InvalidOperationException());
+                    respbody = await respR.ReadToEndAsync();
                 }
                 return JsonSerializer.Deserialize<T>(respbody);
             } catch (Exception ex) {
@@ -41,15 +42,15 @@ namespace Trader.Network.Requests {
             return default;
         }
 
-        public static T Post<T>(WebRequest aRequest, string aBody) {
+        public static async Task<T> Post<T>(WebRequest aRequest, string aBody) {
             try {
-                using (var streamWriter = new StreamWriter(aRequest.GetRequestStream())) {
-                    streamWriter.Write(aBody);
+                await using (var streamWriter = new StreamWriter(await aRequest.GetRequestStreamAsync())) {
+                    await streamWriter.WriteAsync(aBody);
                 }
 
-                var httpResponse = (HttpWebResponse) aRequest.GetResponse();
-                using (var streamReader = new StreamReader(httpResponse.GetResponseStream())) {
-                    var result = streamReader.ReadToEnd();
+                var httpResponse = (HttpWebResponse) await aRequest.GetResponseAsync();
+                using (var streamReader = new StreamReader(httpResponse.GetResponseStream() ?? throw new InvalidOperationException())) {
+                    var result = await streamReader.ReadToEndAsync();
                     return JsonSerializer.Deserialize<T>(result);
                 }
             } catch (Exception ex) {
@@ -59,12 +60,12 @@ namespace Trader.Network.Requests {
             }
         }
 
-        public static T Get<T>(WebRequest aRequest, string aStringToRemove) {
+        public static async Task<T> Get<T>(WebRequest aRequest, string aStringToRemove) {
             try {
-                string respbody = null;
-                using (var resp = aRequest.GetResponse().GetResponseStream()) {
-                    var respR = new StreamReader(resp);
-                    respbody = respR.ReadToEnd();
+                string respbody;
+                await using (var resp = (await aRequest.GetResponseAsync()).GetResponseStream()) {
+                    var respR = new StreamReader(resp ?? throw new InvalidOperationException());
+                    respbody = await respR.ReadToEndAsync();
                 }
                 return JsonSerializer.Deserialize<T>(respbody.Replace(aStringToRemove, ""));
             } catch {

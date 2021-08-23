@@ -4,6 +4,7 @@ using System.Linq;
 using System.Net;
 using System.Security.Cryptography;
 using System.Text;
+using System.Threading.Tasks;
 using Trader.Models;
 using Trader.Models.Bitmart;
 using Trader.Models.Bitmart.Account;
@@ -53,7 +54,7 @@ namespace Trader.Exchanges {
 
         private static List<Address> PopulateAddresses(BitmartAuth anAuthModel) => new List<Address> {Address.New("USDC", anAuthModel.USDCAddress), Address.New("BTC", anAuthModel.BTCAddress)};
 
-        public override List<Coin> GetCoins() {
+        public override async Task<List<Coin>> GetCoins() {
             var coins = new List<Coin>();
             try {
                 foreach (var supportedProduct in SupportedProductIds) {
@@ -63,7 +64,7 @@ namespace Trader.Exchanges {
                         Exchange = EXCHANGE_NAME,
                         Tradable = true
                     };
-                    var ticker = GetTicker(supportedProduct);
+                    var ticker = await GetTicker(supportedProduct);
                     coin.Price = ticker.data.tickers.First().last_price.ToDecimal();
                     coin.Bid = ticker.data.tickers.First().best_bid.ToDecimal();
                     coin.Ask = ticker.data.tickers.First().best_ask.ToDecimal();
@@ -75,9 +76,9 @@ namespace Trader.Exchanges {
             return coins;
         }
 
-        private string GetTime() {
+        private async Task<string> GetTime() {
             var timeRequest = Request.CreateRequestWithAgent(BuildTimeUrl(), RequestMethods.GET);
-            var respone = Request.Get<Time>(timeRequest);
+            var respone = await Request.Get<Time>(timeRequest);
             return respone.data.server_time.ToString();
         }
 
@@ -105,20 +106,21 @@ namespace Trader.Exchanges {
 
         private string BuildTimeUrl() => $"{BASE_URL}/{Endpoints.SYSTEM}/{Endpoints.TIME}";
 
-        private Currency GetTicker(string aProductId) {
+        private async Task<Currency> GetTicker(string aProductId) {
             var tickerRequest = Request.CreateRequestWithAgent(BuildTickerUrl(aProductId), RequestMethods.GET);
-            return Request.Get<Currency>(tickerRequest);
+            var currency = await Request.Get<Currency>(tickerRequest);
+            return currency;
         }
 
-        public override decimal GetCurrentBalance(string aCurrency) {
+        public override async Task<decimal> GetCurrentBalance(string aCurrency) {
             var accountBalanceRequest = Request.CreateRequestWithAgent(BuildAccountBalanceUrl(), RequestMethods.GET);
-            AddAuthHeaders(accountBalanceRequest, accountBalanceRequest.RequestUri.AbsolutePath);
-            var response = Request.Get<Account>(accountBalanceRequest);
+            await AddAuthHeaders(accountBalanceRequest, accountBalanceRequest.RequestUri.AbsolutePath);
+            var response = await Request.Get<Account>(accountBalanceRequest);
             var wallet = response.data.wallet.Find(eachWallet => eachWallet.currency == aCurrency);
             return wallet?.available.ToDecimal() ?? 0;
         }
 
-        public override bool Convert(string aFromCurrency, string aToCurrency, decimal anAmount, Guid anActionId, bool isBuy) {
+        public override async Task<bool> Convert(string aFromCurrency, string aToCurrency, decimal anAmount, Guid anActionId, bool isBuy) {
             try {
                 var orderRequest = new Models.Bitmart.SpotTrading.Order.Request {
                     symbol = CurrenciesToSymbol(aFromCurrency, aToCurrency),
@@ -132,11 +134,11 @@ namespace Trader.Exchanges {
                     orderRequest.price = "0.001";
                 }
                 var request = Request.CreateRequest(BuildOrderUrl(), RequestMethods.POST);
-                AddAuthHeaders(request, orderRequest.ToJsonString());
-                var response = Request.Post<Response>(request, orderRequest.ToJsonString());
+                await AddAuthHeaders(request, orderRequest.ToJsonString());
+                var response = await Request.Post<Response>(request, orderRequest.ToJsonString());
                 if (response == null || !SuccessfulServerResponse(response.message)) return false;
                 StoreConversion(response.data.order_id, aFromCurrency, aToCurrency, anAmount, anActionId);
-                PrintOrderDetail(response.data.order_id, aFromCurrency, aToCurrency);
+                await PrintOrderDetail(response.data.order_id, aFromCurrency, aToCurrency);
                 return true;
             } catch (Exception anexception) {
                 Console.WriteLine(anexception.Message);
@@ -144,14 +146,14 @@ namespace Trader.Exchanges {
             }
         }
 
-        private void PrintOrderDetail(long anOrderId, string aFromCurrency, string aToCurrency) {
+        private async Task PrintOrderDetail(long anOrderId, string aFromCurrency, string aToCurrency) {
             var detailRequest = Request.CreateRequestWithAgent(BuildOrderDetailUrl(anOrderId, aFromCurrency, aToCurrency), RequestMethods.GET);
-            AddAuthHeaders(detailRequest, detailRequest.RequestUri.AbsolutePath);
-            var response = Request.Get<DetailResponse>(detailRequest);
+            await AddAuthHeaders(detailRequest, detailRequest.RequestUri.AbsolutePath);
+            var response = await Request.Get<DetailResponse>(detailRequest);
             Console.WriteLine($"Performed {response.data.side} with currency {aToCurrency} at price of {response.data.filled_notional} with size of {response.data.filled_size}");
         }
 
-        public override Transfer Transfer(Transfer aTransfer, Exchange anExchange) {
+        public override async Task<Transfer> Transfer(Transfer aTransfer, Exchange anExchange) {
             try {
                 var withdrawalRequest = new Models.Bitmart.SpotTrading.Withdrawal.Request {
                     currency = aTransfer.CurrencyType,
@@ -160,8 +162,8 @@ namespace Trader.Exchanges {
                     address = anExchange.GetDepositAddress(aTransfer.CurrencyType)
                 };
                 var request = Request.CreateRequest(BuildWithdrawalUrl(), RequestMethods.POST);
-                AddAuthHeaders(request, withdrawalRequest.ToJsonString());
-                var response = Request.Post<Models.Bitmart.SpotTrading.Withdrawal.Response>(request, withdrawalRequest.ToJsonString());
+                await AddAuthHeaders(request, withdrawalRequest.ToJsonString());
+                var response = await Request.Post<Models.Bitmart.SpotTrading.Withdrawal.Response>(request, withdrawalRequest.ToJsonString());
                 return StoreTransfer(aTransfer, response.data.withdraw_id, aTransfer.StartingAmount, "");
             } catch (Exception exception) {
                 Console.WriteLine(exception.Message);
@@ -169,8 +171,8 @@ namespace Trader.Exchanges {
             }
         }
 
-        private void AddAuthHeaders(WebRequest aRequest, string aBody = "") {
-            var time = GetTime();
+        private async Task AddAuthHeaders(WebRequest aRequest, string aBody = "") {
+            var time = await GetTime();
             Request.AddHeader(aRequest, HeaderNames.X_BM_KEY, Key);
             Request.AddHeader(aRequest, HeaderNames.X_BM_TIMESTAMP, time);
             Request.AddHeader(aRequest, HeaderNames.X_BM_SIGN, GenerateSignature(time, aBody));

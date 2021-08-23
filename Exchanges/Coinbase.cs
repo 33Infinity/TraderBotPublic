@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Net;
+using System.Threading.Tasks;
 using Trader.Models;
 using Trader.Models.Coinbase;
 using Trader.Models.Coinbase.Account;
@@ -25,16 +26,16 @@ namespace Trader.Exchanges {
             Secret = aSecret;
         }
 
-        public override decimal GetCurrentBalance(string aCurrency) {
+        public override async Task<decimal> GetCurrentBalance(string aCurrency) {
             var currency = aCurrency;
             if (MappedCurrencies.ContainsKey(aCurrency)) currency = MappedCurrencies[aCurrency];
-            var account = GetAccountForCurrencyType(currency);
+            var account = await GetAccountForCurrencyType(currency);
             return account?.data.balance.amount.ToDecimal() ?? 0;
         }
 
-        public override bool Convert(string aFromCurrency, string aToCurrency, decimal anAmount, Guid anActionId, bool isBuy) => throw new NotImplementedException();
+        public override Task<bool> Convert(string aFromCurrency, string aToCurrency, decimal anAmount, Guid anActionId, bool isBuy) => throw new NotImplementedException();
 
-        public override Transfer Transfer(Transfer aTransfer, Exchange anExchange) => throw new NotImplementedException();
+        public override Task<Transfer> Transfer(Transfer aTransfer, Exchange anExchange) => throw new NotImplementedException();
 
         public static Coinbase AuthenticateNew() {
             var auth = SqlHelper.Select<CoinbaseAuth>().FirstOrDefault();
@@ -48,7 +49,7 @@ namespace Trader.Exchanges {
             return new Coinbase(newAuth.Key, newAuth.Secret);
         }
 
-        public override List<Coin> GetCoins() {
+        public override async Task<List<Coin>> GetCoins() {
             var coins = new List<Coin>();
             try {
                 foreach (var supportedProduct in SupportedProductIds) {
@@ -58,7 +59,7 @@ namespace Trader.Exchanges {
                     coin.Name = name;
                     coin.Exchange = EXCHANGE_NAME;
                     coin.Tradable = true;
-                    var spotPrice = GetSpotPrice(supportedProduct);
+                    var spotPrice = await GetSpotPrice(supportedProduct);
                     coin.Price = spotPrice.data.amount.ToDecimal();
                     coins.Add(coin);
                 }
@@ -74,22 +75,23 @@ namespace Trader.Exchanges {
 
         private string BuildAccountBalanceUrl(string aCurrencyType) => $"{BASE_URL}/{Endpoints.ACCOUNTS}/{aCurrencyType}";
 
-        private SpotPrice GetSpotPrice(string aProductId) {
+        private Task<SpotPrice> GetSpotPrice(string aProductId) {
             var spotPriceRequest = Request.CreateRequestWithAgent(BuildSpotPriceUrl(aProductId), RequestMethods.GET);
             return Request.Get<SpotPrice>(spotPriceRequest);
         }
 
-        private Account GetAccountForCurrencyType(string aCurrencyType) {
+        private async Task<Account> GetAccountForCurrencyType(string aCurrencyType) {
             var accountRequest = Request.CreateRequestWithAgent(BuildAccountBalanceUrl(aCurrencyType), RequestMethods.GET);
-            AddAuthHeaders(accountRequest, $"/v2/{Endpoints.ACCOUNTS}/{aCurrencyType}");
-            return Request.Get<Account>(accountRequest);
+            await AddAuthHeaders(accountRequest, $"/v2/{Endpoints.ACCOUNTS}/{aCurrencyType}");
+            return await Request.Get<Account>(accountRequest);
         }
 
-        private void AddAuthHeaders(WebRequest aRequest, string aPartialUrl, string aBody = "") {
-            var time = ((int) GetTime(BuildTimeUrl).epoch).ToString();
+        private async Task AddAuthHeaders(WebRequest aRequest, string aPartialUrl, string aBody = "") {
+            var time = await GetTime(BuildTimeUrl);
+            var epoch =  time.epoch.ToString();
             Request.AddHeader(aRequest, HeaderNames.CB_ACCESS_KEY, Key);
-            Request.AddHeader(aRequest, HeaderNames.CB_ACCESS_TIMESTAMP, time);
-            Request.AddHeader(aRequest, HeaderNames.CB_ACCESS_SIGN, GenerateSignature(time, aRequest.Method, aPartialUrl, aBody, Secret));
+            Request.AddHeader(aRequest, HeaderNames.CB_ACCESS_TIMESTAMP, epoch);
+            Request.AddHeader(aRequest, HeaderNames.CB_ACCESS_SIGN, GenerateSignature(epoch, aRequest.Method, aPartialUrl, aBody, Secret));
         }
 
         private static class Endpoints {

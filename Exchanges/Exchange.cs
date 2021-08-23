@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using Trader.Models;
 using Trader.Static;
 using Trader.Storage;
@@ -19,15 +20,15 @@ namespace Trader.Exchanges {
                 {CurrencyPairKeys.XLM_ETH, "XLM_ETH"},
             };
 
-        public abstract List<Coin> GetCoins();
+        public abstract Task<List<Coin>> GetCoins();
 
         public virtual string GetDepositAddress(string aCurrencyType) => Addresses.Find(eachAddress => eachAddress.Currency == aCurrencyType)?.Location;
 
-        public abstract decimal GetCurrentBalance(string aCurrency);
+        public abstract Task<decimal> GetCurrentBalance(string aCurrency);
 
-        public abstract bool Convert(string aFromCurrency, string aToCurrency, decimal anAmount, Guid anActionId, bool isBuy);
+        public abstract Task<bool> Convert(string aFromCurrency, string aToCurrency, decimal anAmount, Guid anActionId, bool isBuy);
 
-        public abstract Transfer Transfer(Transfer aTransfer, Exchange anExchange);
+        public abstract Task<Transfer> Transfer(Transfer aTransfer, Exchange anExchange);
 
         protected void StoreConversion(long aConversionId, string aFromCurrency, string aToCurrency, decimal anAmount, Guid anActionId) {
             var conversion = new Conversion {

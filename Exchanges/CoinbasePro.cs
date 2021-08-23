@@ -5,6 +5,7 @@ using System.Linq;
 using System.Net;
 using System.Security.Cryptography;
 using System.Text;
+using System.Threading.Tasks;
 using Trader.Models;
 using Trader.Models.CoinbasePro;
 using Trader.Models.CoinbasePro.Account;
@@ -34,17 +35,17 @@ namespace Trader.Exchanges {
             Addresses = someAddresses;
         }
 
-        public override decimal GetCurrentBalance(string aCurrency) {
-            var account = GetAccountFromCurrency(BASE_STORED_CURRENCY);
+        public override async Task<decimal> GetCurrentBalance(string aCurrency) {
+            var account = await GetAccountFromCurrency(BASE_STORED_CURRENCY);
             return account?.balance.ToDecimal() ?? 0;
         }
 
-        private Account GetAccountFromCurrency(string aCurrency) {
-            var accounts = GetAccounts();
+        private async Task<Account> GetAccountFromCurrency(string aCurrency) {
+            var accounts = await GetAccounts();
             return accounts.Find(eachAccount => eachAccount.currency == aCurrency);
         }
 
-        public override bool Convert(string aFromCurrency, string aToCurrency, decimal anAmount, Guid anActionId, bool isBuy) {
+        public override async Task<bool> Convert(string aFromCurrency, string aToCurrency, decimal anAmount, Guid anActionId, bool isBuy) {
             try {
                 var conversionRequest = new Request {
                     from = aFromCurrency,
@@ -53,7 +54,7 @@ namespace Trader.Exchanges {
                 };
                 var request = Network.Requests.Request.CreateRequestWithAgent(BuildConversionUrl(), RequestMethods.POST);
                 AddAuthHeaders(request, request.RequestUri.AbsolutePath);
-                var response = Network.Requests.Request.Post<Response>(request, conversionRequest.ToJsonString());
+                var response = await Network.Requests.Request.Post<Response>(request, conversionRequest.ToJsonString());
                 if (string.IsNullOrEmpty(response.id)) return false;
                 StoreConversion(int.Parse(response.id), aFromCurrency, aToCurrency, anAmount, anActionId);
                 return true;
@@ -63,7 +64,7 @@ namespace Trader.Exchanges {
             }
         }
 
-        public override Transfer Transfer(Transfer aTransfer, Exchange anExchange) {
+        public override async Task<Transfer> Transfer(Transfer aTransfer, Exchange anExchange) {
             try {
                 var addressToSendTo = anExchange.GetDepositAddress(aTransfer.CurrencyType);
                 var withdrawalRequest = Network.Requests.Request.CreateRequestWithAgent(BuildWithdrawalUrl(), RequestMethods.POST);
@@ -74,7 +75,7 @@ namespace Trader.Exchanges {
                     no_destination_tag = true
                 };
                 AddAuthHeaders(withdrawalRequest, withdrawalRequest.RequestUri.AbsolutePath, cryptoRequest.ToJsonString());
-                var cryptoResponse = Network.Requests.Request.Post<CryptoResponse>(withdrawalRequest, cryptoRequest.ToJsonString());
+                var cryptoResponse = await Network.Requests.Request.Post<CryptoResponse>(withdrawalRequest, cryptoRequest.ToJsonString());
                 return StoreTransfer(aTransfer, cryptoResponse.id, cryptoResponse.amount.ToDecimal(), cryptoResponse.fee);
             } catch (Exception exception) {
                 Console.Write($"Transfer failed from {EXCHANGE_NAME} to {aTransfer.ToExchange} due to following exception {exception.Message}");
@@ -102,10 +103,10 @@ namespace Trader.Exchanges {
 
         private static List<Address> PopulateAddresses(CoinbaseProAuth anAuthModel) => new List<Address> {Address.New("USDC", anAuthModel.USDCAddress), Address.New("BTC", anAuthModel.BTCAddress)};
 
-        public override List<Coin> GetCoins() {
+        public override async Task<List<Coin>> GetCoins() {
             var coins = new List<Coin>();
             var productRequest = Network.Requests.Request.CreateRequestWithAgent(BuildProductUrl, RequestMethods.GET);
-            var products = Cache.GetIfAbsentSet(PRODUCT_CACHE_KEY, () => Network.Requests.Request.Get<List<Product>>(productRequest), DateTime.Now.AddHours(1));
+            var products = await Cache.GetIfAbsentSet(PRODUCT_CACHE_KEY, () => Network.Requests.Request.Get<List<Product>>(productRequest), DateTime.Now.AddHours(1));
             foreach (var product in products) {
                 if (!SupportedProductIds.Contains(product.id)) continue;
                 var coin = new Coin {
@@ -114,7 +115,7 @@ namespace Trader.Exchanges {
                     DisplayName = product.display_name,
                     Tradable = !product.trading_disabled
                 };
-                var productTicker = GetProductTicker(product.id);
+                var productTicker = await GetProductTicker(product.id);
                 coin.Price = productTicker.price.ToDecimal();
                 coins.Add(coin);
             }
@@ -129,12 +130,12 @@ namespace Trader.Exchanges {
 
         private string BuildWithdrawalUrl() => $"{BASE_URL}/{Endpoints.WITHDRAWALS}/{Endpoints.CRYPTO}";
 
-        private Ticker GetProductTicker(string aProductId) {
+        private Task<Ticker> GetProductTicker(string aProductId) {
             var productTickerRequest = Network.Requests.Request.CreateRequestWithAgent(BuildProductTickerUrl(aProductId), RequestMethods.GET);
             return Network.Requests.Request.Get<Ticker>(productTickerRequest);
         }
 
-        private List<Account> GetAccounts() {
+        private Task<List<Account>> GetAccounts() {
             var accountRequest = Network.Requests.Request.CreateRequestWithAgent(BuildAccountsUrl(), RequestMethods.GET);
             AddAuthHeaders(accountRequest, accountRequest.RequestUri.AbsolutePath);
             return Network.Requests.Request.Get<List<Account>>(accountRequest);
@@ -142,9 +143,6 @@ namespace Trader.Exchanges {
 
         private void AddAuthHeaders(WebRequest aRequest, string aPartialUrl, string aBody = "") {
             var time = (double) DateTimeOffset.Now.ToUnixTimeSeconds();
-            Console.WriteLine(time);
-            var test = ComputeSignature(aRequest.Method, Secret, time, aPartialUrl, aBody);
-            Console.WriteLine(test);
             Network.Requests.Request.AddHeader(aRequest, HeaderNames.CB_ACCESS_KEY, Key);
             Network.Requests.Request.AddHeader(aRequest, HeaderNames.CB_ACCESS_PASSPHRASE, Passphrase);
             Network.Requests.Request.AddHeader(aRequest, HeaderNames.CB_ACCESS_TIMESTAMP, time.ToString());

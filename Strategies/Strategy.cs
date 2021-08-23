@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using Trader.Exchanges;
 using Trader.Models;
 using Trader.Storage;
@@ -9,10 +10,13 @@ namespace Trader.Strategies {
     public abstract class Strategy {
         public bool IsPaper { get; set; }
 
-        public abstract void Start(bool isPaper);
+        public abstract Task Start(bool isPaper);
 
-        protected static void PopulateCoins(List<Coin> someCoins, List<Exchange> someExchanges) {
-            foreach (var exchange in someExchanges) someCoins.AddRange(exchange.GetCoins());
+        protected static async void PopulateCoins(List<Coin> someCoins, List<Exchange> someExchanges) {
+            foreach (var exchange in someExchanges) {
+                var coins = await exchange.GetCoins();
+                someCoins.AddRange(coins);
+            }
         }
 
         protected static Action StoreAction(Guid aWorkflowId, string anActionType, string aStatus, string aStrategy) {

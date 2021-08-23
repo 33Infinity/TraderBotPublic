@@ -2,16 +2,16 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
+using System.Threading.Tasks;
 using Trader.Exchanges;
 using Trader.Models;
 using Trader.Static;
-using Trader.Utils;
 
 namespace Trader.Strategies {
     public class Triangle : Strategy {
         private const decimal THRESHOLD_AMOUNT = (decimal) 1.009;
 
-        public override void Start(bool isPaper) {
+        public override Task Start(bool isPaper) {
             while (true) {
                 Process();
                 Thread.Sleep(5000);
@@ -58,17 +58,17 @@ namespace Trader.Strategies {
             return 1 / anAmountToInvert;
         }
 
-        private void ExecuteTriangle(TriangularPair aTriangularPair, Exchange anExchange, List<Coin> someCoins) {
+        private async Task ExecuteTriangle(TriangularPair aTriangularPair, Exchange anExchange, List<Coin> someCoins) {
             var coin1 = someCoins.Find(eachCoin => eachCoin.Name == aTriangularPair.Coin1);
             var coin2 = someCoins.Find(eachCoin => eachCoin.Name == aTriangularPair.Coin2);
             var coin3 = someCoins.Find(eachCoin => eachCoin.Name == aTriangularPair.Coin3);
             if (coin1 == null || coin2 == null || coin3 == null) return;
-            var currentBalance = anExchange.GetCurrentBalance(aTriangularPair.Coin1.Split('_')[1]);
-            anExchange.Convert(aTriangularPair.Coin1.Split('_')[0], aTriangularPair.Coin1.Split('_')[1], currentBalance, new Guid(), true);
-            currentBalance = anExchange.GetCurrentBalance(aTriangularPair.Coin2.Split('_')[0]);
-            anExchange.Convert(aTriangularPair.Coin2.Split('_')[0], aTriangularPair.Coin2.Split('_')[1], currentBalance, new Guid(), false);
-            currentBalance = anExchange.GetCurrentBalance(aTriangularPair.Coin3.Split('_')[0]);
-            var converted = anExchange.Convert(aTriangularPair.Coin3.Split('_')[0], aTriangularPair.Coin3.Split('_')[1], currentBalance, new Guid(), false);
+            var currentBalance = await anExchange.GetCurrentBalance(aTriangularPair.Coin1.Split('_')[1]);
+            await anExchange.Convert(aTriangularPair.Coin1.Split('_')[0], aTriangularPair.Coin1.Split('_')[1], currentBalance, new Guid(), true);
+            currentBalance = await anExchange.GetCurrentBalance(aTriangularPair.Coin2.Split('_')[0]);
+            await anExchange.Convert(aTriangularPair.Coin2.Split('_')[0], aTriangularPair.Coin2.Split('_')[1], currentBalance, new Guid(), false);
+            currentBalance = await anExchange.GetCurrentBalance(aTriangularPair.Coin3.Split('_')[0]);
+            var converted = await anExchange.Convert(aTriangularPair.Coin3.Split('_')[0], aTriangularPair.Coin3.Split('_')[1], currentBalance, new Guid(), false);
         }
 
         private void InitializeExchanges(List<Exchange> someExchanges) => someExchanges.Add(Bitmart.AuthenticateNew());

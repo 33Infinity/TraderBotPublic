@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using Trader.Models;
 using Trader.Models.CryptoDotCom;
 using Trader.Network.Requests;
@@ -12,16 +13,16 @@ namespace Trader.Exchanges {
         public override string Name => EXCHANGE_NAME;
         public override List<Address> Addresses { get; }
 
-        public override decimal GetCurrentBalance(string aCurrency) => throw new System.NotImplementedException();
+        public override Task<decimal> GetCurrentBalance(string aCurrency) => throw new System.NotImplementedException();
 
-        public override bool Convert(string aFromCurrency, string aToCurrency, decimal anAmount, Guid anActionId, bool isBuy) => throw new System.NotImplementedException();
+        public override Task<bool> Convert(string aFromCurrency, string aToCurrency, decimal anAmount, Guid anActionId, bool isBuy) => throw new System.NotImplementedException();
 
-        public override Transfer Transfer(Transfer aTransfer, Exchange anExchange) => throw new System.NotImplementedException();
+        public override Task<Transfer> Transfer(Transfer aTransfer, Exchange anExchange) => throw new System.NotImplementedException();
 
         private static List<string> SupportedProductIds { get; } = new List<string> {"BTC_USDT"};
         public static CryptoDotCom AuthenticateNew() => new CryptoDotCom();
 
-        public override List<Coin> GetCoins() {
+        public override async Task<List<Coin>> GetCoins() {
             var coins = new List<Coin>();
             foreach (var supportedProduct in SupportedProductIds) {
                 var coin = new Coin();
@@ -30,7 +31,7 @@ namespace Trader.Exchanges {
                 coin.Name = name;
                 coin.Exchange = EXCHANGE_NAME;
                 coin.Tradable = true;
-                var tickerPrice = GetTickerPrice(supportedProduct);
+                var tickerPrice = await GetTickerPrice(supportedProduct);
                 coin.Price = tickerPrice.result.data.a.ToDecimal();
                 coins.Add(coin);
             }
@@ -41,9 +42,9 @@ namespace Trader.Exchanges {
 
         private string BuildTickerPriceUrl(string aProductId) => $"{BASE_URL}/{Endpoints.PUBLIC}/{Endpoints.GET_TICKER}?{ParameterNames.INSTRUMENT_NAME}={aProductId}";
 
-        private Ticker GetTickerPrice(string aProductId) {
+        private async Task<Ticker> GetTickerPrice(string aProductId) {
             var tickerRequest = Request.CreateRequestWithAgent(BuildTickerPriceUrl(aProductId), RequestMethods.GET);
-            return Request.Get<Ticker>(tickerRequest);
+            return await Request.Get<Ticker>(tickerRequest);
         }
 
         private static class Endpoints {

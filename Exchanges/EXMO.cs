@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using Trader.Models;
 using Trader.Models.EXMO;
 using Trader.Network.Requests;
@@ -12,21 +13,22 @@ namespace Trader.Exchanges {
         public override string Name => EXCHANGE_NAME;
         public override List<Address> Addresses { get; }
 
-        public override decimal GetCurrentBalance(string aCurrency) => throw new System.NotImplementedException();
+        public override Task<decimal> GetCurrentBalance(string aCurrency) => throw new System.NotImplementedException();
 
-        public override bool Convert(string aFromCurrency, string aToCurrency, decimal anAmount, Guid anActionId, bool isBuy) => throw new System.NotImplementedException();
+        public override Task<bool> Convert(string aFromCurrency, string aToCurrency, decimal anAmount, Guid anActionId, bool isBuy) => throw new System.NotImplementedException();
 
-        public override Transfer Transfer(Transfer aTransfer, Exchange anExchange) => throw new System.NotImplementedException();
+        public override Task<Transfer> Transfer(Transfer aTransfer, Exchange anExchange) => throw new System.NotImplementedException();
 
         public static EXMO AuthenticateNew() => new EXMO();
-        public override List<Coin> GetCoins() {
+        public override async Task<List<Coin>> GetCoins() {
             var coins = new List<Coin>();
-            var coin = new Coin();
-            coin.DisplayName = "BTC";
-            coin.Name = "BTC";
-            coin.Exchange = EXCHANGE_NAME;
-            coin.Tradable = true;
-            var ticker = GetTicker();
+            var coin = new Coin {
+                DisplayName = "BTC",
+                Name = "BTC",
+                Exchange = EXCHANGE_NAME,
+                Tradable = true
+            };
+            var ticker = await GetTicker();
             coin.Price = ticker.BTC_USD.last_trade.ToDecimal();
             coins.Add(coin);
             return coins;
@@ -36,9 +38,9 @@ namespace Trader.Exchanges {
 
         private string BuildTickerUrl() => $"{BASE_URL}/{Endpoints.TICKER}";
 
-        private Ticker GetTicker() {
+        private async Task<Ticker> GetTicker() {
             var tickerRequest = Request.CreateRequestWithAgent(BuildTickerUrl(), RequestMethods.GET);
-            return Request.Get<Ticker>(tickerRequest);
+            return await Request.Get<Ticker>(tickerRequest);
         }
 
         private static class Endpoints {

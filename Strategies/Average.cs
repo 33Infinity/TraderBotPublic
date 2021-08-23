@@ -1,8 +1,8 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Net;
 using System.Threading;
+using System.Threading.Tasks;
 using Trader.Exchanges;
 using Trader.Models;
 using Trader.Static.Actions;
@@ -21,14 +21,14 @@ namespace Trader.Strategies {
             return new Average(someExchanges);
         }
 
-        public override void Start(bool isPaper) {
+        public override async Task Start(bool isPaper) {
             while (true) {
-                Process();
+                await Process();
                 Thread.Sleep(5000);
             }
         }
 
-        private void Process() {
+        private async Task Process() {
             var exchanges = new List<Exchange>();
             InitializeExchanges(exchanges);
             var coins = new List<Coin>();
@@ -39,14 +39,14 @@ namespace Trader.Strategies {
             if (exchangeThatMeetsThreshold == null) return;
             var workflowId = new Guid();
             var action = StoreAction(workflowId, Type.CONVERSION, Status.PENDING, Strategey.AVERAGE);
-            var successfulBuy = Buy(exchangeThatMeetsThreshold, workflowId);
+            var successfulBuy = await Buy(exchangeThatMeetsThreshold, workflowId);
             if (!successfulBuy) {
                 action.Status = Status.FAILED;
                 SqlHelper.Update(action);
                 return;
             }
-            WaitTillReadyToSell(average, exchangeThatMeetsThreshold);
-            var successfulSell = Sell(exchangeThatMeetsThreshold, workflowId);
+            await WaitTillReadyToSell(average, exchangeThatMeetsThreshold);
+            var successfulSell = await Sell(exchangeThatMeetsThreshold, workflowId);
             action.Status = successfulSell ? Status.COMPLETED : Status.FAILED;
             SqlHelper.Update(action);
         }
@@ -82,22 +82,22 @@ namespace Trader.Strategies {
             return null;
         }
 
-        private bool Buy(Exchange anExchange, Guid anActionId) {
-            var buyAmount = anExchange.GetCurrentBalance(Globals.STATIC_CURRENCY);
-            var successfulConversion = anExchange.Convert(Globals.STATIC_CURRENCY, Globals.BITCOIN_CURRENCY, buyAmount, anActionId, true);
+        private async Task<bool> Buy(Exchange anExchange, Guid anActionId) {
+            var buyAmount = await anExchange.GetCurrentBalance(Globals.STATIC_CURRENCY);
+            var successfulConversion = await anExchange.Convert(Globals.STATIC_CURRENCY, Globals.BITCOIN_CURRENCY, buyAmount, anActionId, true);
             return successfulConversion;
         }
 
-        private bool Sell(Exchange anExchange, Guid anActionId) {
-            var sellAmount = anExchange.GetCurrentBalance(Globals.BITCOIN_CURRENCY);
-            var successfulConversion = anExchange.Convert(Globals.BITCOIN_CURRENCY, Globals.STATIC_CURRENCY, sellAmount, anActionId, true);
+        private async Task<bool> Sell(Exchange anExchange, Guid anActionId) {
+            var sellAmount = await anExchange.GetCurrentBalance(Globals.BITCOIN_CURRENCY);
+            var successfulConversion = await anExchange.Convert(Globals.BITCOIN_CURRENCY, Globals.STATIC_CURRENCY, sellAmount, anActionId, true);
             return successfulConversion;
         }
 
-        private void WaitTillReadyToSell(decimal anAverage, Exchange anExchange) {
+        private async Task WaitTillReadyToSell(decimal anAverage, Exchange anExchange) {
             var counter = 0;
             while (counter < 30) {
-                var coins = anExchange.GetCoins();
+                var coins = await anExchange.GetCoins();
                 var currentPrice = coins.Find(eachCoin => eachCoin.Exchange == anExchange.Name)?.Price;
                 if (currentPrice != null && currentPrice >= anAverage) return;
                 Thread.Sleep(2000);

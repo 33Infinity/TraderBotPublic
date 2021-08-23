@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using Trader.Models;
 using Trader.Models.CurrencyDotCom;
 using Trader.Network.Requests;
@@ -14,18 +15,18 @@ namespace Trader.Exchanges {
 
         private string BuildMarketDataUrl => $"{BASE_URL}/{Endpoints.SUMMARY}";
 
-        public override decimal GetCurrentBalance(string aCurrency) => throw new NotImplementedException();
+        public override Task<decimal> GetCurrentBalance(string aCurrency) => throw new NotImplementedException();
 
-        public override bool Convert(string aFromCurrency, string aToCurrency, decimal anAmount, Guid anActionId, bool isBuy) => throw new NotImplementedException();
+        public override Task<bool> Convert(string aFromCurrency, string aToCurrency, decimal anAmount, Guid anActionId, bool isBuy) => throw new NotImplementedException();
 
-        public override Transfer Transfer(Transfer aTransfer, Exchange anExchange) => throw new NotImplementedException();
+        public override Task<Transfer> Transfer(Transfer aTransfer, Exchange anExchange) => throw new NotImplementedException();
 
         public static CurrencyDotCom AuthenticateNew() => new CurrencyDotCom();
 
-        public override List<Coin> GetCoins() {
+        public override async Task<List<Coin>> GetCoins() {
             var coins = new List<Coin>();
             try {
-                var marketData = GetMarketData();
+                var marketData = await GetMarketData();
                 var btcusdCoin = new Coin {
                     DisplayName = "BTC",
                     Name = "BTC",
@@ -43,9 +44,9 @@ namespace Trader.Exchanges {
 
         public override string GetDepositAddress(string aCurrencyType) => throw new NotImplementedException();
 
-        private MarketData GetMarketData() {
+        private async Task<MarketData> GetMarketData() {
             var marketDataRequest = Request.CreateRequestWithAgent(BuildMarketDataUrl, RequestMethods.GET);
-            return Request.Get<MarketData>(marketDataRequest, "/");
+            return await Request.Get<MarketData>(marketDataRequest, "/");
         }
 
         private static class Endpoints {
