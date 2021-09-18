@@ -18,6 +18,9 @@ namespace Trader.Exchanges {
                 {CurrencyPairKeys.LTC_ETH, "LTC_ETH"},
                 {CurrencyPairKeys.XLM_BTC, "XLM_BTC"},
                 {CurrencyPairKeys.XLM_ETH, "XLM_ETH"},
+                {CurrencyPairKeys.BNBBTC, "BNBBTC"},
+                {CurrencyPairKeys.USDCBNB, "USDCBNB"},
+                {CurrencyPairKeys.BTCUSDC, "BTCUSDC"},
             };
 
         public abstract Task<List<Coin>> GetCoins();
@@ -26,9 +29,11 @@ namespace Trader.Exchanges {
 
         public abstract Task<decimal> GetCurrentBalance(string aCurrency);
 
-        public abstract Task<bool> Convert(string aFromCurrency, string aToCurrency, decimal anAmount, Guid anActionId, bool isBuy);
+        public abstract Task<bool> Convert(string aFromCurrency, string aToCurrency, decimal anAmount, Guid anActionId, bool isBuy, bool isTestMode);
 
         public abstract Task<Transfer> Transfer(Transfer aTransfer, Exchange anExchange);
+
+        public virtual async Task<List<TriangularPair>> GetTriangularPairs() => new List<TriangularPair>();
 
         protected void StoreConversion(long aConversionId, string aFromCurrency, string aToCurrency, decimal anAmount, Guid anActionId) {
             var conversion = new Conversion {

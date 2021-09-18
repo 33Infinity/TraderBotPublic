@@ -9,7 +9,7 @@ using Trader.Storage;
 
 namespace Trader.Strategies {
     public class Arbitrage : Strategy {
-        public override async Task Start(bool isPaper) {
+        public override async Task Start(string aSymbol) {
             while (true) {
                 await Process();
                 Thread.Sleep(5000);
@@ -125,6 +125,6 @@ namespace Trader.Strategies {
 
         private static bool ConfirmTransfer(Transfer aTransferToConfirm) => true;
 
-        private static async Task<bool> Convert(string aFromCurrency, string aToCurrency, Exchange anExchange, decimal anAmount) => await anExchange.Convert(aFromCurrency, aToCurrency, anAmount, new Guid(), true);
+        private static async Task<bool> Convert(string aFromCurrency, string aToCurrency, Exchange anExchange, decimal anAmount) => await anExchange.Convert(aFromCurrency, aToCurrency, anAmount, new Guid(), true, false);
     }
 }

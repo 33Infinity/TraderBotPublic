@@ -10,9 +10,9 @@ namespace Trader.Strategies {
     public abstract class Strategy {
         public bool IsPaper { get; set; }
 
-        public abstract Task Start(bool isPaper);
+        public abstract Task Start(string aSymbol);
 
-        protected static async void PopulateCoins(List<Coin> someCoins, List<Exchange> someExchanges) {
+        protected static async Task PopulateCoins(List<Coin> someCoins, List<Exchange> someExchanges) {
             foreach (var exchange in someExchanges) {
                 var coins = await exchange.GetCoins();
                 someCoins.AddRange(coins);

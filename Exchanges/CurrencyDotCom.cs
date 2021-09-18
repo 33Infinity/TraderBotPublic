@@ -17,7 +17,7 @@ namespace Trader.Exchanges {
 
         public override Task<decimal> GetCurrentBalance(string aCurrency) => throw new NotImplementedException();
 
-        public override Task<bool> Convert(string aFromCurrency, string aToCurrency, decimal anAmount, Guid anActionId, bool isBuy) => throw new NotImplementedException();
+        public override Task<bool> Convert(string aFromCurrency, string aToCurrency, decimal anAmount, Guid anActionId, bool isBuy, bool isTestMode) => throw new NotImplementedException();
 
         public override Task<Transfer> Transfer(Transfer aTransfer, Exchange anExchange) => throw new NotImplementedException();
 

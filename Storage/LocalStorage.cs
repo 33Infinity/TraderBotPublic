@@ -2,6 +2,7 @@
 using System.IO;
 using Trader.Models;
 using SQLite;
+using Trader.Models.Binance;
 using Trader.Models.Bitmart;
 using Trader.Models.CEXIO;
 using Trader.Models.Coinbase;
@@ -22,6 +23,10 @@ namespace Trader.Storage {
                 Db.CreateTable<Transfer>();
                 Db.CreateTable<Conversion>();
                 Db.CreateTable<Action>();
+                Db.CreateTable<Triangle>();
+
+                //Binance Tables
+                Db.CreateTable<BinanceAuth>();
 
                 //Bitmart Tables
                 Db.CreateTable<BitmartAuth>();

@@ -1,0 +1,8 @@
+{
+  "profiles": {
+    "Trader": {
+      "commandName": "Project",
+      "commandLineArgs": "BTC"
+    }
+  }
+}

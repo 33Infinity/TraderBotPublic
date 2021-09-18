@@ -1,54 +1,58 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Trader.Exchanges;
 using Trader.Models;
-using Trader.Static;
+using Trader.Utils;
 
 namespace Trader.Strategies {
     public class Triangle : Strategy {
-        private const decimal THRESHOLD_AMOUNT = (decimal) 1.009;
+        private const decimal THRESHOLD_AMOUNT = (decimal) 1.005;
 
-        public override Task Start(bool isPaper) {
+        public override Task Start(string aSymbol) {
             while (true) {
-                Process();
+                Process(aSymbol);
                 Thread.Sleep(5000);
             }
         }
 
-        private void Process() {
+        private async void Process(string aSymbol) {
             var exchanges = new List<Exchange>();
-            InitializeExchanges(exchanges);
-            var triangularPairs = new List<TriangularPair>();
-            InitializeTriangularPairs(triangularPairs, exchanges);
+            await InitializeExchanges(exchanges, aSymbol);
             foreach (var exchange in exchanges) {
-                var coins = new List<Coin>();
-                PopulateCoins(coins, new List<Exchange> {exchange});
-                var profitableTriangularPair = ProfitableTrianglePair(triangularPairs, coins);
+                var triangularPairs = await exchange.GetTriangularPairs();
+                var profitableTriangularPair = ProfitableTrianglePair(triangularPairs, aSymbol);
                 if (profitableTriangularPair == null) continue;
-                ExecuteTriangle(profitableTriangularPair, exchange, coins);
+                Console.WriteLine("Executing Triangle");
+                await ExecuteTriangle(profitableTriangularPair, exchange, aSymbol);
             }
         }
 
-        private TriangularPair ProfitableTrianglePair(List<TriangularPair> someTriangularPairs, List<Coin> someCoins) {
+        private TriangularPair ProfitableTrianglePair(List<TriangularPair> someTriangularPairs, string aStartingSymbol) {
+            var highestTrianglePair = new TriangularPair();
+            decimal highestAmount = 0;
             foreach (var triangularPair in someTriangularPairs) {
-                var coin1 = someCoins.Find(eachCoin => eachCoin.Name == triangularPair.Coin1);
-                var coin2 = someCoins.Find(eachCoin => eachCoin.Name == triangularPair.Coin2);
-                var coin3 = someCoins.Find(eachCoin => eachCoin.Name == triangularPair.Coin3);
-                if (coin1 == null || coin2 == null || coin3 == null) continue;
-                //var step1Amount = InverseAmount(coin1.Ask);
-                //var step2Amount = step1Amount * coin2.Bid;
-                //var step3Amount = step2Amount * coin3.Bid;
-                var step1Amount = InverseAmount(coin1.Price);
-                var step2Amount = step1Amount * coin2.Price;
-                var step3Amount = step2Amount * coin3.Price;
-                Console.WriteLine($"Triangle results in {step3Amount} for {coin1.Name}, {coin2.Name}, {coin3.Name}");
-                if (step3Amount >= THRESHOLD_AMOUNT) {
-                    Console.WriteLine($"$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$ {step3Amount} for {coin1.Name}, {coin2.Name}, {coin3.Name}");
-                    return triangularPair;
+                var sell = triangularPair.Coin1.Name.StartsWith(aStartingSymbol);
+                var step1Amount = sell ? triangularPair.Coin1.Price : InverseAmount(triangularPair.Coin1.Price);
+
+                var secondSymbol = triangularPair.Coin1.Name.Replace(aStartingSymbol, "");
+                sell = triangularPair.Coin2.Name.StartsWith(secondSymbol);
+                var step2Amount = sell ? step1Amount * triangularPair.Coin2.Price : step1Amount / triangularPair.Coin2.Price;
+
+                var thirdSymbol = triangularPair.Coin2.Name.Replace(secondSymbol, "");
+                sell = triangularPair.Coin3.Name.StartsWith(thirdSymbol);
+                var step3Amount = sell ? step2Amount * triangularPair.Coin3.Price : step2Amount / triangularPair.Coin3.Price;
+
+                if (step3Amount > highestAmount && step3Amount < 2) {
+                    highestAmount = step3Amount;
+                    highestTrianglePair = triangularPair;
                 }
+                Console.WriteLine($"Triangle results in {step3Amount} for {triangularPair.Coin1.Name}, {triangularPair.Coin2.Name}, {triangularPair.Coin3.Name}");
+            }
+            if (highestAmount >= THRESHOLD_AMOUNT) {
+                Console.WriteLine($"$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$ calculated {highestAmount} {highestTrianglePair.Coin1.Name}={highestTrianglePair.Coin1.Price} {highestTrianglePair.Coin2.Name}={highestTrianglePair.Coin2.Price} {highestTrianglePair.Coin3.Name}={highestTrianglePair.Coin3.Price}");
+                return highestTrianglePair;
             }
             return null;
         }
@@ -58,42 +62,35 @@ namespace Trader.Strategies {
             return 1 / anAmountToInvert;
         }
 
-        private async Task ExecuteTriangle(TriangularPair aTriangularPair, Exchange anExchange, List<Coin> someCoins) {
-            var coin1 = someCoins.Find(eachCoin => eachCoin.Name == aTriangularPair.Coin1);
-            var coin2 = someCoins.Find(eachCoin => eachCoin.Name == aTriangularPair.Coin2);
-            var coin3 = someCoins.Find(eachCoin => eachCoin.Name == aTriangularPair.Coin3);
-            if (coin1 == null || coin2 == null || coin3 == null) return;
-            var currentBalance = await anExchange.GetCurrentBalance(aTriangularPair.Coin1.Split('_')[1]);
-            await anExchange.Convert(aTriangularPair.Coin1.Split('_')[0], aTriangularPair.Coin1.Split('_')[1], currentBalance, new Guid(), true);
-            currentBalance = await anExchange.GetCurrentBalance(aTriangularPair.Coin2.Split('_')[0]);
-            await anExchange.Convert(aTriangularPair.Coin2.Split('_')[0], aTriangularPair.Coin2.Split('_')[1], currentBalance, new Guid(), false);
-            currentBalance = await anExchange.GetCurrentBalance(aTriangularPair.Coin3.Split('_')[0]);
-            var converted = await anExchange.Convert(aTriangularPair.Coin3.Split('_')[0], aTriangularPair.Coin3.Split('_')[1], currentBalance, new Guid(), false);
+        private async Task ExecuteTriangle(TriangularPair aTriangularPair, Exchange anExchange, string aSymbol) {
+            //var currentBalanceBTC = await anExchange.GetCurrentBalance("BTC");
+
+            var currentBalance = await anExchange.GetCurrentBalance(aSymbol);
+            Console.WriteLine($"Current balance of {aSymbol} = {currentBalance}");
+            if (currentBalance <= 0) return;
+            var fromToCurrency = CurrencyUtil.ParseFromToCurrency(aSymbol, aTriangularPair.Coin1.Name);
+            var success = await anExchange.Convert(fromToCurrency.FromCurrency, fromToCurrency.ToCurrency, currentBalance, Guid.Empty, fromToCurrency.ToCurrency == aSymbol, false);
+            if (!success) return;
+
+            var secondSymbol = fromToCurrency.ToCurrency == aSymbol ? fromToCurrency.FromCurrency : fromToCurrency.ToCurrency;
+            currentBalance = await anExchange.GetCurrentBalance(secondSymbol);
+            Console.WriteLine($"Current balance of {secondSymbol} = {currentBalance}");
+            if (currentBalance <= 0) return;
+            fromToCurrency = CurrencyUtil.ParseFromToCurrency(secondSymbol, aTriangularPair.Coin2.Name);
+            success = await anExchange.Convert(fromToCurrency.FromCurrency, fromToCurrency.ToCurrency, currentBalance, Guid.Empty, fromToCurrency.ToCurrency == secondSymbol, false);
+            if (!success) return;
+
+            var thirdSymbol = fromToCurrency.ToCurrency == secondSymbol ? fromToCurrency.FromCurrency : fromToCurrency.ToCurrency;
+            currentBalance = await anExchange.GetCurrentBalance(thirdSymbol);
+            Console.WriteLine($"Current balance of {thirdSymbol} = {currentBalance}");
+            if (currentBalance <= 0) return;
+            fromToCurrency = CurrencyUtil.ParseFromToCurrency(thirdSymbol, aTriangularPair.Coin3.Name);
+            success = await anExchange.Convert(fromToCurrency.FromCurrency, fromToCurrency.ToCurrency, currentBalance, Guid.Empty, fromToCurrency.ToCurrency == thirdSymbol, false);
+
+            currentBalance = await anExchange.GetCurrentBalance(aSymbol);
+            Console.WriteLine($"Balance after triangle is {currentBalance}");
         }
 
-        private void InitializeExchanges(List<Exchange> someExchanges) => someExchanges.Add(Bitmart.AuthenticateNew());
-
-        private void InitializeTriangularPairs(List<TriangularPair> someTriangularPairs, List<Exchange> someExchanges) {
-            someTriangularPairs.AddRange(someExchanges.Select(anExchange => TriangularPair.New(anExchange.CurrencyPairs[CurrencyPairKeys.LTC_BTC],
-                anExchange.CurrencyPairs[CurrencyPairKeys.LTC_ETH],
-                anExchange.CurrencyPairs[CurrencyPairKeys.ETH_BTC])));
-            //someTriangularPairs.AddRange(someExchanges.Select(anExchange => TriangularPair.New(anExchange.CurrencyPairs[CurrencyPairKeys.XLM_BTC],
-            //    anExchange.CurrencyPairs[CurrencyPairKeys.XLM_ETH],
-            //    anExchange.CurrencyPairs[CurrencyPairKeys.ETH_BTC])));
-        }
-
-        private class TriangularPair {
-            public string Coin1 { get; }
-            public string Coin2 { get; }
-            public string Coin3 { get; }
-
-            private TriangularPair(string aCoin1, string aCoin2, string aCoin3) {
-                Coin1 = aCoin1;
-                Coin2 = aCoin2;
-                Coin3 = aCoin3;
-            }
-
-            public static TriangularPair New(string aCoin1, string aCoin2, string aCoin3) => new TriangularPair(aCoin1, aCoin2, aCoin3);
-        }
+        private async Task InitializeExchanges(List<Exchange> someExchanges, string aSymbol) => someExchanges.Add(await Exchanges.Binance.AuthenticateNew(aSymbol));
     }
 }

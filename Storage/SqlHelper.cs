@@ -28,11 +28,11 @@ namespace Trader.Storage {
 
         private static string BuildColums(string[] someColumns) => string.Join(",", someColumns);
 
-        private static string BuildClauses(Clause[] somClauses) {
-            if (somClauses == null || somClauses.Length == 0) return "";
+        private static string BuildClauses(Clause[] someClauses) {
+            if (someClauses == null || someClauses.Length == 0) return "";
             var sb = new StringBuilder();
             sb.Append(" where ");
-            foreach (var clause in somClauses) sb.Append(clause);
+            foreach (var clause in someClauses) sb.Append(clause);
             return sb.ToString();
         }
     }

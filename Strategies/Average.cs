@@ -21,7 +21,7 @@ namespace Trader.Strategies {
             return new Average(someExchanges);
         }
 
-        public override async Task Start(bool isPaper) {
+        public override async Task Start(string aSymbol) {
             while (true) {
                 await Process();
                 Thread.Sleep(5000);
@@ -84,13 +84,13 @@ namespace Trader.Strategies {
 
         private async Task<bool> Buy(Exchange anExchange, Guid anActionId) {
             var buyAmount = await anExchange.GetCurrentBalance(Globals.STATIC_CURRENCY);
-            var successfulConversion = await anExchange.Convert(Globals.STATIC_CURRENCY, Globals.BITCOIN_CURRENCY, buyAmount, anActionId, true);
+            var successfulConversion = await anExchange.Convert(Globals.STATIC_CURRENCY, Globals.BITCOIN_CURRENCY, buyAmount, anActionId, true, false);
             return successfulConversion;
         }
 
         private async Task<bool> Sell(Exchange anExchange, Guid anActionId) {
             var sellAmount = await anExchange.GetCurrentBalance(Globals.BITCOIN_CURRENCY);
-            var successfulConversion = await anExchange.Convert(Globals.BITCOIN_CURRENCY, Globals.STATIC_CURRENCY, sellAmount, anActionId, true);
+            var successfulConversion = await anExchange.Convert(Globals.BITCOIN_CURRENCY, Globals.STATIC_CURRENCY, sellAmount, anActionId, true, false);
             return successfulConversion;
         }
 

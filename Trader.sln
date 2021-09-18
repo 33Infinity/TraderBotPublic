@@ -3,7 +3,11 @@ Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 16
 VisualStudioVersion = 16.0.30804.86
 MinimumVisualStudioVersion = 10.0.40219.1
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Trader", "Trader.csproj", "{9AEC9AC6-82C3-430B-AA99-BB6C8969654A}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Trader", "Trader.csproj", "{9AEC9AC6-82C3-430B-AA99-BB6C8969654A}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "ThirdParties", "ThirdParties", "{6AF26D18-3D0E-43C0-8D52-35D6E451E1B2}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "BinanceExchange.API", "..\BinanceExchange.API\BinanceExchange.API.csproj", "{14B3BEEC-6D81-4799-92F5-0D7BE04F96D6}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -15,9 +19,16 @@ Global
 		{9AEC9AC6-82C3-430B-AA99-BB6C8969654A}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{9AEC9AC6-82C3-430B-AA99-BB6C8969654A}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{9AEC9AC6-82C3-430B-AA99-BB6C8969654A}.Release|Any CPU.Build.0 = Release|Any CPU
+		{14B3BEEC-6D81-4799-92F5-0D7BE04F96D6}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{14B3BEEC-6D81-4799-92F5-0D7BE04F96D6}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{14B3BEEC-6D81-4799-92F5-0D7BE04F96D6}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{14B3BEEC-6D81-4799-92F5-0D7BE04F96D6}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{14B3BEEC-6D81-4799-92F5-0D7BE04F96D6} = {6AF26D18-3D0E-43C0-8D52-35D6E451E1B2}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {851799EF-5353-49AE-8BEB-090E72B5316B}
