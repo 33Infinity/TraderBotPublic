@@ -72,18 +72,27 @@ namespace Trader.Exchanges {
             return balance?.Free ?? 0;
         }
 
-        public override async Task<bool> Convert(string aFromCurrency, string aToCurrency, decimal anAmount, Guid anActionId, bool isBuy, bool isTestMode) {
+        public override async Task<decimal> GetSymbolPrice(string aSymbol) {
+            var price = await Client.GetPrice(aSymbol);
+            return price.Price;
+        }
+
+        public override async Task<bool> Convert(string aFromCurrency, string aToCurrency, decimal anAmount, Guid anActionId, bool isBuy, bool isTestMode, int retryAttempt = 0) {
+            const int retry_threshold = 5;
             var customErrorMessage = "";
+            decimal calculatedAmount = 0;
             try {
-                var timestamp = Client.GetServerTime();
                 var orderRequest = new CreateOrderRequest();
                 var symbol = string.Concat(aFromCurrency, aToCurrency);
-                var calculatedAmount = decimal.Multiply(anAmount, (decimal).9995);
+                calculatedAmount = decimal.Multiply(anAmount, (decimal).9995);
                 calculatedAmount = Math.Truncate(calculatedAmount * 10000) / 10000;
                 orderRequest.Type = OrderType.Market;
                 orderRequest.Symbol = symbol;
-                orderRequest.Quantity = calculatedAmount;
-                //orderRequest.TimeInForce = TimeInForce.FOK;
+                if (isBuy) {
+                    orderRequest.QuoteOrderQty = calculatedAmount;
+                } else {
+                    orderRequest.Quantity = calculatedAmount;
+                }
                 orderRequest.Side = isBuy ? OrderSide.Buy : OrderSide.Sell;
                 var buySellText = isBuy ? "buy" : "sell";
                 Console.WriteLine($"Performing {buySellText} on {symbol} for {calculatedAmount}");
@@ -99,9 +108,16 @@ namespace Trader.Exchanges {
                     StoreConversion(response.OrderId, aFromCurrency, aToCurrency, calculatedAmount, anActionId);
                 }
             } catch (Exception ex) {
-                if(customErrorMessage != "") Console.WriteLine(customErrorMessage);
-                Console.WriteLine("Error occurred " + ex.Message);
-                return false;
+                if (retryAttempt < retry_threshold) {
+                    retryAttempt++;
+                    Console.WriteLine("Transaction failed retry attemp " + retryAttempt);
+                    ThreadingUtil.WaitXSeconds(10);
+                    await Convert(aFromCurrency, aToCurrency, calculatedAmount, anActionId, isBuy, isTestMode, retryAttempt);
+                } else {
+                    if (customErrorMessage != "") Console.WriteLine(customErrorMessage);
+                    Console.WriteLine("Error occurred " + ex.Message);
+                    return false;
+                }
             }
             return true;
         }

@@ -7,7 +7,7 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Trader", "Trader.csproj", "
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "ThirdParties", "ThirdParties", "{6AF26D18-3D0E-43C0-8D52-35D6E451E1B2}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "BinanceExchange.API", "..\BinanceExchange.API\BinanceExchange.API.csproj", "{14B3BEEC-6D81-4799-92F5-0D7BE04F96D6}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "BinanceExchange.API", "..\ThirdPartyDepends\BinanceExchange.API\BinanceExchange.API.csproj", "{BDBE0FEB-490B-430C-9EEB-A202AD5A740E}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -19,16 +19,16 @@ Global
 		{9AEC9AC6-82C3-430B-AA99-BB6C8969654A}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{9AEC9AC6-82C3-430B-AA99-BB6C8969654A}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{9AEC9AC6-82C3-430B-AA99-BB6C8969654A}.Release|Any CPU.Build.0 = Release|Any CPU
-		{14B3BEEC-6D81-4799-92F5-0D7BE04F96D6}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{14B3BEEC-6D81-4799-92F5-0D7BE04F96D6}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{14B3BEEC-6D81-4799-92F5-0D7BE04F96D6}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{14B3BEEC-6D81-4799-92F5-0D7BE04F96D6}.Release|Any CPU.Build.0 = Release|Any CPU
+		{BDBE0FEB-490B-430C-9EEB-A202AD5A740E}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{BDBE0FEB-490B-430C-9EEB-A202AD5A740E}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{BDBE0FEB-490B-430C-9EEB-A202AD5A740E}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{BDBE0FEB-490B-430C-9EEB-A202AD5A740E}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
-		{14B3BEEC-6D81-4799-92F5-0D7BE04F96D6} = {6AF26D18-3D0E-43C0-8D52-35D6E451E1B2}
+		{BDBE0FEB-490B-430C-9EEB-A202AD5A740E} = {6AF26D18-3D0E-43C0-8D52-35D6E451E1B2}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {851799EF-5353-49AE-8BEB-090E72B5316B}

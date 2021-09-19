@@ -120,7 +120,9 @@ namespace Trader.Exchanges {
             return wallet?.available.ToDecimal() ?? 0;
         }
 
-        public override async Task<bool> Convert(string aFromCurrency, string aToCurrency, decimal anAmount, Guid anActionId, bool isBuy, bool isTestMode) {
+        public override Task<decimal> GetSymbolPrice(string aSymbol) => throw new NotImplementedException();
+
+        public override async Task<bool> Convert(string aFromCurrency, string aToCurrency, decimal anAmount, Guid anActionId, bool isBuy, bool isTestMode, int retryAttempt = 0) {
             try {
                 var orderRequest = new Models.Bitmart.SpotTrading.Order.Request {
                     symbol = CurrenciesToSymbol(aFromCurrency, aToCurrency),

@@ -45,7 +45,7 @@ namespace Trader.Exchanges {
             return accounts.Find(eachAccount => eachAccount.currency == aCurrency);
         }
 
-        public override async Task<bool> Convert(string aFromCurrency, string aToCurrency, decimal anAmount, Guid anActionId, bool isBuy, bool isTestMode) {
+        public override async Task<bool> Convert(string aFromCurrency, string aToCurrency, decimal anAmount, Guid anActionId, bool isBuy, bool isTestMode, int retryAttempt = 0) {
             try {
                 var conversionRequest = new Request {
                     from = aFromCurrency,

@@ -8,12 +8,12 @@ using Trader.Utils;
 
 namespace Trader.Strategies {
     public class Triangle : Strategy {
-        private const decimal THRESHOLD_AMOUNT = (decimal) 1.005;
+        private const decimal THRESHOLD_AMOUNT = (decimal) 1.004;
 
         public override Task Start(string aSymbol) {
             while (true) {
                 Process(aSymbol);
-                Thread.Sleep(5000);
+                ThreadingUtil.WaitXSeconds(5);
             }
         }
 
@@ -68,29 +68,43 @@ namespace Trader.Strategies {
             var currentBalance = await anExchange.GetCurrentBalance(aSymbol);
             Console.WriteLine($"Current balance of {aSymbol} = {currentBalance}");
             if (currentBalance <= 0) return;
+            var amount = currentBalance;
             var fromToCurrency = CurrencyUtil.ParseFromToCurrency(aSymbol, aTriangularPair.Coin1.Name);
-            var success = await anExchange.Convert(fromToCurrency.FromCurrency, fromToCurrency.ToCurrency, currentBalance, Guid.Empty, fromToCurrency.ToCurrency == aSymbol, false);
+            var buy = fromToCurrency.ToCurrency == aSymbol;
+            var success = await anExchange.Convert(fromToCurrency.FromCurrency, fromToCurrency.ToCurrency, amount, Guid.Empty, buy, false);
             if (!success) return;
 
             var secondSymbol = fromToCurrency.ToCurrency == aSymbol ? fromToCurrency.FromCurrency : fromToCurrency.ToCurrency;
             currentBalance = await anExchange.GetCurrentBalance(secondSymbol);
+            amount = currentBalance;
             Console.WriteLine($"Current balance of {secondSymbol} = {currentBalance}");
             if (currentBalance <= 0) return;
             fromToCurrency = CurrencyUtil.ParseFromToCurrency(secondSymbol, aTriangularPair.Coin2.Name);
-            success = await anExchange.Convert(fromToCurrency.FromCurrency, fromToCurrency.ToCurrency, currentBalance, Guid.Empty, fromToCurrency.ToCurrency == secondSymbol, false);
+            buy = fromToCurrency.ToCurrency == secondSymbol;
+            if (buy) {
+                var secondSymbolAmount = await anExchange.GetSymbolPrice(aTriangularPair.Coin2.Name);
+                amount = currentBalance / secondSymbolAmount;
+            }
+            success = await anExchange.Convert(fromToCurrency.FromCurrency, fromToCurrency.ToCurrency, amount, Guid.Empty, buy, false);
             if (!success) return;
 
             var thirdSymbol = fromToCurrency.ToCurrency == secondSymbol ? fromToCurrency.FromCurrency : fromToCurrency.ToCurrency;
             currentBalance = await anExchange.GetCurrentBalance(thirdSymbol);
+            amount = currentBalance;
             Console.WriteLine($"Current balance of {thirdSymbol} = {currentBalance}");
             if (currentBalance <= 0) return;
             fromToCurrency = CurrencyUtil.ParseFromToCurrency(thirdSymbol, aTriangularPair.Coin3.Name);
-            success = await anExchange.Convert(fromToCurrency.FromCurrency, fromToCurrency.ToCurrency, currentBalance, Guid.Empty, fromToCurrency.ToCurrency == thirdSymbol, false);
+            buy = fromToCurrency.ToCurrency == thirdSymbol;
+            if (buy) {
+                var thirdSymbolAmount = await anExchange.GetSymbolPrice(aTriangularPair.Coin3.Name);
+                amount = currentBalance / thirdSymbolAmount;
+            }
+            success = await anExchange.Convert(fromToCurrency.FromCurrency, fromToCurrency.ToCurrency, amount, Guid.Empty, buy, false);
 
             currentBalance = await anExchange.GetCurrentBalance(aSymbol);
             Console.WriteLine($"Balance after triangle is {currentBalance}");
         }
 
-        private async Task InitializeExchanges(List<Exchange> someExchanges, string aSymbol) => someExchanges.Add(await Exchanges.Binance.AuthenticateNew(aSymbol));
+        private async Task InitializeExchanges(List<Exchange> someExchanges, string aSymbol) => someExchanges.Add(await Binance.AuthenticateNew(aSymbol));
     }
 }
