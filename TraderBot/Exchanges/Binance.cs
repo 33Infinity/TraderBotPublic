@@ -95,6 +95,21 @@ namespace Trader.Exchanges {
             return new Binance(newAuth.Key, newAuth.Secret, aSymbol);
         }
 
+        public override async Task<List<CandleStickData>> GetCandleStickData(string aCoreSymbol) {
+            var potentialBottomReversalTrades = SqlHelper.FindWhere<BinanceBottomReversal>(new[] { "*" }, new[] { Clause.New("CoreSymbol", aCoreSymbol, Operators.ComparisonOperators.Equal)});
+            var candlestickData = new List<CandleStickData>();
+            foreach (var potentialBottomReversalTrade in potentialBottomReversalTrades) {
+                var candlestickRequest = new GetKlinesCandlesticksRequest {
+                    Symbol = potentialBottomReversalTrade.Symbol,
+                    Interval = KlineInterval.FiveMinutes
+                };
+                var apiCandleStickData = await Client.GetKlinesCandlesticks(candlestickRequest);
+                var candleSticks = apiCandleStickData.Select(apiCandleStick => CandleStick.New(apiCandleStick.High, apiCandleStick.Low, apiCandleStick.Open, apiCandleStick.Close)).ToList();
+                candlestickData.Add(CandleStickData.New(potentialBottomReversalTrade.Symbol, candleSticks));
+            }
+            return candlestickData;
+        }
+
         public override async Task<List<Coin>> GetCoins() => throw new NotImplementedException();
 
         public override async Task<decimal> GetCurrentBalance(string aCurrency) {

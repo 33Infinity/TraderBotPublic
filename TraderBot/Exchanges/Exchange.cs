@@ -10,6 +10,8 @@ namespace Trader.Exchanges {
         public abstract string Name { get; }
         public abstract List<Address> Addresses { get; }
 
+        public async virtual Task<List<CandleStickData>> GetCandleStickData(string aCoreSymbol) => null;
+
         public virtual Dictionary<string, string> CurrencyPairs =>
             new Dictionary<string, string> {
                 {CurrencyPairKeys.BTC_USDC, "BTC_USDC"},

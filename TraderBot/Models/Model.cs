@@ -11,6 +11,8 @@ namespace Trader.Models {
         [Timestamp]
         public DateTime datetime_insert { get; set; } = DateTime.Now;
 
+        public string datetime_display { get; set; } = DateTime.Now.ToString();
+
         public object Shallowcopy() => MemberwiseClone();
     }
 }
