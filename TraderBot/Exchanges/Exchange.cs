@@ -37,13 +37,16 @@ namespace Trader.Exchanges {
 
         public virtual async Task<List<TriangularPair>> GetTriangularPairs() => new List<TriangularPair>();
 
-        protected void StoreConversion(long aConversionId, string aFromCurrency, string aToCurrency, decimal anAmount, Guid anActionId) {
+        protected void StoreConversion(long aConversionId, string aFromCurrency, string aToCurrency, decimal anAmount, Guid anActionId, string aRequest, string aResponse) {
             var conversion = new Conversion {
                 ConversionId = aConversionId,
                 FromCurrencyType = aFromCurrency,
                 ToCurrencyType = aToCurrency,
                 Amount = anAmount,
-                ActionId = anActionId
+                ActionId = anActionId,
+                Request = aRequest,
+                Response = aResponse,
+                DateString = DateTime.Now.ToString("MM/dd/yyyy HH:mm:ss")
             };
             SqlHelper.Insert(conversion);
         }

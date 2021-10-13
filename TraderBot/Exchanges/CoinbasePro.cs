@@ -56,7 +56,7 @@ namespace Trader.Exchanges {
                 AddAuthHeaders(request, request.RequestUri.AbsolutePath);
                 var response = await Network.Requests.Request.Post<Response>(request, conversionRequest.ToJsonString());
                 if (string.IsNullOrEmpty(response.id)) return false;
-                StoreConversion(int.Parse(response.id), aFromCurrency, aToCurrency, anAmount, anActionId);
+                StoreConversion(int.Parse(response.id), aFromCurrency, aToCurrency, anAmount, anActionId, conversionRequest.ToJsonString(), response.ToJsonString());
                 return true;
             } catch (Exception anexception) {
                 Console.WriteLine(anexception.Message);

@@ -7,5 +7,8 @@ namespace Trader.Models {
         public string ToCurrencyType { get; set; }
         public decimal Amount { get; set; }
         public Guid ActionId { get; set; }
+        public string Request { get; set; }
+        public string Response { get; set; }
+        public string DateString { get; set; }
     }
 }

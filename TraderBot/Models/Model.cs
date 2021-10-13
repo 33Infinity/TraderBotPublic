@@ -9,7 +9,7 @@ namespace Trader.Models {
         [Column("row_id")]
         public int row_id { get; set; }
         [Timestamp]
-        public DateTime datetime_insert { get; set; }
+        public DateTime datetime_insert { get; set; } = DateTime.Now;
 
         public object Shallowcopy() => MemberwiseClone();
     }

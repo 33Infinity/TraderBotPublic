@@ -139,7 +139,7 @@ namespace Trader.Exchanges {
                 await AddAuthHeaders(request, orderRequest.ToJsonString());
                 var response = await Request.Post<Response>(request, orderRequest.ToJsonString());
                 if (response == null || !SuccessfulServerResponse(response.message)) return false;
-                StoreConversion(response.data.order_id, aFromCurrency, aToCurrency, anAmount, anActionId);
+                StoreConversion(response.data.order_id, aFromCurrency, aToCurrency, anAmount, anActionId, orderRequest.ToJsonString(), response.ToString());
                 await PrintOrderDetail(response.data.order_id, aFromCurrency, aToCurrency);
                 return true;
             } catch (Exception anexception) {
