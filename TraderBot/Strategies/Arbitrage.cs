@@ -125,6 +125,6 @@ namespace Trader.Strategies {
 
         private static bool ConfirmTransfer(Transfer aTransferToConfirm) => true;
 
-        private static async Task<bool> Convert(string aFromCurrency, string aToCurrency, Exchange anExchange, decimal anAmount) => await anExchange.Convert(aFromCurrency, aToCurrency, anAmount, new Guid(), true, false);
+        private static async Task<bool> Convert(string aFromCurrency, string aToCurrency, Exchange anExchange, decimal anAmount) => await anExchange.Convert(aFromCurrency, aToCurrency, anAmount, new Guid(), true, false, 0);
     }
 }

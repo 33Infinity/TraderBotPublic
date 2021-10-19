@@ -1,4 +1,6 @@
-﻿namespace Trader.Models {
+﻿using System;
+
+namespace Trader.Models {
     public class Trade : Model {
         public string Symbol { get; set; }
         public string Exchange { get; set; }
@@ -8,6 +10,11 @@
         public decimal SellPrice { get; set; }
         public string Status { get; set; }
         public string CoreSymbol { get; set; }
+        public decimal Profit { get; set; }
+        public decimal Balance { get; set; }
+        public string DateClosed { get; set; }
+
+        public Trade() { }
 
         private Trade(string aSymbol, string anExchange, decimal aStopLoss, decimal aTakeProfit, decimal aPurchasePrice, decimal aSellPrice, string aStatus, string aCoreSymbol) {
             Symbol = aSymbol;

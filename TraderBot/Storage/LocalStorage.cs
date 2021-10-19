@@ -24,9 +24,11 @@ namespace Trader.Storage {
                 Db.CreateTable<Conversion>();
                 Db.CreateTable<Action>();
                 Db.CreateTable<Triangle>();
+                Db.CreateTable<Trade>();
 
                 //Binance Tables
                 Db.CreateTable<BinanceAuth>();
+                Db.CreateTable<BinanceBottomReversal>();
 
                 //Bitmart Tables
                 Db.CreateTable<BitmartAuth>();

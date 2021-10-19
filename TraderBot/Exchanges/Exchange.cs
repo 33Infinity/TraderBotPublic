@@ -33,7 +33,7 @@ namespace Trader.Exchanges {
 
         public abstract Task<decimal> GetSymbolPrice(string aSymbol);
 
-        public abstract Task<bool> Convert(string aFromCurrency, string aToCurrency, decimal anAmount, Guid anActionId, bool isBuy, bool isTestMode, int retryAttempt = 0);
+        public abstract Task<bool> Convert(string aFromCurrency, string aToCurrency, decimal anAmount, Guid anActionId, bool isBuy, bool isTestMode, int aPrecision, int retryAttempt = 0);
 
         public abstract Task<Transfer> Transfer(Transfer aTransfer, Exchange anExchange);
 

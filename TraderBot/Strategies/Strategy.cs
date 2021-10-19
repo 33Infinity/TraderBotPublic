@@ -10,7 +10,13 @@ namespace Trader.Strategies {
     public abstract class Strategy {
         public bool IsPaper { get; set; }
 
-        public abstract Task Start(string aSymbol);
+        public virtual Task Start(string aSymbol) {
+            throw new NotImplementedException();
+        }
+
+        public virtual Task Start(string aSymbol, decimal aTradeAmount) {
+            throw new NotImplementedException();
+        }
 
         protected static async Task PopulateCoins(List<Coin> someCoins, List<Exchange> someExchanges) {
             foreach (var exchange in someExchanges) {

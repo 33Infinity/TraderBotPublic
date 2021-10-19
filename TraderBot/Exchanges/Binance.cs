@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Data;
 using System.Linq;
 using System.Threading.Tasks;
 using BinanceExchange.API.Client;
@@ -7,6 +8,7 @@ using BinanceExchange.API.Enums;
 using BinanceExchange.API.Extensions;
 using BinanceExchange.API.Models.Request;
 using BinanceExchange.API.Models.Response;
+using BinanceExchange.API.Websockets;
 using Trader.Models;
 using Trader.Models.Binance;
 using Trader.Storage;
@@ -29,6 +31,8 @@ namespace Trader.Exchanges {
                 ApiKey = Key,
                 SecretKey = Secret
             });
+            //var test = new InstanceBinanceWebSocketClient(Client);
+            //test.ConnectToKlineWebSocket("btc", KlineInterval.FiveMinutes,)
             Symbol = aSymbol;
         }
 
@@ -104,8 +108,9 @@ namespace Trader.Exchanges {
                     Interval = KlineInterval.FiveMinutes
                 };
                 var apiCandleStickData = await Client.GetKlinesCandlesticks(candlestickRequest);
-                var candleSticks = apiCandleStickData.Select(apiCandleStick => CandleStick.New(apiCandleStick.High, apiCandleStick.Low, apiCandleStick.Open, apiCandleStick.Close)).ToList();
-                candlestickData.Add(CandleStickData.New(potentialBottomReversalTrade.Symbol, candleSticks));
+                apiCandleStickData.Remove(apiCandleStickData[^1]);
+                var candleSticks = apiCandleStickData.Select(apiCandleStick => CandleStick.New(apiCandleStick.High, apiCandleStick.Low, apiCandleStick.Open, apiCandleStick.Close, apiCandleStick.Volume)).ToList();
+                candlestickData.Add(CandleStickData.New(potentialBottomReversalTrade.Symbol, candleSticks, potentialBottomReversalTrade.Precision));
             }
             return candlestickData;
         }
@@ -123,23 +128,22 @@ namespace Trader.Exchanges {
             return price.Price;
         }
 
-        public override async Task<bool> Convert(string aFromCurrency, string aToCurrency, decimal anAmount, Guid anActionId, bool isBuy, bool isTestMode, int retryAttempt = 0) {
+        public override async Task<bool> Convert(string aFromCurrency, string aToCurrency, decimal anAmount, Guid anActionId, bool isBuy, bool isTestMode, int aPrecision, int retryAttempt = 0) {
             var customErrorMessage = "";
-            //decimal calculatedAmount = 0;
             try {
                 var currencyToCalculate = isBuy ? aToCurrency : aFromCurrency;
-                var calculatedAmount = await GetCurrentBalance(currencyToCalculate);
+                var calculatedAmount = anAmount > 0 ? anAmount : await GetCurrentBalance(currencyToCalculate);
                 if (calculatedAmount == 0) return false;
-                Console.WriteLine($"Current balance of {currencyToCalculate} = {calculatedAmount}");
+                //Console.WriteLine($"Current balance of {currencyToCalculate} = {calculatedAmount}");
                 var orderRequest = new CreateOrderRequest();
                 var symbol = string.Concat(aFromCurrency, aToCurrency);
                 orderRequest.Type = OrderType.Market;
                 orderRequest.Symbol = symbol;
                 if (isBuy) orderRequest.QuoteOrderQty = calculatedAmount;
-                else orderRequest.Quantity = GetCalculatedQuantity(symbol, calculatedAmount);
+                else orderRequest.Quantity = GetCalculatedQuantity(symbol, calculatedAmount, aPrecision);
                 orderRequest.Side = isBuy ? OrderSide.Buy : OrderSide.Sell;
                 var buySellText = isBuy ? "buy" : "sell";
-                Console.WriteLine($"Performing {buySellText} on {symbol} for {calculatedAmount}");
+                //Console.WriteLine($"Performing {buySellText} on {symbol} for {calculatedAmount}");
                 var serverTime = await Client.GetServerTime();
                 if (isTestMode) {
                     customErrorMessage = $"Test on {buySellText} on {symbol} for {calculatedAmount} failed";
@@ -160,9 +164,12 @@ namespace Trader.Exchanges {
             return true;
         }
 
-        private decimal GetCalculatedQuantity(string aSymbol, decimal anAmount) {
-            if(aSymbol == "LTCBTC") return Math.Truncate(anAmount * 100) / 100;
-            if (aSymbol == "BCHBTC") return Math.Truncate(anAmount * 1000) / 1000;
+        private decimal GetCalculatedQuantity(string aSymbol, decimal anAmount, int aPrecision) {
+            if (aPrecision == 0) return (int)Math.Truncate(anAmount);
+            var precisionAmount = Math.Pow(10, aPrecision);
+            if (aPrecision > 0) return Math.Truncate(anAmount * precisionAmount.ToDecimal()) / precisionAmount.ToDecimal();
+            //if(aSymbol == "LTCBTC") ret = return Math.Truncate(anAmount * 100) / 100;
+            //if (aSymbol == "BCHBTC") ret= Math.Truncate(anAmount * 1000) / 1000;
             return Math.Truncate(anAmount * 10000) / 10000;
         }
 
@@ -224,7 +231,7 @@ namespace Trader.Exchanges {
         }
 
         private async Task<bool> TestPair(string aSymbol, FromToCurrency aFromToCurrency) {
-            var success = await Convert(aFromToCurrency.FromCurrency, aFromToCurrency.ToCurrency, 1, Guid.Empty, aFromToCurrency.ToCurrency == aSymbol, true);
+            var success = await Convert(aFromToCurrency.FromCurrency, aFromToCurrency.ToCurrency, 1, Guid.Empty, aFromToCurrency.ToCurrency == aSymbol, true, 0);
             return success;
         }
     }
