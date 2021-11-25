@@ -1,13 +1,15 @@
 ﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
-# Visual Studio Version 16
-VisualStudioVersion = 16.0.30804.86
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31815.197
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Trader", "Trader.csproj", "{9AEC9AC6-82C3-430B-AA99-BB6C8969654A}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "ThirdParties", "ThirdParties", "{6AF26D18-3D0E-43C0-8D52-35D6E451E1B2}"
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "BinanceExchange.API", "..\ThirdPartyDepends\BinanceExchange.API\BinanceExchange.API.csproj", "{BDBE0FEB-490B-430C-9EEB-A202AD5A740E}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "WebSocketClient", "..\WebSocketClient\WebSocketClient.csproj", "{B2EAA0E7-31BC-447B-AB4A-2C4E2CEB6669}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -23,6 +25,10 @@ Global
 		{BDBE0FEB-490B-430C-9EEB-A202AD5A740E}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{BDBE0FEB-490B-430C-9EEB-A202AD5A740E}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{BDBE0FEB-490B-430C-9EEB-A202AD5A740E}.Release|Any CPU.Build.0 = Release|Any CPU
+		{B2EAA0E7-31BC-447B-AB4A-2C4E2CEB6669}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B2EAA0E7-31BC-447B-AB4A-2C4E2CEB6669}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B2EAA0E7-31BC-447B-AB4A-2C4E2CEB6669}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B2EAA0E7-31BC-447B-AB4A-2C4E2CEB6669}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
