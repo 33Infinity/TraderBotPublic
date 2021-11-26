@@ -4,6 +4,7 @@ using DataTransfterObjects;
 namespace BusinessObjects {
     public class CandlestickBO : BusinessObject<CandlestickBO> {
         public string Exchange { get; set; }
+        public string Symbol { get; set; }
         public DateTime DateTimeOpen { get; set; }
         public DateTime DateTimeClose { get; set; }
         public double Open { get; set; }
@@ -20,7 +21,7 @@ namespace BusinessObjects {
         }
 
         public override void Save() {
-            var candlestickTO = CandlestickTO.New(Exchange, DateTimeOpen, DateTimeClose, Open, Close, High, Low, Volume);
+            var candlestickTO = CandlestickTO.New(Exchange, Symbol, DateTimeOpen, DateTimeClose, Open, Close, High, Low, Volume);
             var candlestickDAO = new CandlestickDAO();
             candlestickDAO.Insert(candlestickTO);
         }
@@ -29,10 +30,11 @@ namespace BusinessObjects {
             throw new NotImplementedException();
         }
 
-        public static CandlestickBO New(string anExchange, DateTime anOpenTime, DateTime aCloseTime, double anOpen, double aClose, double aLow, double aHigh, double aVolume) 
-            => new CandlestickBO(anExchange, anOpenTime, aCloseTime, anOpen, aClose, aHigh, aLow, aVolume);
-        private CandlestickBO(string anExchange, DateTime anOpenTime, DateTime aCloseTime, double anOpen, double aClose, double aLow, double aHigh, double aVolume) {
+        public static CandlestickBO New(string anExchange, string aSymbol, DateTime anOpenTime, DateTime aCloseTime, double anOpen, double aClose, double aLow, double aHigh, double aVolume) 
+            => new CandlestickBO(anExchange, aSymbol, anOpenTime, aCloseTime, anOpen, aClose, aHigh, aLow, aVolume);
+        private CandlestickBO(string anExchange, string aSymbol, DateTime anOpenTime, DateTime aCloseTime, double anOpen, double aClose, double aLow, double aHigh, double aVolume) {
             Exchange = anExchange;
+            Symbol = aSymbol;
             DateTimeOpen = anOpenTime;
             DateTimeClose = aCloseTime;
             Open = anOpen;

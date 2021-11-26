@@ -4,7 +4,7 @@ using DataTransfterObjects;
 using Utilities;
 
 namespace DataAccessObjects {
-    public abstract class DataAccessObject<T> {
+    public abstract class DataAccessObject {
         private const string _connectionString = "Data Source=localhost\\SQLEXPRESS;Initial Catalog=Trader;Integrated Security=true";
                 
         public virtual void Insert(DataTransferObject aTransferObject) {
@@ -17,7 +17,7 @@ namespace DataAccessObjects {
             var sql = $"INSERT INTO {aTransferObject.TableName}({columnNames.RemoveLastX(1)})VALUES({columnValues.RemoveLastX(1)})";
             DoTransaction(sql, aTransferObject.Params);
         }
-        public abstract DataTransferObject Select();
+        public virtual List<QueryResult> Select(string aSqlStatement, List<Parameter> someParameters) => DoTransactionWithGet(aSqlStatement, someParameters);
         public abstract void Delete();
         public abstract void Update();
         protected void DoTransaction(string aSqlStatement, List<Parameter> someParameters) {
@@ -31,6 +31,31 @@ namespace DataAccessObjects {
                     cmd.ExecuteNonQuery();
                 }
             }
+        }
+
+        protected List<QueryResult> DoTransactionWithGet(string aSqlStatement, List<Parameter> someParameters) {
+            var queryResults = new List<QueryResult>();
+            using (SqlConnection connection = new SqlConnection(_connectionString)) {
+                connection.Open();
+                using (SqlCommand cmd = new SqlCommand(aSqlStatement, connection)) {
+                    foreach (var parameter in someParameters) {
+                        cmd.Parameters.AddWithValue($"@{parameter.Name}", parameter.Value);
+                    }
+                    cmd.CommandType = CommandType.Text;
+                    cmd.ExecuteNonQuery();
+                    using (SqlDataReader reader = cmd.ExecuteReader()) {
+                        while (reader.Read()) {
+                            var kvps = new List<KeyValuePair<string, string>>();
+                            for (int i = 0; i < reader.FieldCount; i++) {
+                                kvps.Add(new KeyValuePair<string, string>(reader.GetName(i).Trim(), reader.GetString(i).Trim()));
+                            }
+                            queryResults.Add(QueryResult.New(kvps));
+                        }
+                    }
+
+                }
+            }
+            return queryResults;
         }
     }
 }

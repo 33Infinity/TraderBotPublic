@@ -4,5 +4,10 @@
             if (aStr.Length == 0) return "";
             return aStr.Remove(aStr.Length - 1, anAmountToRemove);
         }
+
+        public static string ValueOrDefault(this string aStr, string aDefaultValue = "") {
+            if (aStr == null || aStr.Length == 0) return aDefaultValue;
+            return aStr;
+        }
     }
 }
