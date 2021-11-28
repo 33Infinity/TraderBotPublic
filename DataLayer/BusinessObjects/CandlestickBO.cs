@@ -21,9 +21,14 @@ namespace BusinessObjects {
         }
 
         public override void Save() {
-            var candlestickTO = CandlestickTO.New(Exchange, Symbol, DateTimeOpen, DateTimeClose, Open, Close, High, Low, Volume);
             var candlestickDAO = new CandlestickDAO();
-            candlestickDAO.Insert(candlestickTO);
+            var candlestickTO = candlestickDAO.GetByExchangeSymbolDateTimeOpen(Exchange, Symbol, DateTimeOpen.ToString());
+            if(candlestickTO == null) {
+                candlestickTO = CandlestickTO.New(Exchange, Symbol, DateTimeOpen, DateTimeClose, Open, Close, High, Low, Volume);
+                candlestickDAO.Insert(candlestickTO);
+            } else {
+                candlestickDAO.Update(candlestickTO);
+            }
         }
 
         public override void Update() {

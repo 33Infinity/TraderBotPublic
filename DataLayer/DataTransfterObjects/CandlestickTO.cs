@@ -1,6 +1,8 @@
-﻿namespace DataTransfterObjects {
+﻿using Utilities;
+
+namespace DataTransfterObjects {
     public class CandlestickTO : DataTransferObject {
-        private const string TABLENAME = "Candlestick";
+        public const string TABLENAME = "Candlestick";
         public string Exchange { get; set; }
         public string Symbol { get; set; }
         public DateTime DateTimeOpen { get; set; }
@@ -16,6 +18,18 @@
         public CandlestickTO() { }
         public static CandlestickTO New(string anExchange,  string aSymbol, DateTime anOpenTime, DateTime aCloseTime, double anOpen, double aClose, double aLow, double aHigh, double aVolume) 
             => new CandlestickTO(anExchange, aSymbol, anOpenTime, aCloseTime, anOpen, aClose, aHigh, aLow, aVolume);
+        public static CandlestickTO New(List<KeyValuePair<string, string>> someKeyValuePairs) {
+            var exchange = someKeyValuePairs.Find(eachPair => eachPair.Key == nameof(Exchange)).Value;
+            var symbol = someKeyValuePairs.Find(eachPair => eachPair.Key == nameof(Symbol)).Value;
+            var dateTimeOpen = someKeyValuePairs.Find(eachPair => eachPair.Key == nameof(DateTimeOpen)).Value;
+            var dateTimeClose = someKeyValuePairs.Find(eachPair => eachPair.Key == nameof(DateTimeClose)).Value;
+            var opening = someKeyValuePairs.Find(eachPair => eachPair.Key == nameof(Opening)).Value;
+            var closing = someKeyValuePairs.Find(eachPair => eachPair.Key == nameof(Closing)).Value;
+            var low = someKeyValuePairs.Find(eachPair => eachPair.Key == nameof(Low)).Value;
+            var high = someKeyValuePairs.Find(eachPair => eachPair.Key == nameof(High)).Value;
+            var volume = someKeyValuePairs.Find(eachPair => eachPair.Key == nameof(Volume)).Value;
+            return new CandlestickTO(exchange, symbol, dateTimeOpen.ToDatetime(), dateTimeClose.ToDatetime(), opening.ToDouble(), closing.ToDouble(), low.ToDouble(), high.ToDouble(), volume.ToDouble());    
+        }
         private CandlestickTO(string anExchange, string aSymbol, DateTime anOpenTime, DateTime aCloseTime, double anOpen, double aClose, double aLow, double aHigh, double aVolume) {
             Exchange = anExchange;
             Symbol = aSymbol;

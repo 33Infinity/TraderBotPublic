@@ -5,6 +5,25 @@
             return aStr.Remove(aStr.Length - 1, anAmountToRemove);
         }
 
+        public static DateTime ToDatetime(this string aStr) {
+            if (aStr == null) return DateTime.Now;
+            try {
+                return Convert.ToDateTime(aStr);
+            } catch {
+                return DateTime.MinValue;
+            }
+        }
+
+        public static Double ToDouble(this string aStr) {
+            if (aStr == null) return Double.MinValue;
+            try {
+                return Convert.ToDouble(aStr);
+            }
+            catch {
+                return Double.MinValue;
+            }
+        }
+
         public static string ValueOrDefault(this string aStr, string aDefaultValue = "") {
             if (aStr == null || aStr.Length == 0) return aDefaultValue;
             return aStr;

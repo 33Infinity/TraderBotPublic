@@ -9,18 +9,14 @@ namespace DataAccessObjects {
         public List<TradingPairTO> GetByExchange(string anExchange) {
             var tradingPairTOs = new List<TradingPairTO>();
             var parameters = new List<Parameter>();
-            parameters.Add(Parameter.New(nameof(TradingPairTO.ColumnNames.EXCHANGE), anExchange));
-            string sql = $"SELECT * from {TradingPairTO.TABLENAME} where {TradingPairTO.ColumnNames.EXCHANGE} = @{TradingPairTO.ColumnNames.EXCHANGE}";
+            parameters.Add(Parameter.New(nameof(TradingPairTO.Exchange), anExchange));
+            string sql = $"SELECT * from {TradingPairTO.TABLENAME} where {nameof(TradingPairTO.Exchange)} = @{nameof(TradingPairTO.Exchange)}";
             var queryResults = Select(sql, parameters);
             foreach (var result in queryResults) {
-                var symbol = result.ColumnValuePairs.Find(eachPair => eachPair.Key == TradingPairTO.ColumnNames.SYMBOL).Value;
+                var symbol = result.ColumnValuePairs.Find(eachPair => eachPair.Key == nameof(TradingPairTO.Symbol)).Value;
                 tradingPairTOs.Add(TradingPairTO.New(anExchange, symbol));
             }
             return tradingPairTOs;
-        }
-
-        public override void Update() {
-            throw new NotImplementedException();
         }
     }
 }

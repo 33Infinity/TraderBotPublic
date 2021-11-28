@@ -19,7 +19,14 @@ namespace DataAccessObjects {
         }
         public virtual List<QueryResult> Select(string aSqlStatement, List<Parameter> someParameters) => DoTransactionWithGet(aSqlStatement, someParameters);
         public abstract void Delete();
-        public abstract void Update();
+        public virtual void Update(DataTransferObject aTransferObject) {
+            var valuesToUpdate = " SET ";
+            foreach (var param in aTransferObject.Params) {
+                valuesToUpdate += $"{param.Name}=@{param.Name},";
+            }
+            valuesToUpdate = valuesToUpdate.RemoveLastX(1) + " WHERE ";
+            var sql = $"UPDATE {aTransferObject.TableName} {valuesToUpdate} {nameof(aTransferObject.RowId)}={aTransferObject.RowId}";
+        }
         protected void DoTransaction(string aSqlStatement, List<Parameter> someParameters) {
             using (SqlConnection connection = new SqlConnection(_connectionString)) {
                 connection.Open();
@@ -47,7 +54,9 @@ namespace DataAccessObjects {
                         while (reader.Read()) {
                             var kvps = new List<KeyValuePair<string, string>>();
                             for (int i = 0; i < reader.FieldCount; i++) {
-                                kvps.Add(new KeyValuePair<string, string>(reader.GetName(i).Trim(), reader.GetString(i).Trim()));
+                                var columnName = reader.GetName(i).Trim();
+                                var columnValue = reader[columnName].ToString().Trim();
+                                kvps.Add(new KeyValuePair<string, string>(columnName, columnValue));
                             }
                             queryResults.Add(QueryResult.New(kvps));
                         }
