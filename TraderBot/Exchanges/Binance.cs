@@ -105,7 +105,8 @@ namespace Trader.Exchanges {
             foreach (var potentialBottomReversalTrade in potentialBottomReversalTrades) {
                 var candlestickRequest = new GetKlinesCandlesticksRequest {
                     Symbol = potentialBottomReversalTrade.Symbol,
-                    Interval = KlineInterval.FiveMinutes
+                    Interval = KlineInterval.FiveMinutes,
+
                 };
                 var apiCandleStickData = await Client.GetKlinesCandlesticks(candlestickRequest);
                 apiCandleStickData.Remove(apiCandleStickData[^1]);

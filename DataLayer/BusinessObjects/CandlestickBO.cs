@@ -20,6 +20,17 @@ namespace BusinessObjects {
             return new CandlestickBO();
         }
 
+        public static List<CandlestickBO> GetByExchangeSymbol(string anExchange, string aSymbol) {
+            var candlestickBOs = new List<CandlestickBO>();
+            var candlestickDAO = new CandlestickDAO();
+            var candlestickTOs = candlestickDAO.GetByExchangeSymbol(anExchange, aSymbol);
+            foreach (var candlestickTo in candlestickTOs) {
+                candlestickBOs.Add(new CandlestickBO(anExchange, candlestickTo.Symbol, candlestickTo.DateTimeOpen, candlestickTo.DateTimeClose,
+                    candlestickTo.Opening, candlestickTo.Closing, candlestickTo.Low, candlestickTo.High, candlestickTo.Volume));
+            }
+            return candlestickBOs;
+        }
+
         public override void Save() {
             var candlestickDAO = new CandlestickDAO();
             var candlestickTO = candlestickDAO.GetByExchangeSymbolDateTimeOpen(Exchange, Symbol, DateTimeOpen.ToString());

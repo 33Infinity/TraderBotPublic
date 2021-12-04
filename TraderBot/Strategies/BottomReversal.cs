@@ -6,6 +6,7 @@ using Trader.Models;
 using Trader.Static.Actions;
 using Trader.Storage;
 using Trader.Utils;
+using Utilities;
 
 namespace Trader.Strategies {
     public class BottomReversal : Strategy {
@@ -15,7 +16,10 @@ namespace Trader.Strategies {
                 try {
                     Process(aSymbol, aTradeAmount);
                     ThreadingUtil.WaitXSeconds(30);
-                } catch {
+                } catch(Exception ex) {
+                    Console.WriteLine(ex.Message);
+                    ThreadingUtil.WaitXSeconds(5);
+                    Start(aSymbol, aTradeAmount);
                     //dont give a fuck keep pushing
                 }
             }
@@ -26,7 +30,7 @@ namespace Trader.Strategies {
             await InitializeExchanges(exchanges, aSymbol);
             foreach (var exchange in exchanges) {
                 var candleStickData = await exchange.GetCandleStickData(aSymbol);
-                var openTrades = SqlHelper.FindWhere<Trade>(new[] {"*"}, new[] {Clause.New("Exchange", exchange.Name, Operators.ComparisonOperators.Equal, Operators.LogicalOperators.And), Clause.New("Status", Status.OPEN, Operators.ComparisonOperators.Equal)});
+                var openTrades = SqlHelper.FindWhere<Trade>(new[] { "*" }, new[] { Clause.New("Exchange", exchange.Name, Operators.ComparisonOperators.Equal, Operators.LogicalOperators.And), Clause.New("Status", Status.OPEN, Operators.ComparisonOperators.Equal) });
                 await MakeTrades(candleStickData, openTrades, exchange, aTradeAmount, aSymbol);
                 await CloseTrades(candleStickData, openTrades, exchange, aSymbol);
             }

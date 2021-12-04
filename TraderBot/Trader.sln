@@ -9,7 +9,15 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "ThirdParties", "ThirdPartie
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "BinanceExchange.API", "..\ThirdPartyDepends\BinanceExchange.API\BinanceExchange.API.csproj", "{BDBE0FEB-490B-430C-9EEB-A202AD5A740E}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "WebSocketClient", "..\WebSocketClient\WebSocketClient.csproj", "{B2EAA0E7-31BC-447B-AB4A-2C4E2CEB6669}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "BusinessObjects", "..\DataLayer\BusinessObjects\BusinessObjects.csproj", "{13C549C1-8413-4A63-81E2-B373E35D6C73}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "DataAccessObjects", "..\DataLayer\DataAccessObjects\DataAccessObjects.csproj", "{DDDACC24-62E2-4D85-99AB-509DA90EF123}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "DataTransfterObjects", "..\DataLayer\DataTransfterObjects\DataTransfterObjects.csproj", "{2CBB9BC5-810E-4E4E-8E5D-267ACA0A18D6}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Utilities", "..\Utilities\Utilities\Utilities.csproj", "{F05BD829-9609-4801-B9C5-34F73D1F5B0C}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DataManager", "..\DataManager\DataManager.csproj", "{7DA47B4C-6C02-43AD-9303-AFE9B6A75EC6}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -25,10 +33,26 @@ Global
 		{BDBE0FEB-490B-430C-9EEB-A202AD5A740E}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{BDBE0FEB-490B-430C-9EEB-A202AD5A740E}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{BDBE0FEB-490B-430C-9EEB-A202AD5A740E}.Release|Any CPU.Build.0 = Release|Any CPU
-		{B2EAA0E7-31BC-447B-AB4A-2C4E2CEB6669}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{B2EAA0E7-31BC-447B-AB4A-2C4E2CEB6669}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{B2EAA0E7-31BC-447B-AB4A-2C4E2CEB6669}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{B2EAA0E7-31BC-447B-AB4A-2C4E2CEB6669}.Release|Any CPU.Build.0 = Release|Any CPU
+		{13C549C1-8413-4A63-81E2-B373E35D6C73}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{13C549C1-8413-4A63-81E2-B373E35D6C73}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{13C549C1-8413-4A63-81E2-B373E35D6C73}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{13C549C1-8413-4A63-81E2-B373E35D6C73}.Release|Any CPU.Build.0 = Release|Any CPU
+		{DDDACC24-62E2-4D85-99AB-509DA90EF123}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{DDDACC24-62E2-4D85-99AB-509DA90EF123}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{DDDACC24-62E2-4D85-99AB-509DA90EF123}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{DDDACC24-62E2-4D85-99AB-509DA90EF123}.Release|Any CPU.Build.0 = Release|Any CPU
+		{2CBB9BC5-810E-4E4E-8E5D-267ACA0A18D6}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{2CBB9BC5-810E-4E4E-8E5D-267ACA0A18D6}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{2CBB9BC5-810E-4E4E-8E5D-267ACA0A18D6}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{2CBB9BC5-810E-4E4E-8E5D-267ACA0A18D6}.Release|Any CPU.Build.0 = Release|Any CPU
+		{F05BD829-9609-4801-B9C5-34F73D1F5B0C}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{F05BD829-9609-4801-B9C5-34F73D1F5B0C}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{F05BD829-9609-4801-B9C5-34F73D1F5B0C}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{F05BD829-9609-4801-B9C5-34F73D1F5B0C}.Release|Any CPU.Build.0 = Release|Any CPU
+		{7DA47B4C-6C02-43AD-9303-AFE9B6A75EC6}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{7DA47B4C-6C02-43AD-9303-AFE9B6A75EC6}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{7DA47B4C-6C02-43AD-9303-AFE9B6A75EC6}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{7DA47B4C-6C02-43AD-9303-AFE9B6A75EC6}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

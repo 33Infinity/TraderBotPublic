@@ -18,6 +18,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\ThirdPartyDepends\BinanceExchange.API\BinanceExchange.API.csproj" />
+    <ProjectReference Include="..\Utilities\Utilities\Utilities.csproj" />
   </ItemGroup>
 
 </Project>

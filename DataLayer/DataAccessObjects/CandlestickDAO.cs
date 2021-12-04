@@ -2,6 +2,20 @@
 
 namespace DataAccessObjects {
     public class CandlestickDAO : DataAccessObject {
+        public List<CandlestickTO> GetByExchangeSymbol(string anExchange, string aSymbol) {
+            var candlestickTOs = new List<CandlestickTO>();
+            var parameters = new List<Parameter>();
+            parameters.Add(Parameter.New(nameof(CandlestickTO.Exchange), anExchange));
+            parameters.Add(Parameter.New(nameof(CandlestickTO.Symbol), aSymbol));
+            string sql = $"SELECT * from {CandlestickTO.TABLENAME} where {nameof(CandlestickTO.Exchange)} = @{nameof(CandlestickTO.Exchange)} " + 
+                $"{nameof(CandlestickTO.Symbol)} = @{nameof(CandlestickTO.Symbol)} " +
+                $"ORDER BY {nameof(CandlestickTO.Exchange)}, {nameof(CandlestickTO.Symbol)}, {nameof(CandlestickTO.DateTimeOpen)} ASC";
+            var queryResults = Select(sql, parameters);
+            foreach (var result in queryResults) {
+                candlestickTOs.Add(CandlestickTO.New(result.ColumnValuePairs));
+            }
+            return candlestickTOs;
+        }
 
         public CandlestickTO GetByExchangeSymbolDateTimeOpen(string anExchange, string aSymbol, string aDateTimeOpen) {
             var candlestickTOs = new List<CandlestickTO>();

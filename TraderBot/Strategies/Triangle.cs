@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using Trader.Exchanges;
 using Trader.Models;
 using Trader.Utils;
+using Utilities;
 
 namespace Trader.Strategies {
     public class Triangle : Strategy {
