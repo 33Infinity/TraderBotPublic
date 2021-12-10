@@ -13,6 +13,7 @@ using Trader.Models;
 using Trader.Models.Binance;
 using Trader.Storage;
 using Trader.Utils;
+using BusinessObjects;
 
 namespace Trader.Exchanges {
     public class Binance : Exchange {
@@ -99,21 +100,25 @@ namespace Trader.Exchanges {
             return new Binance(newAuth.Key, newAuth.Secret, aSymbol);
         }
 
-        public override async Task<List<CandleStickData>> GetCandleStickData(string aCoreSymbol) {
-            var potentialBottomReversalTrades = SqlHelper.FindWhere<BinanceBottomReversal>(new[] { "*" }, new[] { Clause.New("CoreSymbol", aCoreSymbol, Operators.ComparisonOperators.Equal)});
-            var candlestickData = new List<CandleStickData>();
-            foreach (var potentialBottomReversalTrade in potentialBottomReversalTrades) {
-                var candlestickRequest = new GetKlinesCandlesticksRequest {
-                    Symbol = potentialBottomReversalTrade.Symbol,
-                    Interval = KlineInterval.FiveMinutes,
+        public override async Task<CandlestickChartBO> GetCandleStickData(string aSymbol, DateTime? aStartTime, int anInterval, int aPrecision) {
+            var candlestickRequest = new GetKlinesCandlesticksRequest {
+                Symbol = aSymbol,
+                Interval = MapKlineInterval(anInterval),
+            };
+            if(aStartTime != null) candlestickRequest.StartTime = aStartTime;
+            var apiCandleStickData = await Client.GetKlinesCandlesticks(candlestickRequest);
+            apiCandleStickData.Remove(apiCandleStickData[^1]);
+            var candlesticks = apiCandleStickData.Select(apiCandleStick => CandlestickBO.New(Name, aSymbol, apiCandleStick.OpenTime, apiCandleStick.CloseTime,
+                apiCandleStick.High.ToDouble(), apiCandleStick.Low.ToDouble(), apiCandleStick.Open.ToDouble(), apiCandleStick.Close.ToDouble(), apiCandleStick.Volume.ToDouble())).ToList();
+            return CandlestickChartBO.New(aSymbol, candlesticks, aPrecision);
+        }
 
-                };
-                var apiCandleStickData = await Client.GetKlinesCandlesticks(candlestickRequest);
-                apiCandleStickData.Remove(apiCandleStickData[^1]);
-                var candleSticks = apiCandleStickData.Select(apiCandleStick => CandleStick.New(apiCandleStick.High, apiCandleStick.Low, apiCandleStick.Open, apiCandleStick.Close, apiCandleStick.Volume)).ToList();
-                candlestickData.Add(CandleStickData.New(potentialBottomReversalTrade.Symbol, candleSticks, potentialBottomReversalTrade.Precision));
-            }
-            return candlestickData;
+        private KlineInterval MapKlineInterval(int anInterval) {
+            if (anInterval == Static.CandlestickInterval.ONEMINUTE) return KlineInterval.OneMinute;
+            if (anInterval == Static.CandlestickInterval.FIVEMINUTE) return KlineInterval.FiveMinutes;
+            if (anInterval == Static.CandlestickInterval.FIFTEENMINUTE) return KlineInterval.FifteenMinutes;
+            if (anInterval == Static.CandlestickInterval.ONEHOUR) return KlineInterval.OneHour;
+            return KlineInterval.FiveMinutes;
         }
 
         public override async Task<List<Coin>> GetCoins() => throw new NotImplementedException();

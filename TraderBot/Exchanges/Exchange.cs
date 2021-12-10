@@ -4,13 +4,14 @@ using System.Threading.Tasks;
 using Trader.Models;
 using Trader.Static;
 using Trader.Storage;
+using BusinessObjects;
 
 namespace Trader.Exchanges {
     public abstract class Exchange {
         public abstract string Name { get; }
         public abstract List<Address> Addresses { get; }
 
-        public async virtual Task<List<CandleStickData>> GetCandleStickData(string aCoreSymbol) => null;
+        public async virtual Task<CandlestickChartBO> GetCandleStickData(string aSymbol, DateTime? aStartTime, int anInterval, int aPrecision) => null;
 
         public virtual Dictionary<string, string> CurrencyPairs =>
             new Dictionary<string, string> {

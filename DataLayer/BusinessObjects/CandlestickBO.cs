@@ -12,6 +12,12 @@ namespace BusinessObjects {
         public double Low { get; set; }
         public double High { get; set; }
         public double Volume { get; set; }
+        public bool Bearish => Open > Close;
+        public bool Bullish => Open < Close;
+
+        public double Range => High - Low;
+        public double OpenClosePercentOfRange => Math.Abs(Open - Close) / Range * 100;
+        public bool Doji => OpenClosePercentOfRange < 20;
         public override void Delete() {
             throw new NotImplementedException();
         }
@@ -20,16 +26,7 @@ namespace BusinessObjects {
             return new CandlestickBO();
         }
 
-        public static List<CandlestickBO> GetByExchangeSymbol(string anExchange, string aSymbol) {
-            var candlestickBOs = new List<CandlestickBO>();
-            var candlestickDAO = new CandlestickDAO();
-            var candlestickTOs = candlestickDAO.GetByExchangeSymbol(anExchange, aSymbol);
-            foreach (var candlestickTo in candlestickTOs) {
-                candlestickBOs.Add(new CandlestickBO(anExchange, candlestickTo.Symbol, candlestickTo.DateTimeOpen, candlestickTo.DateTimeClose,
-                    candlestickTo.Opening, candlestickTo.Closing, candlestickTo.Low, candlestickTo.High, candlestickTo.Volume));
-            }
-            return candlestickBOs;
-        }
+        public CandlestickBO() { }
 
         public override void Save() {
             var candlestickDAO = new CandlestickDAO();
@@ -59,8 +56,5 @@ namespace BusinessObjects {
             High = aHigh;
             Volume = aVolume;
         }
-        private CandlestickBO() { }
-
-
     }
 }

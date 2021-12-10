@@ -4,6 +4,7 @@ namespace BusinessObjects {
     public class TradingPairBO : BusinessObject<TradingPairBO> {
         public string Exchange { get; set; }
         public string Symbol { get; set; }
+        public int Precision { get; set; }
         public override void Delete() {
             throw new NotImplementedException();
         }
