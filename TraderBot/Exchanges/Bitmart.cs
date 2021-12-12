@@ -14,6 +14,7 @@ using Trader.Network.Requests;
 using Trader.Storage;
 using Trader.Utils;
 using Request = Trader.Network.Requests.Request;
+using BusinessObjects;
 
 namespace Trader.Exchanges {
     public class Bitmart : Exchange {
@@ -27,33 +28,25 @@ namespace Trader.Exchanges {
 
         public override string Name => EXCHANGE_NAME;
 
-        private Bitmart(string aKey, string aSecret, string aMemo, List<Address> someAddresses) {
+        private Bitmart(string aKey, string aSecret, string aMemo) {
             Key = aKey;
             Secret = aSecret;
             Memo = aMemo;
-            Addresses = someAddresses;
         }
 
-        public static Bitmart AuthenticateNew() {
-            var auth = SqlHelper.Select<BitmartAuth>().FirstOrDefault();
-            if (auth != null) return new Bitmart(auth.Key, auth.Secret, auth.Memo, PopulateAddresses(auth));
-            var newAuth = new BitmartAuth();
+        public static Bitmart AuthenticateNew(string aUsername) {
+            var auth = AuthBO.GetByExchangeUsername(EXCHANGE_NAME, aUsername);
+            if (auth != null) return new Bitmart(auth.ApiKey, auth.ApiSecret, auth.Memo);
             Console.WriteLine("Enter Bitmart Key");
-            newAuth.Key = Console.ReadLine();
+            var key = Console.ReadLine();
             Console.WriteLine("Enter Bitmart Secret");
-            newAuth.Secret = Console.ReadLine();
+            var secret = Console.ReadLine();
             Console.WriteLine("Enter Bitmart Memo");
-            newAuth.Memo = Console.ReadLine();
-            Console.WriteLine("Enter Coinbase Pro USDC Address");
-            newAuth.USDCAddress = Console.ReadLine();
-            Console.WriteLine("Enter Coinbase Pro BTC Address");
-            newAuth.BTCAddress = Console.ReadLine();
-            SqlHelper.Insert(newAuth);
-            return new Bitmart(newAuth.Key, newAuth.Secret, newAuth.Memo, PopulateAddresses(newAuth));
+            var memo = Console.ReadLine();
+            auth = AuthBO.New(EXCHANGE_NAME, aUsername, key, secret, memo);
+            auth.Save();
+            return new Bitmart(key, secret, memo);
         }
-
-        private static List<Address> PopulateAddresses(BitmartAuth anAuthModel) => new List<Address> {Address.New("USDC", anAuthModel.USDCAddress), Address.New("BTC", anAuthModel.BTCAddress)};
-
         public override async Task<List<Coin>> GetCoins() {
             var coins = new List<Coin>();
             try {
@@ -76,10 +69,10 @@ namespace Trader.Exchanges {
             return coins;
         }
 
-        private async Task<string> GetTime() {
+        public async Task<string> GetTime() {
             var timeRequest = Request.CreateRequestWithAgent(BuildTimeUrl(), RequestMethods.GET);
-            var respone = await Request.Get<Time>(timeRequest);
-            return respone.data.server_time.ToString();
+            var response = await Request.Get<Time>(timeRequest);
+            return response.data.server_time.ToString();
         }
 
         private string GenerateSignature(string aTimestamp, string aBody) =>
@@ -98,6 +91,7 @@ namespace Trader.Exchanges {
         private string BuildTickerUrl(string aProductId) => $"{BASE_URL}/{Endpoints.SPOT}/{Endpoints.V1}/{Endpoints.TICKER}?{ParameterNames.SYMBOL}={aProductId}";
 
         private string BuildOrderUrl() => $"{BASE_URL}/{Endpoints.SPOT}/{Endpoints.V1}/{Endpoints.SUBMITORDER}";
+        private string BuildCancelOrderUrl() => $"{BASE_URL}/{Endpoints.SPOT}/{Endpoints.V1}/{Endpoints.SUBMITORDER}";
 
         private string BuildOrderDetailUrl(long anOrderId, string aFromCurrency, string aToCurrency)
             => $"{BASE_URL}/{Endpoints.SPOT}/{Endpoints.V1}/{Endpoints.ORDERDETAIL}?{ParameterNames.ORDER_ID}={anOrderId}&{ParameterNames.SYMBOL}={FormatSymbol(aFromCurrency, aToCurrency)}";
@@ -144,6 +138,24 @@ namespace Trader.Exchanges {
                 return true;
             } catch (Exception anexception) {
                 Console.WriteLine(anexception.Message);
+                return false;
+            }
+        }
+
+        public override async Task<bool> CancelOrder(string aSymbol, int anOrderId) {
+            try {
+                var cancelOrderRequest = new CancelOrderRequest() {
+                    symbol = aSymbol,
+                    order_id = anOrderId
+                };
+                var request = Request.CreateRequest(BuildCancelOrderUrl(), RequestMethods.POST);
+                await AddAuthHeaders(request, cancelOrderRequest.ToJsonString());
+                var response = await Request.Post<CancelOrderResponse>(request, cancelOrderRequest.ToJsonString());
+                if (response == null || !SuccessfulServerResponse(response.message)) return false;
+                return true;
+            }
+            catch (Exception anException) {
+                Console.WriteLine(anException.Message);
                 return false;
             }
         }
@@ -199,6 +211,7 @@ namespace Trader.Exchanges {
         private static class Endpoints {
             public const string ACCOUNT = "account";
             public const string APPLY = "apply";
+            public const string CANCELORDER = "cancel_order";
             public const string ORDERDETAIL = "order_detail";
             public const string SPOT = "spot";
             public const string SUBMITORDER = "submit_order";

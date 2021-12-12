@@ -53,7 +53,6 @@ namespace Trader.Strategies {
 
         private void InitializeExchanges(List<Exchange> someExchanges) {
             someExchanges.Add(CoinbasePro.AuthenticateNew());
-            someExchanges.Add(Bitmart.AuthenticateNew());
             someExchanges.Add(Bitso.AuthenticateNew());
             someExchanges.Add(BTCAlpha.AuthenticateNew());
             someExchanges.Add(CEXIO.AuthenticateNew());

@@ -32,18 +32,18 @@ namespace Trader.Strategies {
             foreach (var exchange in exchanges) {
                 var tradingPairBOs = TradingPairBO.GetByExchange(exchange.Name);
                 var candlestickCharts = new List<CandlestickChartBO>();
+
                 foreach(var tradingPairBO in tradingPairBOs) {
                     var candleStickChart = CandlestickChartBO.GetByExchangeSymbol(exchange.Name, tradingPairBO.Symbol, tradingPairBO.Precision);
                     candlestickCharts.Add(candleStickChart);
                 }
-                var openTrades = SqlHelper.FindWhere<Trade>(new[] { "*" }, new[] { Clause.New("Exchange", exchange.Name, Operators.ComparisonOperators.Equal, Operators.LogicalOperators.And), Clause.New("Status", Status.OPEN, Operators.ComparisonOperators.Equal) });
-                
+                var openTrades = TradeBO.GetByExchangeStatus(exchange.Name, Status.OPEN);
                 await MakeTrades(candlestickCharts, openTrades, exchange, aTradeAmount, aSymbol);
                 await CloseTrades(candlestickCharts, openTrades, exchange, aSymbol);
             }
         }
 
-        private async Task MakeTrades(List<CandlestickChartBO> someCandleStickCharts, List<Trade> someOpenTrades, Exchange anExchange, decimal aTradeAmount, string aCoreSymbol) {
+        private async Task MakeTrades(List<CandlestickChartBO> someCandleStickCharts, List<TradeBO> someOpenTrades, Exchange anExchange, decimal aTradeAmount, string aCoreSymbol) {
             Console.WriteLine($"Looking for trades on the {anExchange.Name} exchange");
             foreach (var candlestickChart in someCandleStickCharts) {
                 var openTrade = someOpenTrades.Find(eachOpenTrade => eachOpenTrade.Symbol == candlestickChart.Symbol);
@@ -53,7 +53,7 @@ namespace Trader.Strategies {
                 var fromToCurrency = CurrencyUtil.ParseFromToCurrency(aCoreSymbol, candlestickChart.Symbol);
                 var success = await anExchange.Convert(fromToCurrency.FromCurrency, fromToCurrency.ToCurrency, aTradeAmount, Guid.Empty, true, TEST_MODE, candlestickChart.Precision);
                 if (!success) continue;
-                var trade = TradeBO.New(candlestickChart.Symbol, anExchange.Name, currentPrice.ToDouble(), candlestickChart.Vwap, currentPrice.ToDouble(), 0, Status.OPEN, aCoreSymbol);
+                var trade = TradeBO.New(anExchange.Name, candlestickChart.Symbol, currentPrice.ToDouble(), candlestickChart.Vwap, currentPrice.ToDouble(), 0, Status.OPEN, aCoreSymbol);
                 trade.Save();
                 Console.WriteLine($"Successful trade for {candlestickChart.Symbol} with rsi = {candlestickChart.Rsi} with average volume of {candlestickChart.AverageVolume} with vwap of {candlestickChart.Vwap} with price of {currentPrice}");
             }

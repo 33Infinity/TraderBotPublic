@@ -1,0 +1,170 @@
+﻿
+using System.Threading.Tasks;
+using System.Net;
+using System;
+using System.Text.Json;
+using System.Collections.Generic;
+using System.IO;
+using System.Text;
+using System.Security.Cryptography;
+
+namespace Bitmart {
+    public class BitmartExample {
+        private const string KEY = "[Enter API Key Here]";
+        private const string SECRET = "[Enter Secret Here]";
+        private const string MEMO = "[Enter Memo Here]";
+        private const string BASE_URL = "https://api-cloud.bitmart.com";
+        private static readonly string UserAgent =
+            $"{AssemblyVersionInformation.AssemblyProduct}/{AssemblyVersionInformation.AssemblyVersion} ({AssemblyVersionInformation.AssemblyTitle}; {AssemblyVersionInformation.AssemblyDescription})";
+        public async Task<decimal> GetCurrentBalance(string aCurrency) {
+            var accountBalanceRequest = CreateRequestWithAgent(BuildAccountBalanceUrl(), "GET");
+            await AddAuthHeaders(accountBalanceRequest, accountBalanceRequest.RequestUri.AbsolutePath);
+            var response = await Get<Account>(accountBalanceRequest);
+            var wallet = response.data.wallet.Find(eachWallet => eachWallet.currency == aCurrency);
+            return ToDecimal(wallet?.available);
+        }
+
+        private static decimal ToDecimal(string aString) => decimal.TryParse(aString, out _) ? decimal.Parse(aString) : 0;
+
+        private static WebRequest CreateRequestWithAgent(string aUrl, string aRequestMethod) {
+            var request = CreateRequest(aUrl, aRequestMethod);
+            request.Headers["User-Agent"] = UserAgent;
+            request.Headers["Content-Length"] = "0";
+            return request;
+        }
+
+        private static WebRequest CreateRequest(string aUrl, string aRequestMethod) {
+            var request = WebRequest.Create(aUrl) as HttpWebRequest;
+            System.Diagnostics.Debug.Assert(request != null, nameof(request) + " != null");
+            request.Method = aRequestMethod;
+            request.Headers["Content-Type"] = "application/json";
+            return request;
+        }
+
+        private string BuildAccountBalanceUrl() => $"{BASE_URL}/{Endpoints.ACCOUNT}/{Endpoints.V1}/{Endpoints.WALLET}?{ParameterNames.ACCOUNT_TYPE}={AccountTypes.SPOT}";
+        private string BuildTimeUrl() => $"{BASE_URL}/{Endpoints.SYSTEM}/{Endpoints.TIME}";
+
+        private async Task AddAuthHeaders(WebRequest aRequest, string aBody = "") {
+            var time = await GetTime();
+            AddHeader(aRequest, HeaderNames.X_BM_KEY, KEY);
+            AddHeader(aRequest, HeaderNames.X_BM_TIMESTAMP, time);
+            AddHeader(aRequest, HeaderNames.X_BM_SIGN, GenerateSignature(time, aBody));
+        }
+
+        private async Task<string> GetTime() {
+            var timeRequest = CreateRequestWithAgent(BuildTimeUrl(), "GET");
+            var respone = await Get<Time>(timeRequest);
+            return respone.data.server_time.ToString();
+        }
+
+        private string GenerateSignature(string aTimestamp, string aBody) =>
+            CreateSignature(SECRET, $"{aTimestamp}#{MEMO}#{aBody}");
+
+        private static string CreateSignature(string aSecret, string aQueryString) {
+            var keyBytes = Encoding.UTF8.GetBytes(aSecret);
+            var queryStringBytes = Encoding.UTF8.GetBytes(aQueryString);
+            var hmacsha256 = new HMACSHA256(keyBytes);
+            var bytes = hmacsha256.ComputeHash(queryStringBytes);
+            return BitConverter.ToString(bytes).Replace("-", "").ToLower();
+        }
+        private static void AddHeader(WebRequest aRequest, string aHeaderName, string aHeaderValue) => aRequest.Headers[aHeaderName] = aHeaderValue;
+
+        public static async Task<T> Get<T>(WebRequest aRequest) {
+            try {
+                string respbody;
+                await using (var resp = (await aRequest.GetResponseAsync()).GetResponseStream()) {
+                    var respR = new StreamReader(resp ?? throw new InvalidOperationException());
+                    respbody = await respR.ReadToEndAsync();
+                }
+                return JsonSerializer.Deserialize<T>(respbody);
+            }
+            catch (Exception ex) {
+                Console.WriteLine(ex.Message);
+                Console.Write($"Web request exception occurred in ${typeof(T)} exchange");
+            }
+            return default;
+        }
+
+        private static class Endpoints {
+            public const string ACCOUNT = "account";
+            public const string APPLY = "apply";
+            public const string ORDERDETAIL = "order_detail";
+            public const string SPOT = "spot";
+            public const string SUBMITORDER = "submit_order";
+            public const string SYSTEM = "system";
+            public const string TICKER = "ticker";
+            public const string TIME = "time";
+            public const string V1 = "v1";
+            public const string WALLET = "wallet";
+            public const string WITHDRAWAL = "withdraw";
+        }
+
+        private static class ParameterNames {
+            public const string ACCOUNT_TYPE = "account_type";
+            public const string ORDER_ID = "order_id";
+            public const string SYMBOL = "symbol";
+        }
+
+        private static class AccountTypes {
+            public const string SPOT = "1";
+            public const string CONTRACT = "2";
+        }
+
+        private static class HeaderNames {
+            public const string X_BM_KEY = "X-BM-KEY";
+            public const string X_BM_SIGN = "X-BM-SIGN";
+            public const string X_BM_TIMESTAMP = "X-BM-TIMESTAMP";
+        }
+
+        private class Account  {
+            public string message { get; set; }
+            public int code { get; set; }
+            public string trace { get; set; }
+            public Data data { get; set; }
+        }
+
+        private class Data  {
+            public string currency { get; set; }
+            public string chain { get; set; }
+            public string address { get; set; }
+            public string address_memo { get; set; }
+            public List<Wallet> wallet { get; set; }
+        }
+
+        private class Wallet {
+            public string currency { get; set; }
+            public string name { get; set; }
+            public string available { get; set; }
+            public string frozen { get; set; }
+        }
+
+        private class Time {
+            public string message { get; set; }
+            public int code { get; set; }
+            public string trace { get; set; }
+            public TimeData data { get; set; }
+        }
+
+        private class TimeData  {
+            public List<Ticker> tickers { get; set; }
+            public long server_time { get; set; }
+        }
+
+        private class Ticker {
+            public string symbol { get; set; }
+            public string last_price { get; set; }
+            public string quote_volume_24h { get; set; }
+            public string base_volume_24h { get; set; }
+            public string high_24h { get; set; }
+            public string low_24h { get; set; }
+            public string open_24h { get; set; }
+            public string close_24h { get; set; }
+            public string best_ask { get; set; }
+            public string best_ask_size { get; set; }
+            public string best_bid { get; set; }
+            public string best_bid_size { get; set; }
+            public string fluctuation { get; set; }
+            public string url { get; set; }
+        }
+    }
+}

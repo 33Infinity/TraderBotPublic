@@ -54,7 +54,6 @@ namespace Trader.Strategies {
 
         private static void InitializeExchanges(List<Exchange> someExchanges) {
             someExchanges.Add(CoinbasePro.AuthenticateNew());
-            someExchanges.Add(Bitmart.AuthenticateNew());
         }
 
         private static Transfer GetLastTransfer() => SqlHelper.SelectTopX<Transfer>(1).FirstOrDefault();
