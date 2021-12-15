@@ -56,5 +56,15 @@ namespace BusinessObjects {
             High = aHigh;
             Volume = aVolume;
         }
+
+        public static void DeletePriorToDateByExchange(string anExchange, DateTime aDateTime) {
+            var candlestickBOs = new List<CandlestickBO>();
+            var candlestickDAO = new CandlestickDAO();
+            var utcDateTime = aDateTime.ToUniversalTime();
+            var candlestickTOs = candlestickDAO.GetPriorToDateByExchange(anExchange, utcDateTime);
+            foreach (var candlestickTO in candlestickTOs) {
+                candlestickDAO.Delete(candlestickTO);
+            }
+        }
     }
 }

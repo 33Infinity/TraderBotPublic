@@ -13,6 +13,7 @@ namespace Trader.Exchanges {
 
         public async virtual Task<CandlestickChartBO> GetCandleStickData(string aSymbol, DateTime? aStartTime, int anInterval, int aPrecision) => null;
         public virtual Task<bool> CancelOrder(string aSymbol, int anOrderId) => Task.FromResult(false);
+        public virtual Task<string> GetTime() => Task.FromResult("");
 
         public virtual Dictionary<string, string> CurrencyPairs =>
             new Dictionary<string, string> {

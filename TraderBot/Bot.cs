@@ -11,20 +11,20 @@ namespace Trader {
             //ProcessTriangleStrategy("BTC");
             //ProcessBottomReversalStrategy("USD");
             Test();
+     
             while (!Console.KeyAvailable)
                 Environment.Exit(0);
         }
 
         private static async void Test() {
-            var bitmart = Exchanges.Bitmart.AuthenticateNew(ADMINUSERNAME);
+            //var bitmart = Exchanges.Bitmart.AuthenticateNew(ADMINUSERNAME);
             //var balance = await bitmart.GetCurrentBalance("USD");
             //var success = await bitmart.Convert("AKITA_USDT", "BTC_USD", 12, Guid.NewGuid(), true, false, 0);
             //var success = await bitmart.CancelOrder("AKITA_USDT", 123);
-            while (true) {
-                var blah = await bitmart.GetTime();
-                Console.WriteLine(blah);
-                System.Threading.Thread.Sleep(2000);
-            }
+            //var blah = await bitmart.GetTime();
+            //Console.ReadLine();
+            var bitmartExample = new Bitmart.BitmartExample();
+            await bitmartExample.Process();
         }
 
         private static void ProcessArbitrageStrategy() { }

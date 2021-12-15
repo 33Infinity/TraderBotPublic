@@ -32,8 +32,19 @@ namespace DataAccessObjects {
             }
             return candlestickTOs.Count > 0 ? candlestickTOs[0] : null;
         }
-        public override void Delete() {
-            throw new NotImplementedException();
+
+        public List<CandlestickTO> GetPriorToDateByExchange(string anExchange, DateTime aDateTime) {
+            var candlestickTOs = new List<CandlestickTO>();
+            var parameters = new List<Parameter>();
+            parameters.Add(Parameter.New(nameof(CandlestickTO.Exchange), anExchange));
+            parameters.Add(Parameter.New(nameof(CandlestickTO.DateTimeOpen), aDateTime));
+            string sql = $"SELECT * from {CandlestickTO.TABLENAME} where {nameof(CandlestickTO.Exchange)} = @{nameof(CandlestickTO.Exchange)} " +
+                $" AND {nameof(CandlestickTO.DateTimeOpen)} <= @{nameof(CandlestickTO.DateTimeOpen)}";
+            var queryResults = Select(sql, parameters);
+            foreach (var result in queryResults) {
+                candlestickTOs.Add(CandlestickTO.New(result.ColumnValuePairs));
+            }
+            return candlestickTOs;
         }
     }
 }

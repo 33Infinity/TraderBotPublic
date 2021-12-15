@@ -18,7 +18,10 @@ namespace DataAccessObjects {
             DoTransaction(sql, aTransferObject.Params);
         }
         public virtual List<QueryResult> Select(string aSqlStatement, List<Parameter> someParameters) => DoTransactionWithGet(aSqlStatement, someParameters);
-        public abstract void Delete();
+        public virtual void Delete(DataTransferObject aTransferObject) {
+            var sql = $"DELETE FROM {aTransferObject.TableName} WHERE {nameof(aTransferObject.RowId)}={aTransferObject.RowId}";
+            DoTransaction(sql, new List<Parameter>());
+        }
         public virtual void Update(DataTransferObject aTransferObject) {
             var valuesToUpdate = " SET ";
             foreach (var param in aTransferObject.Params) {

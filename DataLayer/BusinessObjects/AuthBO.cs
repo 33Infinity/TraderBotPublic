@@ -14,14 +14,14 @@ namespace BusinessObjects {
             var authDAO = new AuthDAO();
             var authTO = authDAO.GetByExchangeUsername(anExchange, aUsername);
             if(authTO == null) return null;
-            var decryptedApiKey = Crypto.DecryptStringAES(authTO.ApiKey);
-            var decryptedApiSecret = Crypto.DecryptStringAES(authTO.ApiSecret);
+            var decryptedApiKey = authTO.ApiKey;
+            var decryptedApiSecret = authTO.ApiSecret;
             return authTO != null ? new AuthBO(anExchange, aUsername, decryptedApiKey, decryptedApiSecret, authTO.ApiSecret) : null;
         }
 
         public static AuthBO New(string anExchange, string aUsername, string anApiKey, string anApiSecret, string aMemo) {
-            var decryptedApiKey = Crypto.EncryptStringAES(anApiKey);
-            var decryptedApiSecret = Crypto.EncryptStringAES(anApiSecret);
+            var decryptedApiKey = anApiKey;
+            var decryptedApiSecret = anApiSecret;
             return new AuthBO(anExchange, aUsername, decryptedApiKey, decryptedApiSecret, aMemo);
         }
         private AuthBO(string anExchange, string aUsername, string anApiKey, string anApiSecret, string aMemo) {
@@ -40,8 +40,8 @@ namespace BusinessObjects {
         }
 
         public override void Save() {
-            var encryptedApiKey = Crypto.EncryptStringAES(ApiKey);
-            var encryptedApiSecret = Crypto.EncryptStringAES(ApiSecret);
+            var encryptedApiKey = ApiKey;
+            var encryptedApiSecret = ApiSecret;
             var authTo = AuthTO.New(Exchange, Username, encryptedApiKey, encryptedApiSecret, Memo);
             var authDAO = new AuthDAO();
             authDAO.Insert(authTo);

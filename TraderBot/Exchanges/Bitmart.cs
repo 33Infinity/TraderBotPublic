@@ -69,7 +69,7 @@ namespace Trader.Exchanges {
             return coins;
         }
 
-        public async Task<string> GetTime() {
+        public async override Task<string> GetTime() {
             var timeRequest = Request.CreateRequestWithAgent(BuildTimeUrl(), RequestMethods.GET);
             var response = await Request.Get<Time>(timeRequest);
             return response.data.server_time.ToString();

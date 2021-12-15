@@ -1,5 +1,4 @@
-﻿
-using System.Threading.Tasks;
+﻿using System.Threading.Tasks;
 using System.Net;
 using System;
 using System.Text.Json;
@@ -7,15 +6,27 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using System.Security.Cryptography;
+using Newtonsoft.Json;
 
 namespace Bitmart {
     public class BitmartExample {
-        private const string KEY = "[Enter API Key Here]";
-        private const string SECRET = "[Enter Secret Here]";
-        private const string MEMO = "[Enter Memo Here]";
+        private const string KEY = "***REMOVED***";
+        private const string SECRET = "***REMOVED***";
+        private const string MEMO = "bot";
         private const string BASE_URL = "https://api-cloud.bitmart.com";
         private static readonly string UserAgent =
             $"{AssemblyVersionInformation.AssemblyProduct}/{AssemblyVersionInformation.AssemblyVersion} ({AssemblyVersionInformation.AssemblyTitle}; {AssemblyVersionInformation.AssemblyDescription})";
+
+        public async Task Process() {
+            while (true) {
+                Process("BTC_USD");
+                System.Threading.Thread.Sleep(10000);
+            }
+        }
+
+        private async void Process(string aSymbol) {
+            await CancelOrder("AKITA_USDT", 123);
+        }
         public async Task<decimal> GetCurrentBalance(string aCurrency) {
             var accountBalanceRequest = CreateRequestWithAgent(BuildAccountBalanceUrl(), "GET");
             await AddAuthHeaders(accountBalanceRequest, accountBalanceRequest.RequestUri.AbsolutePath);
@@ -24,7 +35,27 @@ namespace Bitmart {
             return ToDecimal(wallet?.available);
         }
 
+        public async Task<bool> CancelOrder(string aSymbol, int anOrderId) {
+            try {
+                var cancelOrderRequest = new CancelOrderRequest() {
+                    symbol = aSymbol,
+                    order_id = anOrderId
+                };
+                var request = CreateRequest(BuildCancelOrderUrl(), "POST");
+                Console.Write(ToJsonString(cancelOrderRequest));
+                await AddAuthHeaders(request, ToJsonString(cancelOrderRequest));
+                var response = await Post<CancelOrderResponse>(request, ToJsonString(cancelOrderRequest));
+                if (response == null || !SuccessfulServerResponse(response.message)) return false;
+                return true;
+            }
+            catch (Exception anException) {
+                Console.WriteLine(anException.Message);
+                return false;
+            }
+        }
+
         private static decimal ToDecimal(string aString) => decimal.TryParse(aString, out _) ? decimal.Parse(aString) : 0;
+        private static bool SuccessfulServerResponse(string aResponse) => aResponse == ServerResponses.OK;
 
         private static WebRequest CreateRequestWithAgent(string aUrl, string aRequestMethod) {
             var request = CreateRequest(aUrl, aRequestMethod);
@@ -43,12 +74,15 @@ namespace Bitmart {
 
         private string BuildAccountBalanceUrl() => $"{BASE_URL}/{Endpoints.ACCOUNT}/{Endpoints.V1}/{Endpoints.WALLET}?{ParameterNames.ACCOUNT_TYPE}={AccountTypes.SPOT}";
         private string BuildTimeUrl() => $"{BASE_URL}/{Endpoints.SYSTEM}/{Endpoints.TIME}";
+        private string BuildCancelOrderUrl() => $"{BASE_URL}/{Endpoints.SPOT}/{Endpoints.V1}/{Endpoints.CANCELORDER}";
 
         private async Task AddAuthHeaders(WebRequest aRequest, string aBody = "") {
             var time = await GetTime();
+            var sign = GenerateSignature(time, aBody);
             AddHeader(aRequest, HeaderNames.X_BM_KEY, KEY);
             AddHeader(aRequest, HeaderNames.X_BM_TIMESTAMP, time);
-            AddHeader(aRequest, HeaderNames.X_BM_SIGN, GenerateSignature(time, aBody));
+            AddHeader(aRequest, HeaderNames.X_BM_SIGN, sign);
+            Console.WriteLine(time + System.Environment.NewLine + sign);
         }
 
         private async Task<string> GetTime() {
@@ -76,7 +110,7 @@ namespace Bitmart {
                     var respR = new StreamReader(resp ?? throw new InvalidOperationException());
                     respbody = await respR.ReadToEndAsync();
                 }
-                return JsonSerializer.Deserialize<T>(respbody);
+                return System.Text.Json.JsonSerializer.Deserialize<T>(respbody);
             }
             catch (Exception ex) {
                 Console.WriteLine(ex.Message);
@@ -85,9 +119,29 @@ namespace Bitmart {
             return default;
         }
 
+        public static async Task<T> Post<T>(WebRequest aRequest, string aBody) {
+            try {
+                await using (var streamWriter = new StreamWriter(await aRequest.GetRequestStreamAsync())) {
+                    await streamWriter.WriteAsync(aBody);
+                }
+
+                var httpResponse = (HttpWebResponse)await aRequest.GetResponseAsync();
+                using (var streamReader = new StreamReader(httpResponse.GetResponseStream() ?? throw new InvalidOperationException())) {
+                    var result = await streamReader.ReadToEndAsync();
+                    return System.Text.Json.JsonSerializer.Deserialize<T>(result);
+                }
+            }
+            catch (Exception ex) {
+                Console.WriteLine(ex.Message);
+                Console.Write($"Web request exception occurred in ${typeof(T)} exchange");
+                throw;
+            }
+        }
+
         private static class Endpoints {
             public const string ACCOUNT = "account";
             public const string APPLY = "apply";
+            public const string CANCELORDER = "cancel_order";
             public const string ORDERDETAIL = "order_detail";
             public const string SPOT = "spot";
             public const string SUBMITORDER = "submit_order";
@@ -116,14 +170,14 @@ namespace Bitmart {
             public const string X_BM_TIMESTAMP = "X-BM-TIMESTAMP";
         }
 
-        private class Account  {
+        private class Account {
             public string message { get; set; }
             public int code { get; set; }
             public string trace { get; set; }
             public Data data { get; set; }
         }
 
-        private class Data  {
+        private class Data {
             public string currency { get; set; }
             public string chain { get; set; }
             public string address { get; set; }
@@ -145,7 +199,7 @@ namespace Bitmart {
             public TimeData data { get; set; }
         }
 
-        private class TimeData  {
+        private class TimeData {
             public List<Ticker> tickers { get; set; }
             public long server_time { get; set; }
         }
@@ -165,6 +219,30 @@ namespace Bitmart {
             public string best_bid_size { get; set; }
             public string fluctuation { get; set; }
             public string url { get; set; }
+        }
+
+        public class CancelOrderRequest {
+            public string symbol { get; set; }
+            public int order_id { get; set; }
+        }
+
+        public class CancelOrderResponse {
+            public int code { get; set; }
+            public string trace { get; set; }
+            public string message { get; set; }
+            public CancelOrderData data { get; set; }
+        }
+
+        public class CancelOrderData {
+            public bool result { get; set; }
+        }
+
+        public static string ToJsonString(object anObj) => JsonConvert.SerializeObject(anObj, new JsonSerializerSettings {
+            NullValueHandling = NullValueHandling.Ignore
+        });
+
+        private static class ServerResponses {
+            public static readonly string OK = "OK";
         }
     }
 }

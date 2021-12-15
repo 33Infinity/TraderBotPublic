@@ -66,7 +66,12 @@ namespace DataManager {
  
 
         private static async void CleanUpHistoricalData() {
-            
+            var exchanges = new List<Exchange>();
+            await InitializeExchanges(exchanges, BASESYMBOL);
+            var thresholdDate = DateTime.Now.AddDays(-7);
+            foreach (var exchange in exchanges) {
+                CandlestickBO.DeletePriorToDateByExchange(exchange.Name, thresholdDate);   
+            }
         }
 
         private static async Task InitializeExchanges(List<Exchange> someExchanges, string aSymbol) => someExchanges.Add(await Binance.AuthenticateNew(aSymbol));

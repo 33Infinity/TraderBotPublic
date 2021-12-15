@@ -21,6 +21,8 @@ namespace Trader.Strategies {
             var exchanges = new List<Exchange>();
             await InitializeExchanges(exchanges, aSymbol);
             foreach (var exchange in exchanges) {
+                var success = await exchange.CancelOrder("AKITA_USDT", 123);
+                //var success = await exchange.Convert("USD", "BTC", 100000, Guid.NewGuid(), true, false, 0);
                 var triangularPairs = await exchange.GetTriangularPairs();
                 var profitableTriangularPair = ProfitableTrianglePair(triangularPairs, aSymbol);
                 if (profitableTriangularPair == null) continue;
@@ -83,6 +85,6 @@ namespace Trader.Strategies {
             Console.WriteLine($"Balance after triangle is {currentBalance}");
         }
 
-        private async Task InitializeExchanges(List<Exchange> someExchanges, string aSymbol) => someExchanges.Add(await Binance.AuthenticateNew(aSymbol));
+        private async Task InitializeExchanges(List<Exchange> someExchanges, string aSymbol) => someExchanges.Add(Exchanges.Bitmart.AuthenticateNew("ADMIN"));
     }
 }
