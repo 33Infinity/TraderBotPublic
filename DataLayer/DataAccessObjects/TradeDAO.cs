@@ -4,10 +4,6 @@ using Utilities;
 namespace DataAccessObjects {
     public class TradeDAO : DataAccessObject {
 
-        public override void Delete() {
-            throw new NotImplementedException();
-        }
-
         public List<TradeTO> GetByExchangeStatus(string anExchange, string aStatus) {
             var tradeTOs = new List<TradeTO>();
             var parameters = new List<Parameter>();

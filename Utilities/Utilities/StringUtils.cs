@@ -13,6 +13,7 @@
                 return DateTime.MinValue;
             }
         }
+        public static int ToInteger(this string aStr) => int.Parse(aStr); 
 
         public static Double ToDouble(this string aStr) {
             if (aStr == null) return Double.MinValue;

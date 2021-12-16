@@ -3,10 +3,6 @@
 namespace DataAccessObjects {
     public class AuthDAO : DataAccessObject {
 
-        public override void Delete() {
-            throw new NotImplementedException();
-        }
-
         public AuthTO? GetByExchangeUsername(string anExchange, string aUsername) {
             var parameters = new List<Parameter>();
             parameters.Add(Parameter.New(nameof(AuthTO.Exchange), anExchange));

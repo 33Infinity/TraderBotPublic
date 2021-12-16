@@ -2,10 +2,6 @@
 
 namespace DataAccessObjects {
     public class TradingPairDAO : DataAccessObject {
-        public override void Delete() {
-            throw new NotImplementedException();
-        }
-
         public List<TradingPairTO> GetByExchange(string anExchange) {
             var tradingPairTOs = new List<TradingPairTO>();
             var parameters = new List<Parameter>();

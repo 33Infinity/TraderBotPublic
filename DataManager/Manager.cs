@@ -13,14 +13,7 @@ namespace DataManager {
         private const string BASESYMBOL = "USD";
         private const string ADMINUSERNAME = "ADMIN";
         private static void Main(string[] args) {
-            //var lines = File.ReadAllLines("C:\\Users\\33Inf\\OneDrive\\Desktop\\tempdata.txt");
-            //var sql = "";
-            //foreach (var line in lines) {
-            //    var arr = line.Split(' ');
-            //    sql += $"update [Trader].[dbo].[TradingPair] set precision = {arr[2]} where symbol = '{arr[0]}';{System.Environment.NewLine}";
-            //}
-            //Console.WriteLine(sql);
-            FillInGaps();
+            //FillInGaps();
             CleanUpHistoricalData();
             ThreadingUtil.WaitXMinutes(30);
         }
