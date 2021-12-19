@@ -13,8 +13,8 @@ namespace DataManager {
         private const string BASESYMBOL = "USD";
         private const string ADMINUSERNAME = "ADMIN";
         private static void Main(string[] args) {
-            //FillInGaps();
-            CleanUpHistoricalData();
+            FillInGaps();
+            //CleanUpHistoricalData();
             ThreadingUtil.WaitXMinutes(30);
         }
 
@@ -31,8 +31,10 @@ namespace DataManager {
                             var currentTime = candlestickChart.Candlesticks[i].DateTimeOpen;
                             var nextTime = candlestickChart.Candlesticks[i + 1].DateTimeOpen;
                             var duration = nextTime - currentTime;
-                            if(duration.TotalSeconds > 60) {
-                                missingCandlestickData.Add(MissingCandlestickData.New(exchange.Name, tradingPairBO.Symbol, currentTime.AddMinutes(1)));
+                            if(duration.TotalMinutes > 1) {
+                                for(int j = 1; j <= duration.TotalMinutes; j++) {
+                                    missingCandlestickData.Add(MissingCandlestickData.New(exchange.Name, tradingPairBO.Symbol, currentTime.AddMinutes(j)));
+                                }
                             }
                         }
                     }
@@ -44,17 +46,21 @@ namespace DataManager {
         private static async void FillInGaps(Exchange anExchange, List<MissingCandlestickData> someMissingCandlestickData, TradingPairBO aTradingPair) {
             if (someMissingCandlestickData.Count == 0) return;
             var startTime = someMissingCandlestickData[0].Datetime;
-
+            var exchangeCandlestickChart = await anExchange.GetCandleStickData(aTradingPair.Symbol, startTime, 1, aTradingPair.Precision);
             foreach (var candlestick in someMissingCandlestickData) {
-
+                var date1 = candlestick.Datetime;
+                var date2 = exchangeCandlestickChart.Candlesticks[exchangeCandlestickChart.Candlesticks.Count - 1].DateTimeOpen;
+                if (candlestick.Datetime > exchangeCandlestickChart.Candlesticks[exchangeCandlestickChart.Candlesticks.Count - 1].DateTimeOpen) {
+                    startTime = candlestick.Datetime;
+                    exchangeCandlestickChart = await anExchange.GetCandleStickData(aTradingPair.Symbol, startTime, 1, aTradingPair.Precision);
+                }
+                var missingCandlestick = exchangeCandlestickChart.Candlesticks.Find(eachCandlestick => eachCandlestick.DateTimeOpen == candlestick.Datetime);
+                if (missingCandlestick != null) {
+                    var candlestickBO = CandlestickBO.New(anExchange.Name, aTradingPair.Symbol, missingCandlestick.DateTimeOpen, missingCandlestick.DateTimeClose.RoundUpToNearestXMinutes(TimeSpan.FromMinutes(1)),
+                        missingCandlestick.Open, missingCandlestick.Close, missingCandlestick.Low, missingCandlestick.High, missingCandlestick.Volume);
+                    candlestickBO.Save();
+                }
             }
-            //var candlestickRequest = new GetKlinesCandlesticksRequest {
-            //    Symbol = potentialBottomReversalTrade.Symbol,
-            //    Interval = KlineInterval.FiveMinutes,
-
-            //};
-            //var apiCandleStickData = await Client.GetKlinesCandlesticks(candlestickRequest);
-            //apiCandleStickData.Remove(apiCandleStickData[^1]);
         }
  
 

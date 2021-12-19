@@ -8,7 +8,7 @@ namespace DataAccessObjects {
             parameters.Add(Parameter.New(nameof(CandlestickTO.Exchange), anExchange));
             parameters.Add(Parameter.New(nameof(CandlestickTO.Symbol), aSymbol));
             string sql = $"SELECT * from {CandlestickTO.TABLENAME} where {nameof(CandlestickTO.Exchange)} = @{nameof(CandlestickTO.Exchange)} " + 
-                $"{nameof(CandlestickTO.Symbol)} = @{nameof(CandlestickTO.Symbol)} " +
+                $"AND {nameof(CandlestickTO.Symbol)} = @{nameof(CandlestickTO.Symbol)} " +
                 $"ORDER BY {nameof(CandlestickTO.Exchange)}, {nameof(CandlestickTO.Symbol)}, {nameof(CandlestickTO.DateTimeOpen)} ASC";
             var queryResults = Select(sql, parameters);
             foreach (var result in queryResults) {

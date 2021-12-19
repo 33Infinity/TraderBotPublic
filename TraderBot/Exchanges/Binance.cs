@@ -100,10 +100,10 @@ namespace Trader.Exchanges {
             return new Binance(newAuth.Key, newAuth.Secret, aSymbol);
         }
 
-        public override async Task<CandlestickChartBO> GetCandleStickData(string aSymbol, DateTime? aStartTime, int anInterval, int aPrecision) {
+        public override async Task<CandlestickChartBO> GetCandleStickData(string aSymbol, DateTime? aStartTime, int anIntervalInMinutes, int aPrecision) {
             var candlestickRequest = new GetKlinesCandlesticksRequest {
                 Symbol = aSymbol,
-                Interval = MapKlineInterval(anInterval),
+                Interval = MapKlineInterval(anIntervalInMinutes),
             };
             if(aStartTime != null) candlestickRequest.StartTime = aStartTime;
             var apiCandleStickData = await Client.GetKlinesCandlesticks(candlestickRequest);
