@@ -1,9 +1,7 @@
 ﻿
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Threading.Tasks;
-using BinanceExchange.API.Client;
 using BusinessObjects;
 using Trader.Exchanges;
 using Utilities;
@@ -11,14 +9,16 @@ using Utilities;
 namespace DataManager {
     public class Manager {
         private const string BASESYMBOL = "USD";
-        private const string ADMINUSERNAME = "ADMIN";
         private static void Main(string[] args) {
-            FillInGaps();
-            //CleanUpHistoricalData();
-            ThreadingUtil.WaitXMinutes(30);
+            while (true) {
+                FillInGaps();
+                CleanUpHistoricalData();
+                ThreadingUtil.WaitXMinutes(30);
+            }
         }
 
         private static async void FillInGaps() {
+            Console.WriteLine("Filling in gaps");
             var exchanges = new List<Exchange>();
             await InitializeExchanges(exchanges, BASESYMBOL);
             foreach (var exchange in exchanges) {
@@ -65,6 +65,7 @@ namespace DataManager {
  
 
         private static async void CleanUpHistoricalData() {
+            Console.WriteLine("Cleaning up historical data");
             var exchanges = new List<Exchange>();
             await InitializeExchanges(exchanges, BASESYMBOL);
             var thresholdDate = DateTime.Now.AddDays(-7);
