@@ -2,9 +2,7 @@
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Trader.Exchanges;
-using Trader.Models;
 using Trader.Static.Actions;
-using Trader.Storage;
 using Trader.Utils;
 using Utilities;
 using BusinessObjects;
@@ -12,33 +10,35 @@ using BusinessObjects;
 namespace Trader.Strategies {
     public class BottomReversal : Strategy {
         private const bool TEST_MODE = false;
-        public override Task Start(string aSymbol, decimal aTradeAmount) {
+        private const int CANDLESTICK_INTERVAL = Static.CandlestickInterval.FIVEMINUTE;
+        public override Task Start(string aUsername, string aSymbol) {
             while (true) {
                 try {
-                    Process(aSymbol, aTradeAmount);
+                    Process(aUsername, aSymbol);
                     ThreadingUtil.WaitXSeconds(30);
                 } catch(Exception ex) {
                     Console.WriteLine(ex.Message);
                     ThreadingUtil.WaitXSeconds(5);
-                    Start(aSymbol, aTradeAmount);
+                    Start(aUsername, aSymbol);
                     //dont give a fuck keep pushing
                 }
             }
         }
 
-        private async void Process(string aSymbol, decimal aTradeAmount) {
+        private async void Process(string aUsername, string aSymbol) {
             var exchanges = new List<Exchange>();
-            await InitializeExchanges(exchanges, aSymbol);
+            await InitializeExchanges(exchanges, aUsername, aSymbol);
             foreach (var exchange in exchanges) {
+                var tradeAmount = (double)50;//await exchange.GetCurrentBalance(aSymbol)/40;
                 var tradingPairBOs = TradingPairBO.GetByExchange(exchange.Name);
                 var candlestickCharts = new List<CandlestickChartBO>();
 
                 foreach(var tradingPairBO in tradingPairBOs) {
-                    var candleStickChart = CandlestickChartBO.GetByExchangeSymbol(exchange.Name, tradingPairBO.Symbol, tradingPairBO.Precision);
+                    var candleStickChart = CandlestickChartBO.GetByExchangeSymbol(exchange.Name, tradingPairBO.Symbol, tradingPairBO.Precision, CANDLESTICK_INTERVAL, Trader.Static.CandlestickDuration.DAY);
                     candlestickCharts.Add(candleStickChart);
                 }
                 var openTrades = TradeBO.GetByExchangeStatus(exchange.Name, Status.OPEN);
-                await MakeTrades(candlestickCharts, openTrades, exchange, aTradeAmount, aSymbol);
+                await MakeTrades(candlestickCharts, openTrades, exchange, tradeAmount.ToInteger(), aSymbol);
                 await CloseTrades(candlestickCharts, openTrades, exchange, aSymbol);
             }
         }
@@ -49,13 +49,14 @@ namespace Trader.Strategies {
                 var openTrade = someOpenTrades.Find(eachOpenTrade => eachOpenTrade.Symbol == candlestickChart.Symbol);
                 if (openTrade != null) continue;
                 var currentPrice = await anExchange.GetSymbolPrice(candlestickChart.Symbol);
+                if (currentPrice > aTradeAmount || currentPrice == 0) continue;
                 if (!CandleStickDataMeetsCriteria(candlestickChart, currentPrice.ToDouble())) continue;
                 var fromToCurrency = CurrencyUtil.ParseFromToCurrency(aCoreSymbol, candlestickChart.Symbol);
                 var success = await anExchange.Convert(fromToCurrency.FromCurrency, fromToCurrency.ToCurrency, aTradeAmount, Guid.Empty, true, TEST_MODE, candlestickChart.Precision);
                 if (!success) continue;
                 var trade = TradeBO.New(anExchange.Name, candlestickChart.Symbol, currentPrice.ToDouble(), candlestickChart.Vwap, currentPrice.ToDouble(), 0, Status.OPEN, aCoreSymbol);
                 trade.Save();
-                Console.WriteLine($"Successful trade for {candlestickChart.Symbol} with rsi = {candlestickChart.Rsi} with average volume of {candlestickChart.AverageVolume} with vwap of {candlestickChart.Vwap} with price of {currentPrice}");
+                Console.WriteLine($"Successful trade for {candlestickChart.Symbol} with rsi = {candlestickChart.Rsi} with average volume of {candlestickChart.AverageVolume} with vwap of {candlestickChart.Vwap} with support line of {candlestickChart.SupportLine} with price of {currentPrice}");
             }
         }
 
@@ -82,25 +83,28 @@ namespace Trader.Strategies {
         }
 
         private bool CandleStickDataMeetsCriteria(CandlestickChartBO aCandlestickChart, double aCurrentPrice) {
+            if (!aCandlestickChart.ValidChart()) return false;
+            var touchedSupportLine = false;
             var candlestickLength = aCandlestickChart.Candlesticks.Count;
             if (candlestickLength < 5) return false;
             var currentCandleStick = aCandlestickChart.Candlesticks[candlestickLength - 1];
             if (aCurrentPrice > aCandlestickChart.Vwap) return false;
-            var volumeThreshold = aCandlestickChart.AverageVolume * 2;
+            var volumeThreshold = aCandlestickChart.AverageVolume;
             if(currentCandleStick.Volume < volumeThreshold) return false;
             if (currentCandleStick.Range == 0) return false;
             if (currentCandleStick.Bearish) return false;
             if (!currentCandleStick.Doji && currentCandleStick.OpenClosePercentOfRange <= 80) return false;
             for (var i = candlestickLength - 5; i < candlestickLength - 1; i++) {
+                if (aCandlestickChart.Candlesticks[i].Low <= aCandlestickChart.SupportLine) touchedSupportLine = true; 
                 if (!aCandlestickChart.Candlesticks[i].Bearish) return false;
             }
             if (currentCandleStick.Doji) {
                 var relativeOpen = currentCandleStick.High - currentCandleStick.Open;
                 if (relativeOpen / currentCandleStick.Range * 100 > 20) return false;
             }
-            return true;
+            return touchedSupportLine;
         }
 
-        private async Task InitializeExchanges(List<Exchange> someExchanges, string aSymbol) => someExchanges.Add(await Binance.AuthenticateNew(aSymbol));
+        private async Task InitializeExchanges(List<Exchange> someExchanges, string aUsername, string aSymbol) => someExchanges.Add(await Binance.AuthenticateNew(aUsername, aSymbol));
     }
 }

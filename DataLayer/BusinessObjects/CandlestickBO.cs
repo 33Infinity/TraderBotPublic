@@ -32,7 +32,7 @@ namespace BusinessObjects {
             var candlestickDAO = new CandlestickDAO();
             var candlestickTO = candlestickDAO.GetByExchangeSymbolDateTimeOpen(Exchange, Symbol, DateTimeOpen.ToString());
             if(candlestickTO == null) {
-                candlestickTO = CandlestickTO.New(Exchange, Symbol, DateTimeOpen, DateTimeClose, Open, Close, High, Low, Volume);
+                candlestickTO = CandlestickTO.New(Exchange, Symbol, DateTimeOpen, DateTimeClose, Open, Close, Low, High, Volume);
                 candlestickDAO.Insert(candlestickTO);
             } else {
                 candlestickDAO.Update(candlestickTO);

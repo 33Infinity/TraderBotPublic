@@ -14,7 +14,8 @@ namespace DataAccessObjects {
             var apiKey = queryResults[0].ColumnValuePairs.Find(eachPair => eachPair.Key == nameof(AuthTO.ApiKey)).Value;
             var apiSecret = queryResults[0].ColumnValuePairs.Find(eachPair => eachPair.Key == nameof(AuthTO.ApiSecret)).Value;
             var memo = queryResults[0].ColumnValuePairs.Find(eachPair => eachPair.Key == nameof(AuthTO.Memo)).Value;
-            return AuthTO.New(anExchange, aUsername, apiKey, apiSecret, memo);
+            var symbol = queryResults[0].ColumnValuePairs.Find(eachPair => eachPair.Key == nameof(AuthTO.Symbol)).Value;
+            return AuthTO.New(anExchange, aUsername, apiKey, apiSecret, memo, symbol);
         }
     }
 }

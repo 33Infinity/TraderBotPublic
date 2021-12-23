@@ -9,28 +9,37 @@ namespace BusinessObjects {
         public double Rsi { get; set; }
         public double AverageVolume { get; set; }
         public double Vwap { get; set; }
+        public double SupportLine { get; set; }
+        public int Interval { get; set; }
 
+        public CandlestickChartBO() { }
 
-
-        private CandlestickChartBO(string aSymbol, List<CandlestickBO> someCandleSticks, int aPrecision, double anRsi, double aAverageVolume, double aVwap) {
+        private CandlestickChartBO(string aSymbol, List<CandlestickBO> someCandleSticks, int aPrecision, double anRsi, double aAverageVolume, double aVwap, double aSupportLine, int anInterval) {
             Symbol = aSymbol;
             Candlesticks = someCandleSticks;
             Precision = aPrecision;
             Rsi = anRsi;
             AverageVolume = aAverageVolume;
             Vwap = aVwap;
+            SupportLine = aSupportLine;
+            Interval = anInterval;
         }
 
 
 
-        public static CandlestickChartBO New(string aSymbol, List<CandlestickBO> someCandleSticks, int aPrecision) {
+        public static CandlestickChartBO New(string aSymbol, List<CandlestickBO> someCandleSticks, int aPrecision, int anInterval) {
             var gainCounter = 0;
             var lossCounter = 0;
             double totalGain = 0;
             double totalLoss = 0;
             var totalVolume = 0;
             double totalPriceAndVolume = 0;
+            var high = (double)0;
+            var low = double.MaxValue;
+            var close = someCandleSticks[someCandleSticks.Count - 1].Close;
             foreach (var candleStick in someCandleSticks) {
+                if (candleStick.High > high) high = candleStick.High;
+                if (candleStick.Low < low) low = candleStick.Low;
                 totalVolume += candleStick.Volume.ToInteger();
                 totalPriceAndVolume += candleStick.Open * candleStick.Volume;
                 if (candleStick.Open > candleStick.Close) {
@@ -43,24 +52,53 @@ namespace BusinessObjects {
                     lossCounter++;
                 }
             }
-            if(totalLoss == 0 || totalGain == 0 || lossCounter == 0 || gainCounter == 0) return new CandlestickChartBO(aSymbol, someCandleSticks, aPrecision, double.MaxValue, 0, 0);
+            if(totalLoss == 0 || totalGain == 0 || lossCounter == 0 || gainCounter == 0) return new CandlestickChartBO(aSymbol, someCandleSticks, aPrecision, double.MaxValue, 0, 0, 0, 1);
             var averageGain = totalGain / 500;
             var averageLoss = totalLoss / 500;
             var rs = averageGain / averageLoss;
             var rsi = 100 - (100 / (1 + rs));
             var vwap = totalPriceAndVolume / totalVolume;
-            return new CandlestickChartBO(aSymbol, someCandleSticks, aPrecision, rsi, totalVolume/someCandleSticks.Count, vwap);
+            var pivot = (high + low + close) / 3;
+            var supportLine = pivot * 2 - high;
+            return new CandlestickChartBO(aSymbol, someCandleSticks, aPrecision, rsi, totalVolume/someCandleSticks.Count, vwap, supportLine, anInterval);
         }
 
-        public static CandlestickChartBO GetByExchangeSymbol(string anExchange, string aSymbol, int aPrecision) {
+        public static CandlestickChartBO GetByExchangeSymbol(string anExchange, string aSymbol, int aPrecision, int anInterval, int aDuration) {
             var candlestickBOs = new List<CandlestickBO>();
             var candlestickDAO = new CandlestickDAO();
-            var candlestickTOs = candlestickDAO.GetByExchangeSymbol(anExchange, aSymbol);
-            foreach (var candlestickTo in candlestickTOs) {
-                candlestickBOs.Add(CandlestickBO.New(anExchange, candlestickTo.Symbol, candlestickTo.DateTimeOpen, candlestickTo.DateTimeClose,
-                    candlestickTo.Opening, candlestickTo.Closing, candlestickTo.Low, candlestickTo.High, candlestickTo.Volume));
+            var dateTimeOpen = DateTime.Now.AddMinutes(aDuration * -1).ToUniversalTime();
+            var candlestickTOs = candlestickDAO.GetByExchangeSymbolGetByExchangeSymbol(anExchange, aSymbol, dateTimeOpen.ToString());
+            for(int i=0; i<candlestickTOs.Count; i+= anInterval) {
+                if (i + anInterval >= candlestickTOs.Count) continue;
+                var beginningIndex = i;
+                var endingIndex = i + anInterval - 1;
+                var symbol = candlestickTOs[i].Symbol;
+                var openDate = candlestickTOs[beginningIndex].DateTimeOpen;
+                var closeDate = candlestickTOs[endingIndex].DateTimeClose;
+                var openPrice = candlestickTOs[i].Opening;
+                var closePrice = candlestickTOs[endingIndex].Closing;
+                var low = double.MaxValue;
+                var high = (double)0;
+                var volume = (double)0;
+                for(int j=0; j<anInterval; j++) {
+                    var localTO = candlestickTOs[i + j];
+                    if (localTO.Low < low) low = localTO.Low; 
+                    if(localTO.High > high) high = localTO.High;
+                    volume += localTO.Volume;
+                }
+                candlestickBOs.Add(CandlestickBO.New(anExchange, symbol, openDate, closeDate,
+                    openPrice, closePrice, low, high, volume));
             }
-            return New(aSymbol, candlestickBOs, aPrecision);
+            if(candlestickBOs.Count == 0) return new CandlestickChartBO();
+            return New(aSymbol, candlestickBOs, aPrecision, anInterval);
+        }
+        public bool ValidChart() {
+            var currentDateTime = DateTime.Now.ToUniversalTime();
+            if ((currentDateTime - Candlesticks[Candlesticks.Count - 1].DateTimeClose).Minutes > Interval) return false;
+            for (var i = 0; i < Candlesticks.Count-1; i++) {
+                if ((Candlesticks[i + 1].DateTimeOpen - Candlesticks[i].DateTimeOpen).Minutes != Interval) return false;
+            }
+            return true;
         }
 
         public override void Save() {

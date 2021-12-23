@@ -9,6 +9,7 @@ using Utilities;
 namespace DataManager {
     public class Manager {
         private const string BASESYMBOL = "USD";
+        private const string ADMINUSERNAME = "ADMIN";
         private static void Main(string[] args) {
             while (true) {
                 FillInGaps();
@@ -25,16 +26,15 @@ namespace DataManager {
                 var tradingPairBOs = TradingPairBO.GetByExchange(exchange.Name);
                 foreach (var tradingPairBO in tradingPairBOs) {
                     var missingCandlestickData = new List<MissingCandlestickData>();
-                    var candlestickChart = CandlestickChartBO.GetByExchangeSymbol(exchange.Name, tradingPairBO.Symbol, tradingPairBO.Precision);
-                    if (candlestickChart.Candlesticks.Count > 0) {
-                        for (int i = 0; i < candlestickChart.Candlesticks.Count-1; i++) {
-                            var currentTime = candlestickChart.Candlesticks[i].DateTimeOpen;
-                            var nextTime = candlestickChart.Candlesticks[i + 1].DateTimeOpen;
-                            var duration = nextTime - currentTime;
-                            if(duration.TotalMinutes > 1) {
-                                for(int j = 1; j <= duration.TotalMinutes; j++) {
-                                    missingCandlestickData.Add(MissingCandlestickData.New(exchange.Name, tradingPairBO.Symbol, currentTime.AddMinutes(j)));
-                                }
+                    var candlestickChart = CandlestickChartBO.GetByExchangeSymbol(exchange.Name, tradingPairBO.Symbol, tradingPairBO.Precision, Trader.Static.CandlestickInterval.ONEMINUTE, Trader.Static.CandlestickDuration.WEEK);
+                    if (candlestickChart.Candlesticks == null || candlestickChart.Candlesticks.Count == 0) continue;
+                    for (int i = 0; i < candlestickChart.Candlesticks.Count-1; i++) {
+                        var currentTime = candlestickChart.Candlesticks[i].DateTimeOpen;
+                        var nextTime = candlestickChart.Candlesticks[i + 1].DateTimeOpen;
+                        var duration = nextTime - currentTime;
+                        if(duration.TotalMinutes > 1) {
+                            for(int j = 1; j <= duration.TotalMinutes; j++) {
+                                missingCandlestickData.Add(MissingCandlestickData.New(exchange.Name, tradingPairBO.Symbol, currentTime.AddMinutes(j)));
                             }
                         }
                     }
@@ -74,7 +74,7 @@ namespace DataManager {
             }
         }
 
-        private static async Task InitializeExchanges(List<Exchange> someExchanges, string aSymbol) => someExchanges.Add(await Binance.AuthenticateNew(aSymbol));
+        private static async Task InitializeExchanges(List<Exchange> someExchanges, string aSymbol) => someExchanges.Add(await Binance.AuthenticateNew(ADMINUSERNAME, aSymbol));
 
         private class MissingCandlestickData {
             public string Exchange { get; set; }

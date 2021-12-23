@@ -85,6 +85,6 @@ namespace Trader.Strategies {
             Console.WriteLine($"Balance after triangle is {currentBalance}");
         }
 
-        private async Task InitializeExchanges(List<Exchange> someExchanges, string aSymbol) => someExchanges.Add(Exchanges.Bitmart.AuthenticateNew("ADMIN"));
+        private async Task InitializeExchanges(List<Exchange> someExchanges, string aSymbol) => someExchanges.Add(Exchanges.Bitmart.AuthenticateNew("ADMIN", aSymbol));
     }
 }

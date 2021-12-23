@@ -9,7 +9,7 @@ using BusinessObjects;
 namespace Trader.Exchanges {
     public abstract class Exchange {
         public abstract string Name { get; }
-        public abstract List<Address> Addresses { get; }
+        public virtual List<Address> Addresses { get; }
 
         public async virtual Task<CandlestickChartBO> GetCandleStickData(string aSymbol, DateTime? aStartTime, int anIntervalInMinutes, int aPrecision) => null;
         public virtual Task<bool> CancelOrder(string aSymbol, int anOrderId) => Task.FromResult(false);
@@ -28,7 +28,7 @@ namespace Trader.Exchanges {
                 {CurrencyPairKeys.BTCUSDC, "BTCUSDC"},
             };
 
-        public abstract Task<List<Coin>> GetCoins();
+        public virtual Task<List<Coin>> GetCoins() => Task.FromResult<List<Coin>>(null);
 
         public virtual string GetDepositAddress(string aCurrencyType) => Addresses.Find(eachAddress => eachAddress.Currency == aCurrencyType)?.Location;
 
@@ -38,7 +38,7 @@ namespace Trader.Exchanges {
 
         public abstract Task<bool> Convert(string aFromCurrency, string aToCurrency, decimal anAmount, Guid anActionId, bool isBuy, bool isTestMode, int aPrecision, int retryAttempt = 0);
 
-        public abstract Task<Transfer> Transfer(Transfer aTransfer, Exchange anExchange);
+        public virtual Task<Transfer> Transfer(Transfer aTransfer, Exchange anExchange) => Task.FromResult<Transfer>(null);
 
         public virtual async Task<List<TriangularPair>> GetTriangularPairs() => new List<TriangularPair>();
 

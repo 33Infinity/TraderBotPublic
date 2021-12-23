@@ -14,7 +14,7 @@ namespace Trader.Strategies {
             throw new NotImplementedException();
         }
 
-        public virtual Task Start(string aSymbol, decimal aTradeAmount) {
+        public virtual Task Start(string aUsername, string aSymbol) {
             throw new NotImplementedException();
         }
 
