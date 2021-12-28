@@ -30,8 +30,6 @@ namespace BusinessObjects {
         public static CandlestickChartBO New(string aSymbol, List<CandlestickBO> someCandleSticks, int aPrecision, int anInterval) {
             var gainCounter = 0;
             var lossCounter = 0;
-            double totalGain = 0;
-            double totalLoss = 0;
             var totalVolume = 0;
             double totalPriceAndVolume = 0;
             var high = (double)0;
@@ -42,21 +40,27 @@ namespace BusinessObjects {
                 if (candleStick.Low < low) low = candleStick.Low;
                 totalVolume += candleStick.Volume.ToInteger();
                 totalPriceAndVolume += candleStick.Open * candleStick.Volume;
-                if (candleStick.Open > candleStick.Close) {
-                    totalGain += candleStick.Open - candleStick.Close;
-                    gainCounter++;
-                }
-                if (candleStick.Open < candleStick.Close)
-                {
-                    totalLoss += candleStick.Close - candleStick.Open;
-                    lossCounter++;
-                }
+                if (candleStick.Open > candleStick.Close) gainCounter++;
+                if (candleStick.Open < candleStick.Close) lossCounter++;
             }
-            if(totalLoss == 0 || totalGain == 0 || lossCounter == 0 || gainCounter == 0) return new CandlestickChartBO(aSymbol, someCandleSticks, aPrecision, double.MaxValue, 0, 0, 0, 1);
-            var averageGain = totalGain / 500;
-            var averageLoss = totalLoss / 500;
-            var rs = averageGain / averageLoss;
-            var rsi = 100 - (100 / (1 + rs));
+            if(lossCounter == 0 || gainCounter == 0) return new CandlestickChartBO(aSymbol, someCandleSticks, aPrecision, double.MaxValue, 0, 0, 0, 1);
+            double rsiTotalGain = 0;
+            double rsiTotalLoss = 0;
+            var index = someCandleSticks.Count - 1;
+            for(int i = 0; i < 11; i++) {
+                var candleStick = someCandleSticks[index--];
+                if (candleStick.Open > candleStick.Close) rsiTotalGain += candleStick.Open - candleStick.Close;
+                if (candleStick.Open < candleStick.Close) rsiTotalLoss += candleStick.Close - candleStick.Open;
+            }
+            var rsi = (double)0;
+            if (rsiTotalGain == 0) rsi = 1;
+            if (rsiTotalLoss == 0) rsi = 0;
+            if(rsiTotalGain != 0 && rsiTotalLoss!=0) {
+                var averageGain = rsiTotalGain / someCandleSticks.Count;
+                var averageLoss = rsiTotalLoss / someCandleSticks.Count;
+                var rs = averageGain / averageLoss;
+                rsi = 100 - (100 / (1 + rs));
+            }
             var vwap = totalPriceAndVolume / totalVolume;
             var pivot = (high + low + close) / 3;
             var supportLine = pivot * 2 - high;

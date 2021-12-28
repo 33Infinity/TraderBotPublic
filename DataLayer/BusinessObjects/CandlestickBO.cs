@@ -35,6 +35,10 @@ namespace BusinessObjects {
                 candlestickTO = CandlestickTO.New(Exchange, Symbol, DateTimeOpen, DateTimeClose, Open, Close, Low, High, Volume);
                 candlestickDAO.Insert(candlestickTO);
             } else {
+                candlestickTO.Opening = Open;
+                candlestickTO.Closing = Close;
+                candlestickTO.Low = Low;
+                candlestickTO.High = High;
                 candlestickDAO.Update(candlestickTO);
             }
         }
