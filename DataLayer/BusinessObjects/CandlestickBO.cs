@@ -22,10 +22,6 @@ namespace BusinessObjects {
             throw new NotImplementedException();
         }
 
-        public override CandlestickBO Get() {
-            return new CandlestickBO();
-        }
-
         public CandlestickBO() { }
 
         public override void Save() {

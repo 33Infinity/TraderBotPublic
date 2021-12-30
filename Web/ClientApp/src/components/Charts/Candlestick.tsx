@@ -1,9 +1,35 @@
-﻿import React from "react";
+﻿import ArrayUtils from '../../utils/Array';
+import ExchangeService from '../../services/Exchange';
+import React, { useState, useEffect } from 'react';
 import ReactApexChart from "react-apexcharts";
-//import { VerticalAlignTop } from "@material-ui/core";
+import Symbol from '../../models/Symbol';
+import { ApexOptions } from 'apexcharts';
+import { SingleSelect } from 'react-select-material-ui';
 
-const CandlestickChart: React.FC = () => {
+const intervals: string[] = ['1m', '5m', '15m', '1h'];
+const coreCurrency = 'USD';
+
+interface Props {
+    symbols: Symbol[],
+}
+
+const CandlestickChart: React.FC<Props> = (props: Props) => {
+    useEffect(() => {
+        
+    }, []);
+
+    const [interval, setInterval] = useState('5m');
+    const [symbol, setSymbol] = useState('');
+    const [exchange, setExchange] = useState('');
+
+    const { symbols } = props;
+    const symbolOptions = symbols.filter(eachSymbol => eachSymbol.exchange === exchange).map(eachSymbol => eachSymbol.name);
+    const exchangeOptions = symbols.map(eachSymbol => eachSymbol.exchange).filter(ArrayUtils.onlyUnique);
     
+    const exchangeChange = (value: string) => setExchange(value);
+    const symbolChange = (value: string) => setSymbol(value);
+    const intervalChange = (value: string) => setInterval(value);
+
         const series = [{
             name: 'line',
             type: 'line',
@@ -269,10 +295,10 @@ const CandlestickChart: React.FC = () => {
             ]
             }];
 
-        const options = {
+        const options :ApexOptions = {
             chart: {
             height: 350,
-            type: 'line',
+                type: 'line',
         },
             title: {
                 text: 'CandleStick Chart',
@@ -302,19 +328,25 @@ const CandlestickChart: React.FC = () => {
 xaxis: {
     type: 'datetime'
 }
-        };
+    };
         
-        return(
+    return (
+        <div>
+            <div>
+                <SingleSelect value={exchange} placeholder="Select an exchange" options={exchangeOptions} onChange={exchangeChange} />
+                <SingleSelect value={symbol} placeholder="Select a symbol" options={symbolOptions} onChange={symbolChange} />
+                <SingleSelect value={interval} placeholder="Select an interval" options={intervals} onChange={intervalChange} />
+            </div>
             <div id = "chart" >
                     <ReactApexChart
-                        //options={this.state.options}
                         series={series}
                         options={options}
                         type="candlestick"
                         height={350}
                     />
             </div >
-        );
+        </div>
+    );
 }
 
 export default CandlestickChart;

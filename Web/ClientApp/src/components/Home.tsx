@@ -1,25 +1,25 @@
-import * as React from 'react';
+import React, { useState, useEffect } from 'react';
 import CandlestickChart from './Charts/Candlestick';
+import ExchangeService from '../services/Exchange';
+import Symbol from '../models/Symbol';
 import { connect } from 'react-redux';
 
 const Home: React.FC = () => {
+    useEffect(() => {
+        async function getSymbols() {
+            const symbols = await ExchangeService.getSymbols();
+            setSymbols(symbols);
+        }
+        getSymbols();
+    }, []);
+    const [symbols, setSymbols] = useState<Symbol[]>([])
     async function clicked() {
-        //const response = await fetch('api/candlestickchart/getcandlestickchart/?id=1');
-        //fetch('api/candlestickchart/getcandlestickchart/?id=1').then((response) => {
-        //    alert(response.content);
-        //});
-        //alert(response);
-        fetch('api/candlestickchart/getcandlestickchart/?id=1')
-            .then(function (response) {
-                return response.json();
-            })
-            .then(function (myJson) {
-                alert(JSON.stringify(myJson));
-            });
+        alert('clickedd');
     }
+    const test = { ...symbols };
     return (
         <div>
-            <CandlestickChart/>
+            <CandlestickChart symbols={symbols}/>
             <button onClick={clicked}>click</button>
         </div>
     );

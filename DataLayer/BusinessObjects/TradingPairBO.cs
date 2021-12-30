@@ -9,16 +9,22 @@ namespace BusinessObjects {
             throw new NotImplementedException();
         }
 
-        public override TradingPairBO Get() {
-            throw new NotImplementedException();
-        }
-
         public override void Save() {
             throw new NotImplementedException();
         }
 
         public override void Update() {
             throw new NotImplementedException();
+        }
+
+        public static List<TradingPairBO> Get() {
+            var tradingPairBOs = new List<TradingPairBO>();
+            var tradingPairDAO = new TradingPairDAO();
+            var tradingPairTOs = tradingPairDAO.Get();
+            foreach (var tradingPairTO in tradingPairTOs) {
+                tradingPairBOs.Add(new TradingPairBO(tradingPairTO.Exchange, tradingPairTO.Symbol));
+            }
+            return tradingPairBOs;
         }
 
         public static List<TradingPairBO> GetByExchange(string anExchange) {

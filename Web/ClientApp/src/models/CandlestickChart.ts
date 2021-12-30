@@ -15,7 +15,7 @@ export default class CandlestickChart {
         this.candlesticks = someCandlesticks;
     }
 
-    static New(
+    static new(
         anExchange: string,
         aSymbol: string,
         someCandlesticks: Candlestick[]

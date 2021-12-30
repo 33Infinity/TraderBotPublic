@@ -109,10 +109,6 @@ namespace BusinessObjects {
             throw new NotImplementedException();
         }
 
-        public override CandlestickChartBO Get() {
-            throw new NotImplementedException();
-        }
-
         public override void Delete() {
             throw new NotImplementedException();
         }

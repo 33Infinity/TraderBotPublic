@@ -38,10 +38,6 @@ namespace BusinessObjects {
             throw new NotImplementedException();
         }
 
-        public override AuthBO Get() {
-            throw new NotImplementedException();
-        }
-
         public override void Save() {
             var encryptedApiKey = ApiKey;
             var encryptedApiSecret = ApiSecret;

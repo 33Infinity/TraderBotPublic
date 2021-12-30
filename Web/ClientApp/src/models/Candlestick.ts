@@ -25,7 +25,7 @@
         this.volume = aVolume;
     }
 
-    static New(
+    static new(
         aDateTimeOpen: Date,
         aDateTimeClose: Date,
         anOpening: number,
