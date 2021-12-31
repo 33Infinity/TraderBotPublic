@@ -9,7 +9,12 @@ namespace Web.Controllers {
         [Produces("application/json")]
         public CandlestickChart GetCandlestickChart(string anExchange, string aSymbol, int aPrecision, int anInterval, int aDuration) {
             var candlestickChartBO = CandlestickChartBO.GetByExchangeSymbol(anExchange, aSymbol, aPrecision, anInterval, aDuration);
-            return new CandlestickChart();
+            var candlesticks = new List<Candlestick>();
+            foreach(var candlestick in candlestickChartBO.Candlesticks) {
+                candlesticks.Add(Candlestick.New(anExchange, aSymbol, candlestick.DateTimeOpen, candlestick.DateTimeClose,
+                    candlestick.Open, candlestick.Close, candlestick.Low, candlestick.High, candlestick.Volume));
+            }
+            return CandlestickChart.New(anExchange, aSymbol, candlesticks);
         }
 
         [HttpGet("~/api/Exchange/getsymbols")]

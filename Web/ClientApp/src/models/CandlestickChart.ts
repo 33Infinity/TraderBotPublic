@@ -22,4 +22,8 @@ export default class CandlestickChart {
     ): CandlestickChart {
         return new CandlestickChart(anExchange, aSymbol, someCandlesticks);
     }
+
+    static empty(): CandlestickChart {
+        return new CandlestickChart('', '', []);
+    }
 }
