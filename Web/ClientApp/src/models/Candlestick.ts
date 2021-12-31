@@ -1,8 +1,8 @@
 ﻿export default class Candlestick {
     dateTimeOpen: Date;
     dateTimeClose: Date;
-    opening: number;
-    closing: number;
+    open: number;
+    close: number;
     low: number;
     high: number;
     volume: number;
@@ -18,8 +18,8 @@
     ) {
         this.dateTimeOpen = aDateTimeOpen;
         this.dateTimeClose = aDateTimeClose;
-        this.opening = anOpening;
-        this.closing = aClosing;
+        this.open = anOpening;
+        this.close = aClosing;
         this.low = aLow;
         this.high = aHigh;
         this.volume = aVolume;
