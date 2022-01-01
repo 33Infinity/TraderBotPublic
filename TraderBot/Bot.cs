@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using Trader.Exchanges;
 using Trader.Strategies; //***REMOVED***
 
@@ -11,12 +12,20 @@ namespace Trader {
             //ProcessTriangleStrategy("BTC");
             //TODO: Get following from db
             ProcessBottomReversalStrategy("USD");
-     
+
+            //ProcessArbitrageStrategy();
+
             while (!Console.KeyAvailable)
                 Environment.Exit(0);
         }
 
-        //private static void ProcessArbitrageStrategy() { }
+        private static async void ProcessArbitrageStrategy() {
+            var exchanges = new List<Exchange>();
+            await InitializeExchanges(exchanges, "USD");
+            var bexchange = exchanges[0];
+            var data = await bexchange.GetCandleStickData("BTCUSD", null, 1, 0);
+            Console.Write(data);
+        }
 
         //private static async void ProcessAverageStrategy() {
         //    var averageParticipatingExchanges = new List<Exchange> { Exchanges.Bitmart.AuthenticateNew(ADMINUSERNAME) };
@@ -33,5 +42,7 @@ namespace Trader {
             var bottomReversalStrategy = new BottomReversal();
             await bottomReversalStrategy.Start(ADMINUSERNAME, aSymbol);
         }
+
+        private static async Task InitializeExchanges(List<Exchange> someExchanges, string aSymbol) => someExchanges.Add(await Binance.AuthenticateNew(ADMINUSERNAME, aSymbol));
     }
 }

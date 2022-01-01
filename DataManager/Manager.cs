@@ -11,6 +11,7 @@ namespace DataManager {
         private const string BASESYMBOL = "USD";
         private const string ADMINUSERNAME = "ADMIN";
         private static void Main(string[] args) {
+            //GetData();
             while (true) {
                 FillInGaps();
                 CleanUpHistoricalData();
@@ -71,6 +72,32 @@ namespace DataManager {
             var thresholdDate = DateTime.Now.AddDays(-7);
             foreach (var exchange in exchanges) {
                 CandlestickBO.DeletePriorToDateByExchange(exchange.Name, thresholdDate);   
+            }
+        }
+
+        private static async void GetData() {
+            Console.WriteLine("Getting Data");
+            var exchanges = new List<Exchange>();
+            await InitializeExchanges(exchanges, BASESYMBOL);
+            while (true) {
+                try {
+                    foreach (var exchange in exchanges) {
+                        var tradingPairBOs = TradingPairBO.GetByExchange(exchange.Name);
+                        foreach (var tradingPairBO in tradingPairBOs) {
+                            var startTime = DateTime.Now.AddMinutes(-10).ToUniversalTime();
+                            var candlesticks = await exchange.GetCandleSticks(tradingPairBO.Symbol, startTime, 1, tradingPairBO.Precision);
+                            foreach (var candlestick in candlesticks) {
+                                var candlestickBO = CandlestickBO.New(exchange.Name, tradingPairBO.Symbol, candlestick.DateTimeOpen, candlestick.DateTimeClose,
+                                    candlestick.Open, candlestick.Close, candlestick.Low, candlestick.High, candlestick.Volume);
+                                candlestickBO.Save();
+                            }
+                        }
+                    }
+                    ThreadingUtil.WaitXMinutes(5);
+                }
+                catch (Exception ex) {
+                    Console.WriteLine($"{ex.Message} + {ex.StackTrace}");
+                }
             }
         }
 

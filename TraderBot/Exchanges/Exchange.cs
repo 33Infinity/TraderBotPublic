@@ -12,6 +12,7 @@ namespace Trader.Exchanges {
         public virtual List<Address> Addresses { get; }
 
         public async virtual Task<CandlestickChartBO> GetCandleStickData(string aSymbol, DateTime? aStartTime, int anIntervalInMinutes, int aPrecision) => null;
+        public async virtual Task<List<CandlestickBO>> GetCandleSticks(string aSymbol, DateTime? aStartTime, int anIntervalInMinutes, int aPrecision) => null;
         public virtual Task<bool> CancelOrder(string aSymbol, int anOrderId) => Task.FromResult(false);
         public virtual Task<string> GetTime() => Task.FromResult("");
 

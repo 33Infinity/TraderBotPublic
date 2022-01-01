@@ -98,16 +98,20 @@ namespace Trader.Exchanges {
         }
 
         public override async Task<CandlestickChartBO> GetCandleStickData(string aSymbol, DateTime? aStartTime, int anIntervalInMinutes, int aPrecision) {
+            var candlesticks = await GetCandleSticks(aSymbol, aStartTime, anIntervalInMinutes, aPrecision);
+            return CandlestickChartBO.New(aSymbol, candlesticks, aPrecision, anIntervalInMinutes);
+        }
+
+        public override async Task<List<CandlestickBO>> GetCandleSticks(string aSymbol, DateTime? aStartTime, int anIntervalInMinutes, int aPrecision) {
             var candlestickRequest = new GetKlinesCandlesticksRequest {
                 Symbol = aSymbol,
                 Interval = MapKlineInterval(anIntervalInMinutes),
             };
-            if(aStartTime != null) candlestickRequest.StartTime = aStartTime;
+            if (aStartTime != null) candlestickRequest.StartTime = aStartTime;
             var apiCandleStickData = await Client.GetKlinesCandlesticks(candlestickRequest);
             apiCandleStickData.Remove(apiCandleStickData[^1]);
-            var candlesticks = apiCandleStickData.Select(apiCandleStick => CandlestickBO.New(Name, aSymbol, apiCandleStick.OpenTime, apiCandleStick.CloseTime,
+            return apiCandleStickData.Select(apiCandleStick => CandlestickBO.New(Name, aSymbol, apiCandleStick.OpenTime, apiCandleStick.CloseTime,
                 apiCandleStick.Open.ToDouble(), apiCandleStick.Close.ToDouble(), apiCandleStick.Low.ToDouble(), apiCandleStick.High.ToDouble(), apiCandleStick.Volume.ToDouble())).ToList();
-            return CandlestickChartBO.New(aSymbol, candlesticks, aPrecision, anIntervalInMinutes);
         }
 
         private KlineInterval MapKlineInterval(int anInterval) {

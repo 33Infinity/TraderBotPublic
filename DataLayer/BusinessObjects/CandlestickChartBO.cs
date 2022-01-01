@@ -47,10 +47,12 @@ namespace BusinessObjects {
             double rsiTotalGain = 0;
             double rsiTotalLoss = 0;
             var index = someCandleSticks.Count - 1;
-            for(int i = 0; i < 11; i++) {
-                var candleStick = someCandleSticks[index--];
-                if (candleStick.Open > candleStick.Close) rsiTotalGain += candleStick.Open - candleStick.Close;
-                if (candleStick.Open < candleStick.Close) rsiTotalLoss += candleStick.Close - candleStick.Open;
+            if (someCandleSticks.Count > 11) {
+                for (int i = 0; i < 11; i++) {
+                    var candleStick = someCandleSticks[index--];
+                    if (candleStick.Open > candleStick.Close) rsiTotalGain += candleStick.Open - candleStick.Close;
+                    if (candleStick.Open < candleStick.Close) rsiTotalLoss += candleStick.Close - candleStick.Open;
+                }
             }
             var rsi = (double)0;
             if (rsiTotalGain == 0) rsi = 1;
