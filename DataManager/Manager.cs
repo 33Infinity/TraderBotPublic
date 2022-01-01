@@ -11,7 +11,7 @@ namespace DataManager {
         private const string BASESYMBOL = "USD";
         private const string ADMINUSERNAME = "ADMIN";
         private static void Main(string[] args) {
-            //GetData();
+            GetData();
             while (true) {
                 FillInGaps();
                 CleanUpHistoricalData();
