@@ -10,11 +10,12 @@ namespace BusinessObjects {
         public double AverageVolume { get; set; }
         public double Vwap { get; set; }
         public double SupportLine { get; set; }
+        public double ResistanceLine { get; set; }
         public int Interval { get; set; }
 
         public CandlestickChartBO() { }
 
-        private CandlestickChartBO(string aSymbol, List<CandlestickBO> someCandleSticks, int aPrecision, double anRsi, double aAverageVolume, double aVwap, double aSupportLine, int anInterval) {
+        private CandlestickChartBO(string aSymbol, List<CandlestickBO> someCandleSticks, int aPrecision, double anRsi, double aAverageVolume, double aVwap, double aSupportLine, double aResistanceline, int anInterval) {
             Symbol = aSymbol;
             Candlesticks = someCandleSticks;
             Precision = aPrecision;
@@ -22,6 +23,7 @@ namespace BusinessObjects {
             AverageVolume = aAverageVolume;
             Vwap = aVwap;
             SupportLine = aSupportLine;
+            ResistanceLine = aResistanceline;
             Interval = anInterval;
         }
 
@@ -43,7 +45,7 @@ namespace BusinessObjects {
                 if (candleStick.Open > candleStick.Close) gainCounter++;
                 if (candleStick.Open < candleStick.Close) lossCounter++;
             }
-            if(lossCounter == 0 || gainCounter == 0) return new CandlestickChartBO(aSymbol, someCandleSticks, aPrecision, double.MaxValue, 0, 0, 0, 1);
+            if(lossCounter == 0 || gainCounter == 0) return new CandlestickChartBO(aSymbol, someCandleSticks, aPrecision, double.MaxValue, double.MaxValue, 0, 0, 0, 1);
             double rsiTotalGain = 0;
             double rsiTotalLoss = 0;
             var index = someCandleSticks.Count - 1;
@@ -66,7 +68,8 @@ namespace BusinessObjects {
             var vwap = totalPriceAndVolume / totalVolume;
             var pivot = (high + low + close) / 3;
             var supportLine = pivot * 2 - high;
-            return new CandlestickChartBO(aSymbol, someCandleSticks, aPrecision, rsi, totalVolume/someCandleSticks.Count, vwap, supportLine, anInterval);
+            var resistanceLine = pivot * 2 - low;
+            return new CandlestickChartBO(aSymbol, someCandleSticks, aPrecision, rsi, totalVolume/someCandleSticks.Count, vwap, supportLine, resistanceLine, anInterval);
         }
 
         public static CandlestickChartBO GetByExchangeSymbol(string anExchange, string aSymbol, int aPrecision, int anInterval, int aDuration) {

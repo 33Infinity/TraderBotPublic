@@ -1,13 +1,12 @@
 ﻿import ArrayUtils from '../../utils/Array';
-import CandlestickModel from '../../models/Candlestick';
 import CandlestickChartModel from '../../models/CandlestickChart';
 import ExchangeService from '../../services/Exchange';
+import moment from 'moment';
 import React, { useState, useEffect } from 'react';
 import ReactApexChart from "react-apexcharts";
 import Symbol from '../../models/Symbol';
 import { ApexOptions } from 'apexcharts';
 import { SingleSelect } from 'react-select-material-ui';
-
 const candlestickLengths: string[] = ['1m', '5m', '15m', '1h'];
 const coreCurrency = 'USD';
 
@@ -86,77 +85,47 @@ const CandlestickChart: React.FC<Props> = (props: Props) => {
 
     const data = candlestickChart.candlesticks.map(eachCandlestick => {
         return {
-            x: new Date(eachCandlestick.dateTimeOpen).getTime(),
+            x: moment.utc(eachCandlestick.dateTimeOpen).local(),
             y: [eachCandlestick.open, eachCandlestick.high, eachCandlestick.low, eachCandlestick.close]
         }
     });
 
-    const series = [{
-        name: 'candle',
-        type: 'candlestick',
-        data: data,
-    }];
-    //{
-    //    name: 'line1',
-    //    type: 'line',
-    //    color: '#F44336',
-    //    data: [
-    //        {
-    //            x: new Date(1538778600000),
-    //            y: 6604
-    //        }, {
-    //            x: new Date(1538782200000),
-    //            y: 6602
-    //        }, {
-    //            x: new Date(1538814600000),
-    //            y: 6607
-    //        }, {
-    //            x: new Date(1538884800000),
-    //            y: 6620
-    //        }
-    //    ]
-    //},  {
-    //    name: 'line2',
-    //    type: 'line',
-    //    data: [
-    //        {
-    //            x: new Date(1538778600000),
-    //            y: 6609
-    //        }, {
-    //            x: new Date(1538782200000),
-    //            y: 6610
-    //        }, {
-    //            x: new Date(1538814600000),
-    //            y: 6622
-    //        }, {
-    //            x: new Date(1538884800000),
-    //            y: 6625
-    //        }
-    //    ]
-    //},
-    //{
-    //    name: 'line3',
-    //    type: 'line',
-    //    data: [
-    //        {
-    //            x: new Date(1538778600000),
-    //            y: 6610
-    //        }, {
-    //            x: new Date(1538782200000),
-    //            y: 6611
-    //        }, {
-    //            x: new Date(1538814600000),
-    //            y: 6612
-    //        }, {
-    //            x: new Date(1538884800000),
-    //            y: 6626
-    //        }
-    //    ]
-    //}];
+    const supportLine = candlestickChart.supportLine;
+    const supportLineData = candlestickChart.candlesticks.map(eachCandlestick => {
+        return {
+            x: moment.utc(eachCandlestick.dateTimeOpen).local(),
+            y: supportLine
+        }
+    });
 
-    const options :ApexOptions = {
+    const resistancetLine = candlestickChart.resistanceLine;
+    const resistanceLineData = candlestickChart.candlesticks.map(eachCandlestick => {
+        return {
+            x: moment.utc(eachCandlestick.dateTimeOpen).local(),
+            y: resistancetLine
+        }
+    });
+
+    const series = [{
+            name: 'candle',
+            type: 'candlestick',
+            data: data,
+        },
+        {
+            name: 'Support Line',
+            type: 'line',
+            data: supportLineData,
+        },
+        {
+            name: 'Resistance Line',
+            type: 'line',
+            data: resistanceLineData,
+        },
+    ];
+
+    const options: ApexOptions = {
         chart: {
-        height: 350,
+            height: 350,
             type: 'line',
         },
         title: {
@@ -166,30 +135,31 @@ const CandlestickChart: React.FC<Props> = (props: Props) => {
         stroke: {
             width: [3, 1]
         },
-        tooltip: {
-            shared: true,
-            custom: [function({ seriesIndex, dataPointIndex, w }) {
-            return w.globals.series[seriesIndex][dataPointIndex]
-        },
-                function ({ seriesIndex, dataPointIndex, w }) {
-        var o = w.globals.seriesCandleO[seriesIndex][dataPointIndex]
-        var h = w.globals.seriesCandleH[seriesIndex][dataPointIndex]
-        var l = w.globals.seriesCandleL[seriesIndex][dataPointIndex]
-        var c = w.globals.seriesCandleC[seriesIndex][dataPointIndex]
-        return (
-            `${o}
-            ${h}
-            ${l}
-            ${c}
-            `
-        )
-        }]},
         xaxis: {
-            type: 'datetime'
-        }
+            type: 'datetime',
+            labels: {
+                datetimeUTC: false,
+            }
+        },
+        tooltip: {
+            shared: false,
+            custom: [function ({ seriesIndex, dataPointIndex, w }) {
+                var o = w.globals.seriesCandleO[seriesIndex][dataPointIndex]
+                var h = w.globals.seriesCandleH[seriesIndex][dataPointIndex]
+                var l = w.globals.seriesCandleL[seriesIndex][dataPointIndex]
+                var c = w.globals.seriesCandleC[seriesIndex][dataPointIndex]
+                var d = moment(w.globals.seriesX[seriesIndex][dataPointIndex]).format('HH:mm')
+                return (
+                    `<div>Open: ${o}</div>
+                    <div>High: ${h}</div>
+                    <div>Low: ${l}</div>
+                    <div>Close: ${c}</div>
+                    <div>Time: ${d}</div>
+                    `
+                )
+            }]
+        },
     };
-
-    console.log("data = " + JSON.stringify(data));
         
     return (
         <div>
@@ -198,12 +168,12 @@ const CandlestickChart: React.FC<Props> = (props: Props) => {
                 <SingleSelect value={symbol} placeholder="Select a symbol" options={symbolOptions} onChange={symbolChange} />
                 <SingleSelect value={candlestickLength} placeholder="Select an interval" options={candlestickLengths} onChange={candlestickLengthChange} />
             </div>
-            <div id = "chart" >
+            <div id="chart">
                 {candlestickChart.candlesticks.length>0 && <ReactApexChart
                     series={series}
                     options={options}
                     type="candlestick"
-                    height={350}
+                    height={550}
                 />}
             </div >
         </div>

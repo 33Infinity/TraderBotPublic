@@ -64,7 +64,6 @@ namespace DataAccessObjects {
                             queryResults.Add(QueryResult.New(kvps));
                         }
                     }
-
                 }
             }
             return queryResults;

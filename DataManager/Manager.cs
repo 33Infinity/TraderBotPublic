@@ -76,10 +76,10 @@ namespace DataManager {
         }
 
         private static async void GetData() {
-            Console.WriteLine("Getting Data");
             var exchanges = new List<Exchange>();
             await InitializeExchanges(exchanges, BASESYMBOL);
             while (true) {
+                Console.WriteLine("Getting Data");
                 try {
                     foreach (var exchange in exchanges) {
                         var tradingPairBOs = TradingPairBO.GetByExchange(exchange.Name);
