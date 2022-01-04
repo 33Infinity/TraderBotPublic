@@ -84,7 +84,6 @@ namespace Trader.Strategies {
 
         private bool CandleStickDataMeetsCriteria(CandlestickChartBO aCandlestickChart, double aCurrentPrice) {
             if (!aCandlestickChart.ValidChart()) return false;
-            //Console.WriteLine($"Current symbol = {aCandlestickChart.Symbol} rsi = {aCandlestickChart.Rsi}");
             var candlestickLength = aCandlestickChart.Candlesticks.Count;
             if (candlestickLength < 5) return false;
             var currentCandleStick = aCandlestickChart.Candlesticks[candlestickLength - 1];
@@ -94,12 +93,11 @@ namespace Trader.Strategies {
             if (currentCandleStick.Range == 0) return false;
             if (currentCandleStick.Bearish) return false;
             if (!currentCandleStick.Doji && currentCandleStick.OpenClosePercentOfRange <= 80) return false;
-            //Console.WriteLine($"Checking for 4 bearish in  a row. Symbol = {aCandlestickChart.Symbol} Current price = {aCurrentPrice} volume = {currentCandleStick.Volume} average volume = {aCandlestickChart.AverageVolume} vwap = {aCandlestickChart.Vwap} rsi = {aCandlestickChart.Rsi}");
             for (var i = candlestickLength - 5; i < candlestickLength - 1; i++) {
                 if (!aCandlestickChart.Candlesticks[i].Bearish) return false;
             }
             Console.WriteLine($"Checking rsi. Symbol = {aCandlestickChart.Symbol} Current price = {aCurrentPrice} volume = {currentCandleStick.Volume} average volume = {aCandlestickChart.AverageVolume} vwap = {aCandlestickChart.Vwap} rsi = {aCandlestickChart.Rsi}");
-            if (aCandlestickChart.Rsi > 10 || aCandlestickChart.Rsi == 0) return false;
+            if (aCandlestickChart.Rsi > 30 || aCandlestickChart.Rsi == 0) return false;
             if (currentCandleStick.Doji) {
                 var relativeOpen = currentCandleStick.High - currentCandleStick.Open;
                 if (relativeOpen / currentCandleStick.Range * 100 > 20) return false;

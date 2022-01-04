@@ -4,9 +4,12 @@ import ExchangeService from '../../services/Exchange';
 import moment from 'moment';
 import React, { useState, useEffect } from 'react';
 import ReactApexChart from "react-apexcharts";
+import 'react-loading-skeleton/dist/skeleton.css';
+import Skeleton from 'react-loading-skeleton';
 import Symbol from '../../models/Symbol';
 import { ApexOptions } from 'apexcharts';
 import { SingleSelect } from 'react-select-material-ui';
+
 const candlestickLengths: string[] = ['1m', '5m', '15m', '1h'];
 const coreCurrency = 'USD';
 
@@ -45,6 +48,7 @@ interface Props {
 }
 
 const CandlestickChart: React.FC<Props> = (props: Props) => {
+    const [loading, setLoading] = useState(false);
     const [candlestickLength, setCandlestickLength] = useState('5m');
     const [symbol, setSymbol] = useState('');
     const [exchange, setExchange] = useState('');
@@ -72,14 +76,21 @@ const CandlestickChart: React.FC<Props> = (props: Props) => {
             setCandlestickChart(CandlestickChartModel.empty());
             return;
         }
+        setLoading(true);
         candlestickChart = await ExchangeService.getCandlestickChartByExchangeSymbol(anExchange, aSymbol, aPrecision, mapCandlestickLength(aCandlestickLength), mapCandlestickDuration(aCandlestickLength));
         setCandlestickChart(candlestickChart);
+        setLoading(false);
+    }
+
+    async function refresh() {
+        fetchCandlestickData(exchange, symbol, precision, candlestickLength);
     }
 
     useEffect(() => {
         const interval = setInterval(() => {
-            //fetchCandlestickData(exchange, symbol);
-        }, 10000);
+            console.log("fetchingCandlestickData");
+            //fetchCandlestickData(exchange, symbol, precision, candlestickLength);
+        }, 30000);
         return () => clearInterval(interval);
     }, []);
 
@@ -163,19 +174,25 @@ const CandlestickChart: React.FC<Props> = (props: Props) => {
         
     return (
         <div>
-            <div>
-                <SingleSelect value={exchange} placeholder="Select an exchange" options={exchangeOptions} onChange={exchangeChange} />
-                <SingleSelect value={symbol} placeholder="Select a symbol" options={symbolOptions} onChange={symbolChange} />
-                <SingleSelect value={candlestickLength} placeholder="Select an interval" options={candlestickLengths} onChange={candlestickLengthChange} />
-            </div>
-            <div id="chart">
-                {candlestickChart.candlesticks.length>0 && <ReactApexChart
-                    series={series}
-                    options={options}
-                    type="candlestick"
-                    height={550}
-                />}
-            </div >
+            {loading && <Skeleton count={5}/>}
+            {!loading &&
+                <div>
+                    <div>
+                        <SingleSelect value={exchange} placeholder="Select an exchange" options={exchangeOptions} onChange={exchangeChange} />
+                        <SingleSelect value={symbol} placeholder="Select a symbol" options={symbolOptions} onChange={symbolChange} />
+                        <SingleSelect value={candlestickLength} placeholder="Select an interval" options={candlestickLengths} onChange={candlestickLengthChange} />
+                    </div>
+                    <div id="chart">
+                        {candlestickChart.candlesticks.length > 0 && <ReactApexChart
+                            series={series}
+                            options={options}
+                            type="candlestick"
+                            height={550}
+                        />}
+                    </div >
+                </div>
+            }
+            <button onClick={refresh}>refresh</button>
         </div>
     );
 }

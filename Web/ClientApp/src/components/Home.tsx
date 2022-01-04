@@ -13,14 +13,9 @@ const Home: React.FC = () => {
         getSymbols();
     }, []);
     const [symbols, setSymbols] = useState<Symbol[]>([])
-    async function clicked() {
-        alert('clickedd');
-    }
-    const test = { ...symbols };
     return (
         <div>
             <CandlestickChart symbols={symbols}/>
-            <button onClick={clicked}>click</button>
         </div>
     );
 }
