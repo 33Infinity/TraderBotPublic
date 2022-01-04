@@ -1,17 +1,19 @@
 ﻿import ArrayUtils from '../../utils/Array';
 import CandlestickChartModel from '../../models/CandlestickChart';
 import ExchangeService from '../../services/Exchange';
+import Grid from '@mui/material/Grid';
+import IconButton from '@mui/material/IconButton';
 import moment from 'moment';
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import ReactApexChart from "react-apexcharts";
 import 'react-loading-skeleton/dist/skeleton.css';
+import RefreshIcon from '@mui/icons-material/Refresh';
 import Skeleton from 'react-loading-skeleton';
 import Symbol from '../../models/Symbol';
 import { ApexOptions } from 'apexcharts';
 import { SingleSelect } from 'react-select-material-ui';
 
 const candlestickLengths: string[] = ['1m', '5m', '15m', '1h'];
-const coreCurrency = 'USD';
 
 function mapCandlestickLength(aLength: string):number {
     switch (aLength) {
@@ -39,7 +41,7 @@ function mapCandlestickDuration(aLength: string): number {
         case '1h':
             return 10080;
         default:
-            return 5;
+            return 1440;
     }
 }
 
@@ -86,14 +88,6 @@ const CandlestickChart: React.FC<Props> = (props: Props) => {
         fetchCandlestickData(exchange, symbol, precision, candlestickLength);
     }
 
-    useEffect(() => {
-        const interval = setInterval(() => {
-            console.log("fetchingCandlestickData");
-            //fetchCandlestickData(exchange, symbol, precision, candlestickLength);
-        }, 30000);
-        return () => clearInterval(interval);
-    }, []);
-
     const data = candlestickChart.candlesticks.map(eachCandlestick => {
         return {
             x: moment.utc(eachCandlestick.dateTimeOpen).local(),
@@ -117,8 +111,14 @@ const CandlestickChart: React.FC<Props> = (props: Props) => {
         }
     });
 
-    const series = [{
-            name: 'candle',
+    const volumeData = candlestickChart.candlesticks.map(eachCandlestick => {
+        return {
+            x: moment.utc(eachCandlestick.dateTimeOpen).local(),
+            y: eachCandlestick.volume
+        }
+    });
+
+    const candlestickSeries = [{
             type: 'candlestick',
             data: data,
         },
@@ -134,23 +134,33 @@ const CandlestickChart: React.FC<Props> = (props: Props) => {
         },
     ];
 
-    const options: ApexOptions = {
+    const volumeSeries = [{
+            name: 'Volume',
+            type: 'bar',
+            data: volumeData,
+        }
+    ]
+
+    const candlestickOptions: ApexOptions = {
         chart: {
             height: 350,
             type: 'line',
         },
         title: {
-            text: 'CandleStick Chart',
+            text: '',
             align: 'left'
         },
         stroke: {
-            width: [3, 1]
+            width: [2, 1]
         },
         xaxis: {
             type: 'datetime',
             labels: {
                 datetimeUTC: false,
             }
+        },
+        legend: {
+            show: false,
         },
         tooltip: {
             shared: false,
@@ -171,28 +181,76 @@ const CandlestickChart: React.FC<Props> = (props: Props) => {
             }]
         },
     };
+
+    const volumeOptions: ApexOptions = {
+        chart: {
+            height: 350,
+            type: 'bar',
+        },
+        title: {
+            text: 'Volume',
+            align: 'left'
+        },
+        xaxis: {
+            type: 'datetime',
+            labels: {
+                datetimeUTC: false,
+            }
+        },
+        legend: {
+            show: false,
+        },
+        dataLabels: {
+            enabled: false,
+        }
+    }
         
     return (
         <div>
-            {loading && <Skeleton count={5}/>}
-            {!loading &&
+            <div>
                 <div>
-                    <div>
-                        <SingleSelect value={exchange} placeholder="Select an exchange" options={exchangeOptions} onChange={exchangeChange} />
-                        <SingleSelect value={symbol} placeholder="Select a symbol" options={symbolOptions} onChange={symbolChange} />
-                        <SingleSelect value={candlestickLength} placeholder="Select an interval" options={candlestickLengths} onChange={candlestickLengthChange} />
-                    </div>
-                    <div id="chart">
-                        {candlestickChart.candlesticks.length > 0 && <ReactApexChart
-                            series={series}
-                            options={options}
-                            type="candlestick"
-                            height={550}
-                        />}
-                    </div >
+                    <Grid container>
+                        <Grid xs={8}>
+                            <SingleSelect value={exchange} placeholder="Select an exchange" options={exchangeOptions} onChange={exchangeChange} />
+                        </Grid>
+                        <Grid xs={2}>
+                            <SingleSelect value={symbol} placeholder="Select a symbol" options={symbolOptions} onChange={symbolChange} />
+                        </Grid>
+                        <Grid xs={1}>
+                            <SingleSelect value={candlestickLength} placeholder="Select an interval" options={candlestickLengths} onChange={candlestickLengthChange} />
+                        </Grid>
+                        <Grid xs={1}>
+                            <IconButton onClick={refresh}>
+                                <RefreshIcon />
+                            </IconButton>
+                        </Grid>
+                    </Grid>
                 </div>
-            }
-            <button onClick={refresh}>refresh</button>
+                {loading && <Skeleton count={5} />}
+                {!loading &&
+                <div>
+                    {candlestickChart.candlesticks.length > 0 &&
+                        <div>
+                            <div>
+                                <ReactApexChart
+                                    series={candlestickSeries}
+                                    options={candlestickOptions}
+                                    type="candlestick"
+                                    height={550}
+                                />
+                            </div>
+                            <div>
+                                <ReactApexChart
+                                    series={volumeSeries}
+                                    options={volumeOptions}
+                                    type="bar"
+                                    height={350}
+                                />
+                            </div>
+                        </div>
+                    }
+                </div >}
+            </div>
         </div>
     );
 }
