@@ -12,6 +12,7 @@ namespace BusinessObjects {
         public double Low { get; set; }
         public double High { get; set; }
         public double Volume { get; set; }
+        public double Rsi { get; set; }
         public bool Bearish => Open > Close;
         public bool Bullish => Open < Close;
 
@@ -43,9 +44,9 @@ namespace BusinessObjects {
             throw new NotImplementedException();
         }
 
-        public static CandlestickBO New(string anExchange, string aSymbol, DateTime anOpenTime, DateTime aCloseTime, double anOpen, double aClose, double aLow, double aHigh, double aVolume) 
-            => new CandlestickBO(anExchange, aSymbol, anOpenTime, aCloseTime, anOpen, aClose, aHigh, aLow, aVolume);
-        private CandlestickBO(string anExchange, string aSymbol, DateTime anOpenTime, DateTime aCloseTime, double anOpen, double aClose, double aLow, double aHigh, double aVolume) {
+        public static CandlestickBO New(string anExchange, string aSymbol, DateTime anOpenTime, DateTime aCloseTime, double anOpen, double aClose, double aLow, double aHigh, double aVolume, double anRsi) 
+            => new CandlestickBO(anExchange, aSymbol, anOpenTime, aCloseTime, anOpen, aClose, aHigh, aLow, aVolume, anRsi);
+        private CandlestickBO(string anExchange, string aSymbol, DateTime anOpenTime, DateTime aCloseTime, double anOpen, double aClose, double aLow, double aHigh, double aVolume, double anRsi) {
             Exchange = anExchange;
             Symbol = aSymbol;
             DateTimeOpen = anOpenTime;
@@ -55,6 +56,7 @@ namespace BusinessObjects {
             Low = aLow;
             High = aHigh;
             Volume = aVolume;
+            Rsi = anRsi;
         }
 
         public static void DeletePriorToDateByExchange(string anExchange, DateTime aDateTime) {

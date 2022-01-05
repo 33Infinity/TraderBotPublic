@@ -56,7 +56,7 @@ namespace Trader.Strategies {
                 if (!success) continue;
                 var trade = TradeBO.New(anExchange.Name, candlestickChart.Symbol, currentPrice.ToDouble(), candlestickChart.Vwap, currentPrice.ToDouble(), 0, Status.OPEN, aCoreSymbol);
                 trade.Save();
-                Console.WriteLine($"Successful trade for {candlestickChart.Symbol} with rsi = {candlestickChart.Rsi} with average volume of {candlestickChart.AverageVolume} with vwap of {candlestickChart.Vwap} with support line of {candlestickChart.SupportLine} with price of {currentPrice}");
+                Console.WriteLine($"Successful trade for {candlestickChart.Symbol} with average volume of {candlestickChart.AverageVolume} with vwap of {candlestickChart.Vwap} with support line of {candlestickChart.SupportLine} with price of {currentPrice}");
             }
         }
 
@@ -96,8 +96,8 @@ namespace Trader.Strategies {
             for (var i = candlestickLength - 5; i < candlestickLength - 1; i++) {
                 if (!aCandlestickChart.Candlesticks[i].Bearish) return false;
             }
-            Console.WriteLine($"Checking rsi. Symbol = {aCandlestickChart.Symbol} Current price = {aCurrentPrice} volume = {currentCandleStick.Volume} average volume = {aCandlestickChart.AverageVolume} vwap = {aCandlestickChart.Vwap} rsi = {aCandlestickChart.Rsi}");
-            if (aCandlestickChart.Rsi > 30 || aCandlestickChart.Rsi == 0) return false;
+            Console.WriteLine($"Checking rsi. Date Open = {currentCandleStick.DateTimeOpen.ToString("MM/dd/yyyy HH:mm")} Symbol = {currentCandleStick.Symbol} Current price = {aCurrentPrice} volume = {currentCandleStick.Volume} average volume = {aCandlestickChart.AverageVolume} vwap = {aCandlestickChart.Vwap} rsi = {currentCandleStick.Rsi}");
+            if (currentCandleStick.Rsi > 30 || currentCandleStick.Rsi == 0) return false;
             if (currentCandleStick.Doji) {
                 var relativeOpen = currentCandleStick.High - currentCandleStick.Open;
                 if (relativeOpen / currentCandleStick.Range * 100 > 20) return false;

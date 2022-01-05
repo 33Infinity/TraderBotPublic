@@ -11,12 +11,13 @@ namespace Web.Models {
         public double Low { get; set; }
         public double High { get; set; }
         public double Volume { get; set; }
+        public double Rsi { get; set; }
 
-        public static Candlestick New(string anExchange, string aSymbol, DateTime anOpenTime, DateTime aCloseTime, double anOpen, double aClose, double aLow, double aHigh, double aVolume)
-            => new Candlestick(anExchange, aSymbol, anOpenTime, aCloseTime, anOpen, aClose, aHigh, aLow, aVolume);
+        public static Candlestick New(string anExchange, string aSymbol, DateTime anOpenTime, DateTime aCloseTime, double anOpen, double aClose, double aLow, double aHigh, double aVolume, double anRsi)
+            => new Candlestick(anExchange, aSymbol, anOpenTime, aCloseTime, anOpen, aClose, aHigh, aLow, aVolume, anRsi);
 
         private Candlestick(string anExchange, string aSymbol, DateTime anOpenTime, DateTime aCloseTime,
-            double anOpen, double aClose, double aLow, double aHigh, double aVolume) {
+            double anOpen, double aClose, double aLow, double aHigh, double aVolume, double anRsi) {
             Exchange = anExchange;
             Symbol = aSymbol;
             DateTimeOpen = anOpenTime;
@@ -26,6 +27,7 @@ namespace Web.Models {
             Low = aLow;
             High = aHigh;
             Volume = aVolume;
+            Rsi = anRsi;
         }
     }
 }

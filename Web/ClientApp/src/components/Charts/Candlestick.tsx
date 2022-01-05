@@ -59,7 +59,7 @@ const CandlestickChart: React.FC<Props> = (props: Props) => {
 
 
     const { symbols } = props;
-    const symbolOptions = symbols.filter(eachSymbol => eachSymbol.exchange === exchange).map(eachSymbol => eachSymbol.name);
+    const symbolOptions = symbols.filter(eachSymbol => eachSymbol.exchange === exchange).map(eachSymbol => eachSymbol.name).sort();
     const exchangeOptions = symbols.map(eachSymbol => eachSymbol.exchange).filter(ArrayUtils.onlyUnique);
 
     const exchangeChange = (value: string) => setExchange(value);
@@ -118,6 +118,13 @@ const CandlestickChart: React.FC<Props> = (props: Props) => {
         }
     });
 
+    const rsiData = candlestickChart.candlesticks.map(eachCandlestick => {
+        return {
+            x: moment.utc(eachCandlestick.dateTimeOpen).local(),
+            y: eachCandlestick.rsi
+        }
+    });
+
     const candlestickSeries = [{
             type: 'candlestick',
             data: data,
@@ -138,6 +145,13 @@ const CandlestickChart: React.FC<Props> = (props: Props) => {
             name: 'Volume',
             type: 'bar',
             data: volumeData,
+        }
+    ];
+
+    const rsiSeries = [{
+            name: 'RSI',
+            type: 'line',
+            data: rsiData,
         }
     ]
 
@@ -204,6 +218,29 @@ const CandlestickChart: React.FC<Props> = (props: Props) => {
             enabled: false,
         }
     }
+
+    const rsiOptions: ApexOptions = {
+        chart: {
+            height: 350,
+            type: 'line',
+        },
+        title: {
+            text: 'RSI',
+            align: 'left'
+        },
+        xaxis: {
+            type: 'datetime',
+            labels: {
+                datetimeUTC: false,
+            }
+        },
+        legend: {
+            show: false,
+        },
+        dataLabels: {
+            enabled: false,
+        }
+    }
         
     return (
         <div>
@@ -244,6 +281,14 @@ const CandlestickChart: React.FC<Props> = (props: Props) => {
                                     series={volumeSeries}
                                     options={volumeOptions}
                                     type="bar"
+                                    height={350}
+                                />
+                            </div>
+                            <div>
+                                <ReactApexChart
+                                    series={rsiSeries}
+                                    options={rsiOptions}
+                                    type="line"
                                     height={350}
                                 />
                             </div>
