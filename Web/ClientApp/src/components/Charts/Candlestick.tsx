@@ -111,6 +111,20 @@ const CandlestickChart: React.FC<Props> = (props: Props) => {
         }
     });
 
+    const ma7Data = candlestickChart.candlesticks.filter(eachCandlestick=>eachCandlestick['mA7']>0).map(eachCandlestick => {
+        return {
+            x: moment.utc(eachCandlestick.dateTimeOpen).local(),
+            y: eachCandlestick['mA7']
+        }
+    });
+
+    const ma25Data = candlestickChart.candlesticks.filter(eachCandlestick => eachCandlestick['mA25'] > 0).map(eachCandlestick => {
+        return {
+            x: moment.utc(eachCandlestick.dateTimeOpen).local(),
+            y: eachCandlestick['mA25']
+        }
+    });
+
     const volumeData = candlestickChart.candlesticks.map(eachCandlestick => {
         return {
             x: moment.utc(eachCandlestick.dateTimeOpen).local(),
@@ -138,6 +152,16 @@ const CandlestickChart: React.FC<Props> = (props: Props) => {
             name: 'Resistance Line',
             type: 'line',
             data: resistanceLineData,
+        },
+        {
+            name: 'MA(7)',
+            type: 'line',
+            data: ma7Data,
+        },
+        {
+            name: 'MA(25)',
+            type: 'line',
+            data: ma25Data,
         },
     ];
 

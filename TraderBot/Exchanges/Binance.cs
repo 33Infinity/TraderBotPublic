@@ -111,7 +111,7 @@ namespace Trader.Exchanges {
             var apiCandleStickData = await Client.GetKlinesCandlesticks(candlestickRequest);
             apiCandleStickData.Remove(apiCandleStickData[^1]);
             return apiCandleStickData.Select(apiCandleStick => CandlestickBO.New(Name, aSymbol, apiCandleStick.OpenTime, apiCandleStick.CloseTime,
-                apiCandleStick.Open.ToDouble(), apiCandleStick.Close.ToDouble(), apiCandleStick.Low.ToDouble(), apiCandleStick.High.ToDouble(), apiCandleStick.Volume.ToDouble(), 0)).ToList();
+                apiCandleStick.Open.ToDouble(), apiCandleStick.Close.ToDouble(), apiCandleStick.Low.ToDouble(), apiCandleStick.High.ToDouble(), apiCandleStick.Volume.ToDouble())).ToList();
         }
 
         private KlineInterval MapKlineInterval(int anInterval) {

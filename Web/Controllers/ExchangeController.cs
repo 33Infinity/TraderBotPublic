@@ -12,7 +12,7 @@ namespace Web.Controllers {
             var candlesticks = new List<Candlestick>();
             foreach(var candlestick in candlestickChartBO.Candlesticks) {
                 candlesticks.Add(Candlestick.New(anExchange, aSymbol, candlestick.DateTimeOpen, candlestick.DateTimeClose,
-                    candlestick.Open, candlestick.Close, candlestick.Low, candlestick.High, candlestick.Volume, candlestick.Rsi));
+                    candlestick.Open, candlestick.Close, candlestick.Low, candlestick.High, candlestick.Volume, candlestick.Rsi, candlestick.MA7, candlestick.MA25));
             }
             return CandlestickChart.New(anExchange, aSymbol, candlesticks, candlestickChartBO.SupportLine, candlestickChartBO.ResistanceLine);
         }

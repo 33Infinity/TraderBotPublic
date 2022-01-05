@@ -7,6 +7,8 @@
     high: number;
     volume: number;
     rsi: number;
+    ma7: number;
+    ma25: number;
 
     private constructor(
         aDateTimeOpen: Date,
@@ -16,7 +18,9 @@
         aLow: number,
         aHigh: number,
         aVolume: number,
-        anRsi: number
+        anRsi: number,
+        anMA7: number,
+        anMA25: number,
     ) {
         this.dateTimeOpen = aDateTimeOpen;
         this.dateTimeClose = aDateTimeClose;
@@ -26,6 +30,8 @@
         this.high = aHigh;
         this.volume = aVolume;
         this.rsi = anRsi;
+        this.ma7 = anMA7;
+        this.ma25 = anMA25;
     }
 
     static new(
@@ -37,7 +43,9 @@
         aHigh: number,
         aVolume: number,
         anRsi: number,
+        anMA7: number,
+        anMA25: number,
     ): Candlestick {
-        return new Candlestick(aDateTimeOpen, aDateTimeClose, anOpening, aClosing, aLow, aHigh, aVolume, anRsi);
+        return new Candlestick(aDateTimeOpen, aDateTimeClose, anOpening, aClosing, aLow, aHigh, aVolume, anRsi, anMA7, anMA25);
     }
 }

@@ -94,12 +94,25 @@ namespace BusinessObjects {
                     var rs = averageGain / averageLoss;
                     rsi = 100 - (100 / (1 + rs));
                 }
+                var ma7 = CalculateMovingAverageForPreviousXPeriods(candlestickBOs, 7);
+                var ma25 = CalculateMovingAverageForPreviousXPeriods(candlestickBOs, 25);
                 candlestickBOs.Add(CandlestickBO.New(anExchange, symbol, openDate, closeDate,
-                    openPrice, closePrice, low, high, volume, rsi));
+                    openPrice, closePrice, low, high, volume, rsi, ma7, ma25));
             }
             if(candlestickBOs.Count == 0) return new CandlestickChartBO();
             return New(aSymbol, candlestickBOs, aPrecision, anInterval);
         }
+
+        private static double CalculateMovingAverageForPreviousXPeriods(List<CandlestickBO> someCandlestickBOs, int anAmountOfPeriods) {
+            if (someCandlestickBOs.Count <= anAmountOfPeriods) return 0;
+            var index = someCandlestickBOs.Count - 1;
+            var sum = (double)0m;
+            for(int i = 0; i<anAmountOfPeriods; i++) {
+                sum += someCandlestickBOs[index - i].Close;
+            }
+            return sum/anAmountOfPeriods;
+        }
+
         public bool ValidChart() {
             var currentDateTime = DateTime.Now.ToUniversalTime();
             if ((currentDateTime - Candlesticks[Candlesticks.Count - 1].DateTimeClose).Minutes > Interval) return false;
