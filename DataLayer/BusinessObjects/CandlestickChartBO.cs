@@ -78,8 +78,8 @@ namespace BusinessObjects {
                 double rsiTotalGain = 0;
                 double rsiTotalLoss = 0;
                 var index = candlestickBOs.Count - 1;
-                if (candlestickBOs.Count > 11) {
-                    for (int j = 0; j < 11; j++) {
+                if (candlestickBOs.Count > 14) {
+                    for (int j = 0; j < 14; j++) {
                         var candleStick = candlestickBOs[index--];
                         if (candleStick.Open > candleStick.Close) rsiTotalGain += candleStick.Open - candleStick.Close;
                         if (candleStick.Open < candleStick.Close) rsiTotalLoss += candleStick.Close - candleStick.Open;

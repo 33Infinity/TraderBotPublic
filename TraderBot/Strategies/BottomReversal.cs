@@ -24,26 +24,10 @@ namespace Trader.Strategies {
                 }
             }
         }
+        protected override double GetTradeAmount() => (double)50;//await exchange.GetCurrentBalance(aSymbol)/40;
+        protected override int GetCandlestickInterval() => CANDLESTICK_INTERVAL;
 
-        private async void Process(string aUsername, string aSymbol) {
-            var exchanges = new List<Exchange>();
-            await InitializeExchanges(exchanges, aUsername, aSymbol);
-            foreach (var exchange in exchanges) {
-                var tradeAmount = (double)50;//await exchange.GetCurrentBalance(aSymbol)/40;
-                var tradingPairBOs = TradingPairBO.GetByExchange(exchange.Name);
-                var candlestickCharts = new List<CandlestickChartBO>();
-
-                foreach(var tradingPairBO in tradingPairBOs) {
-                    var candleStickChart = CandlestickChartBO.GetByExchangeSymbol(exchange.Name, tradingPairBO.Symbol, tradingPairBO.Precision, CANDLESTICK_INTERVAL, Trader.Static.CandlestickDuration.DAY);
-                    candlestickCharts.Add(candleStickChart);
-                }
-                var openTrades = TradeBO.GetByExchangeStatus(exchange.Name, Status.OPEN);
-                await MakeTrades(candlestickCharts, openTrades, exchange, tradeAmount.ToInteger(), aSymbol);
-                await CloseTrades(candlestickCharts, openTrades, exchange, aSymbol);
-            }
-        }
-
-        private async Task MakeTrades(List<CandlestickChartBO> someCandleStickCharts, List<TradeBO> someOpenTrades, Exchange anExchange, decimal aTradeAmount, string aCoreSymbol) {
+        protected override async Task MakeTrades(List<CandlestickChartBO> someCandleStickCharts, List<TradeBO> someOpenTrades, Exchange anExchange, decimal aTradeAmount, string aCoreSymbol) {
             Console.WriteLine($"Looking for trades on the {anExchange.Name} exchange");
             foreach (var candlestickChart in someCandleStickCharts) {
                 var openTrade = someOpenTrades.Find(eachOpenTrade => eachOpenTrade.Symbol == candlestickChart.Symbol);
@@ -60,7 +44,7 @@ namespace Trader.Strategies {
             }
         }
 
-        private async Task CloseTrades(List<CandlestickChartBO> someCandleStickCharts, List<TradeBO> someOpenTrades, Exchange anExchange, string aCoreSymbol) {
+        protected override async Task CloseTrades(List<CandlestickChartBO> someCandleStickCharts, List<TradeBO> someOpenTrades, Exchange anExchange, string aCoreSymbol) {
             foreach (var trade in someOpenTrades) {
                 var associatedCandlestickChart = someCandleStickCharts.Find(eachCandlestickChart => eachCandlestickChart.Symbol == trade.Symbol);
                 if (associatedCandlestickChart == null || associatedCandlestickChart.Candlesticks.Count == 0) continue;
@@ -105,6 +89,6 @@ namespace Trader.Strategies {
             return true;
         }
 
-        private async Task InitializeExchanges(List<Exchange> someExchanges, string aUsername, string aSymbol) => someExchanges.Add(await Binance.AuthenticateNew(aUsername, aSymbol));
+        protected override async Task InitializeExchanges(List<Exchange> someExchanges, string aUsername, string aSymbol) => someExchanges.Add(await Binance.AuthenticateNew(aUsername, aSymbol));
     }
 }
