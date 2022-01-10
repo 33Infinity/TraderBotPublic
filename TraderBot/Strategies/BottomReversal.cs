@@ -28,7 +28,7 @@ namespace Trader.Strategies {
         protected override int GetCandlestickInterval() => CANDLESTICK_INTERVAL;
 
         protected override async Task MakeTrades(List<CandlestickChartBO> someCandleStickCharts, List<TradeBO> someOpenTrades, Exchange anExchange, decimal aTradeAmount, string aCoreSymbol) {
-            Console.WriteLine($"Looking for trades on the {anExchange.Name} exchange");
+            Console.WriteLine($"Looking for trades on the {anExchange.Name} exchange using bottom reversal strategy");
             foreach (var candlestickChart in someCandleStickCharts) {
                 var openTrade = someOpenTrades.Find(eachOpenTrade => eachOpenTrade.Symbol == candlestickChart.Symbol);
                 if (openTrade != null) continue;

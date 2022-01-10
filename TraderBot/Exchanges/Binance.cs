@@ -167,7 +167,6 @@ namespace Trader.Exchanges {
             } catch (Exception ex) {
                 if (customErrorMessage != "") Console.WriteLine(customErrorMessage);
                 Console.WriteLine("Error occurred " + ex.Message);
-                Environment.Exit(0);
                 return false;
             }
             return true;

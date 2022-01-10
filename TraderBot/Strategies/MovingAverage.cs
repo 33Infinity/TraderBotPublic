@@ -12,6 +12,7 @@ namespace Trader.Strategies {
         private const bool TEST_MODE = true;
         private const int CANDLESTICK_INTERVAL = Static.CandlestickInterval.ONEMINUTE;
         private const double TAKE_PROFIT_PERCENT = 10;
+        private const double STOP_LOSS_PERCENT = 5;
 
         public override Task Start(string aUsername, string aSymbol) {
             while (true) {
@@ -32,7 +33,7 @@ namespace Trader.Strategies {
         protected override int GetCandlestickInterval() => CANDLESTICK_INTERVAL;
 
         protected override async Task MakeTrades(List<CandlestickChartBO> someCandlestickCharts, List<TradeBO> someOpenTrades, Exchange anExchange, decimal aTradeAmount, string aCoreSymbol) {
-            Console.WriteLine($"Looking for trades on the {anExchange.Name} exchange");
+            Console.WriteLine($"Looking for trades on the {anExchange.Name} exchange using moving average strategy");
             foreach (var candlestickChart in someCandlestickCharts) {
                 var openTrade = someOpenTrades.Find(eachOpenTrade => eachOpenTrade.Symbol == candlestickChart.Symbol);
                 if (openTrade != null) continue;
@@ -43,9 +44,10 @@ namespace Trader.Strategies {
                 var success = await anExchange.Convert(fromToCurrency.FromCurrency, fromToCurrency.ToCurrency, aTradeAmount, Guid.Empty, true, TEST_MODE, candlestickChart.Precision);
                 if (!success) continue;
                 var takeProfit = currentPrice.ToDouble() * TAKE_PROFIT_PERCENT/100 + currentPrice.ToDouble();
-                var trade = TradeBO.New(anExchange.Name, candlestickChart.Symbol, currentPrice.ToDouble(), takeProfit, currentPrice.ToDouble(), 0, Status.OPEN, aCoreSymbol);
+                var stopLoss = currentPrice.ToDouble() - currentPrice.ToDouble() * STOP_LOSS_PERCENT / 100;
+                var trade = TradeBO.New(anExchange.Name, candlestickChart.Symbol, stopLoss, takeProfit, currentPrice.ToDouble(), 0, Status.OPEN, aCoreSymbol);
                 trade.Save();
-                Console.WriteLine($"Successful trade for {candlestickChart.Symbol} with average volume of {candlestickChart.AverageVolume} with vwap of {candlestickChart.Vwap} with support line of {candlestickChart.SupportLine} with price of {currentPrice}");
+                Console.WriteLine($"Successful trade for {candlestickChart.Symbol} with support line of {candlestickChart.SupportLine} and resistance line of {candlestickChart.ResistanceLine} with price of {currentPrice}");
             }
         }
 
@@ -58,14 +60,17 @@ namespace Trader.Strategies {
                 if (Sell(associatedCandlestickChart, currentPrice.ToDouble(), trade)) {
                     var fromToCurrency = CurrencyUtil.ParseFromToCurrency(aCoreSymbol, associatedCandlestickChart.Symbol);
                     var success = await anExchange.Convert(fromToCurrency.FromCurrency, fromToCurrency.ToCurrency, 0, Guid.Empty, false, TEST_MODE, associatedCandlestickChart.Precision);
-                    if (!success) continue;
-                    trade.Status = Status.COMPLETED;
-                    var currentBalance = await anExchange.GetCurrentBalance(aCoreSymbol);
+                    if (!success && !TEST_MODE) continue;
+                    var currentBalance = 0m;
+                    if(!TEST_MODE) {
+                        currentBalance = await anExchange.GetCurrentBalance(aCoreSymbol);
+                    }
                     trade.Balance = currentBalance.ToDouble();
                     trade.SellPrice = currentPrice.ToDouble();
                     trade.DateClosed = DateTime.Now;
-                    trade.Profit = trade.SellPrice - trade.PurchasePrice;
-                    trade.Update();
+                    var tradeAmount = GetTradeAmount();
+                    trade.Profit = tradeAmount/trade.PurchasePrice - tradeAmount/trade.SellPrice;
+                    trade.UpdateStatus(Status.OPEN, Status.COMPLETED);
                     Console.WriteLine($"After closing {trade.Symbol} at price of {currentPrice} with remaining {aCoreSymbol} balance = {currentBalance}");
                 }
             }
@@ -85,6 +90,8 @@ namespace Trader.Strategies {
             var distanceToSupport = Math.Abs(currentCandlestick.Close - aCandlestickChart.SupportLine);
             var distanceToResistance = Math.Abs(currentCandlestick.Close - aCandlestickChart.ResistanceLine);
             if (distanceToSupport > distanceToResistance) return false;
+            Console.WriteLine($"Found moving average trade with current candlestick MA7={currentCandlestick.MA7} and previousCandlestick MA7={previousCandlestick.MA7}" +
+                $" and current candlestick MA25={currentCandlestick.MA25} and previous candlestick MA25={previousCandlestick.MA25}");
             return true;
         }
 

@@ -1,4 +1,5 @@
 ﻿using DataAccessObjects;
+using DataTransfterObjects;
 
 namespace BusinessObjects {
     public class TradeBO : BusinessObject<TradeBO> {
@@ -16,9 +17,9 @@ namespace BusinessObjects {
 
         public TradeBO() { }
 
-        private TradeBO(string aSymbol, string anExchange, double aStopLoss, double aTakeProfit, double aPurchasePrice, double aSellPrice, string aStatus, string aCoreSymbol) {
-            Symbol = aSymbol;
+        private TradeBO(string anExchange, string aSymbol, double aStopLoss, double aTakeProfit, double aPurchasePrice, double aSellPrice, string aStatus, string aCoreSymbol) {
             Exchange = anExchange;
+            Symbol = aSymbol;
             StopLoss = aStopLoss;
             TakeProfit = aTakeProfit;
             PurchasePrice = aPurchasePrice;
@@ -41,13 +42,23 @@ namespace BusinessObjects {
         }
 
         public override void Save() {
-            throw new NotImplementedException();
+            var tradeDAO = new TradeDAO();
+            var tradeTO = TradeTO.New(Exchange, Symbol, StopLoss, TakeProfit, PurchasePrice, SellPrice, Status, Profit, CoreSymbol);
+            tradeDAO.Insert(tradeTO);
         }
 
         public override void Delete() {
             throw new NotImplementedException();
         }
-
+        public void UpdateStatus(string anOldStatus, string aNewStatus) {
+            var tradeDAO = new TradeDAO();
+            var tradeTO = tradeDAO.GetByExchangeStatusSymbol(Exchange, Status, Symbol);
+            if (tradeTO != null) {
+                var aTradeTOtoUpdate = TradeTO.New(tradeTO.RowId, tradeTO.DateTimeInsert, Exchange, Symbol, StopLoss,
+                    TakeProfit, PurchasePrice, SellPrice, aNewStatus, Profit, CoreSymbol, DateClosed);
+                tradeDAO.Update(aTradeTOtoUpdate);
+            }
+        }
         public override void Update() {
             throw new NotImplementedException();
         }

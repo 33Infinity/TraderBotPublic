@@ -11,8 +11,10 @@ namespace DataAccessObjects {
             var columnNames = "";
             var columnValues = "";
             foreach (var param in aTransferObject.Params) {
-                columnNames += $"{param.Name},";
-                columnValues += $"@{param.Name},";
+                if (param.Value != null) {
+                    columnNames += $"{param.Name},";
+                    columnValues += $"@{param.Name},";
+                }
             }
             var sql = $"INSERT INTO {aTransferObject.TableName}({columnNames.RemoveLastX(1)})VALUES({columnValues.RemoveLastX(1)})";
             DoTransaction(sql, aTransferObject.Params);
@@ -29,13 +31,16 @@ namespace DataAccessObjects {
             }
             valuesToUpdate = valuesToUpdate.RemoveLastX(1) + " WHERE ";
             var sql = $"UPDATE {aTransferObject.TableName} {valuesToUpdate} {nameof(aTransferObject.RowId)}={aTransferObject.RowId}";
+            DoTransaction(sql, aTransferObject.Params);
         }
         protected void DoTransaction(string aSqlStatement, List<Parameter> someParameters) {
             using (SqlConnection connection = new SqlConnection(_connectionString)) {
                 connection.Open();
                 using (SqlCommand cmd = new SqlCommand(aSqlStatement, connection)) {
                     foreach(var parameter in someParameters) {
-                        cmd.Parameters.AddWithValue($"@{parameter.Name}", parameter.Value);
+                        if(parameter.Value != null) {
+                            cmd.Parameters.AddWithValue($"@{parameter.Name}", parameter.Value);
+                        }
                     }
                     cmd.CommandType = CommandType.Text;
                     cmd.ExecuteNonQuery();

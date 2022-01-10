@@ -18,10 +18,36 @@ namespace DataAccessObjects {
                 var takeProfit = result.ColumnValuePairs.Find(eachPair => eachPair.Key == nameof(TradeTO.TakeProfit)).Value.ToDouble();
                 var purchasePrice = result.ColumnValuePairs.Find(eachPair => eachPair.Key == nameof(TradeTO.PurchasePrice)).Value.ToDouble();
                 var sellPrice = result.ColumnValuePairs.Find(eachPair => eachPair.Key == nameof(TradeTO.SellPrice)).Value.ToDouble();
+                var profit = result.ColumnValuePairs.Find(eachPair => eachPair.Key == nameof(TradeTO.Profit)).Value.ToDouble();
                 var coreSymbol = result.ColumnValuePairs.Find(eachPair => eachPair.Key == nameof(TradeTO.CoreSymbol)).Value;
-                tradeTOs.Add(TradeTO.New(anExchange, symbol, stopLoss, takeProfit, purchasePrice, sellPrice, aStatus, coreSymbol));
+                tradeTOs.Add(TradeTO.New(anExchange, symbol, stopLoss, takeProfit, purchasePrice, sellPrice, aStatus, profit, coreSymbol));
             }
             return tradeTOs;
+        }
+
+        public TradeTO? GetByExchangeStatusSymbol(string anExchange, string aStatus, string aSymbol) {
+            var tradeTOs = new List<TradeTO>();
+            var parameters = new List<Parameter>();
+            parameters.Add(Parameter.New(nameof(TradeTO.Exchange), anExchange));
+            parameters.Add(Parameter.New(nameof(TradeTO.Status), aStatus));
+            parameters.Add(Parameter.New(nameof(TradeTO.Symbol), aSymbol));
+            string sql = $"SELECT * from {TradeTO.TABLENAME} where {nameof(TradeTO.Exchange)} = @{nameof(TradeTO.Exchange)}" +
+                $" AND {nameof(TradeTO.Status)} = @{nameof(TradeTO.Status)}" +
+                $" AND {nameof(TradeTO.Symbol)} = @{nameof(TradeTO.Symbol)}";
+            var queryResults = Select(sql, parameters);
+            foreach (var result in queryResults) {
+                var rowId = result.ColumnValuePairs.Find(eachPair => eachPair.Key == nameof(TradeTO.RowId)).Value.ToInteger();
+                var dateTimeInsert = result.ColumnValuePairs.Find(eachPair => eachPair.Key == nameof(TradeTO.DateTimeInsert)).Value.ToDatetime();
+                var symbol = result.ColumnValuePairs.Find(eachPair => eachPair.Key == nameof(TradeTO.Symbol)).Value;
+                var stopLoss = result.ColumnValuePairs.Find(eachPair => eachPair.Key == nameof(TradeTO.StopLoss)).Value.ToDouble();
+                var takeProfit = result.ColumnValuePairs.Find(eachPair => eachPair.Key == nameof(TradeTO.TakeProfit)).Value.ToDouble();
+                var purchasePrice = result.ColumnValuePairs.Find(eachPair => eachPair.Key == nameof(TradeTO.PurchasePrice)).Value.ToDouble();
+                var sellPrice = result.ColumnValuePairs.Find(eachPair => eachPair.Key == nameof(TradeTO.SellPrice)).Value.ToDouble();
+                var profit = result.ColumnValuePairs.Find(eachPair => eachPair.Key == nameof(TradeTO.Profit)).Value.ToDouble();
+                var coreSymbol = result.ColumnValuePairs.Find(eachPair => eachPair.Key == nameof(TradeTO.CoreSymbol)).Value;
+                tradeTOs.Add(TradeTO.New(rowId, dateTimeInsert, anExchange, symbol, stopLoss, takeProfit, purchasePrice, sellPrice, aStatus, profit, coreSymbol));
+            }
+            return tradeTOs.Count > 0 ? tradeTOs[0] : null;
         }
     }
 }

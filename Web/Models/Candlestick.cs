@@ -20,7 +20,7 @@ namespace Web.Models {
             => new Candlestick(anExchange, aSymbol, anOpenTime, aCloseTime, anOpen, aClose, aHigh, aLow, aVolume, anRsi, anMA7, anMA25);
 
         private Candlestick(string anExchange, string aSymbol, DateTime anOpenTime, DateTime aCloseTime,
-            double anOpen, double aClose, double aLow, double aHigh, double aVolume, double anRsi, double anMA7, double anMA25) {
+            double anOpen, double aClose, double aHigh, double aLow, double aVolume, double anRsi, double anMA7, double anMA25) {
             Exchange = anExchange;
             Symbol = aSymbol;
             DateTimeOpen = anOpenTime;

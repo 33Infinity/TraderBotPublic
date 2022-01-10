@@ -84,7 +84,7 @@ namespace DataManager {
                     foreach (var exchange in exchanges) {
                         var tradingPairBOs = TradingPairBO.GetByExchange(exchange.Name);
                         foreach (var tradingPairBO in tradingPairBOs) {
-                            var startTime = DateTime.Now.AddMinutes(-10).ToUniversalTime();
+                            var startTime = DateTime.Now.AddMinutes(-5).ToUniversalTime();
                             var candlesticks = await exchange.GetCandleSticks(tradingPairBO.Symbol, startTime, 1, tradingPairBO.Precision);
                             foreach (var candlestick in candlesticks) {
                                 var candlestickBO = CandlestickBO.New(exchange.Name, tradingPairBO.Symbol, candlestick.DateTimeOpen, candlestick.DateTimeClose,
@@ -93,7 +93,7 @@ namespace DataManager {
                             }
                         }
                     }
-                    ThreadingUtil.WaitXMinutes(5);
+                    ThreadingUtil.WaitXMinutes(3);
                 }
                 catch (Exception ex) {
                     Console.WriteLine($"{ex.Message} + {ex.StackTrace}");
