@@ -69,7 +69,9 @@ namespace Trader.Strategies {
                     trade.SellPrice = currentPrice.ToDouble();
                     trade.DateClosed = DateTime.Now;
                     var tradeAmount = GetTradeAmount();
-                    trade.Profit = tradeAmount/trade.PurchasePrice - tradeAmount/trade.SellPrice;
+                    var profit = (tradeAmount / trade.PurchasePrice * trade.SellPrice) - tradeAmount;
+                    if(profit == (-1*tradeAmount)) profit = 0;
+                    trade.Profit = profit;
                     trade.UpdateStatus(Status.OPEN, Status.COMPLETED);
                     Console.WriteLine($"After closing {trade.Symbol} at price of {currentPrice} with remaining {aCoreSymbol} balance = {currentBalance}");
                 }
