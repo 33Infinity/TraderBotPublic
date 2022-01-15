@@ -49,7 +49,7 @@ interface Props {
     symbols: Symbol[],
 }
 
-const CandlestickChart: React.FC<Props> = (props: Props) => {
+const Candlestick: React.FC<Props> = (props: Props) => {
     const [loading, setLoading] = useState(false);
     const [candlestickLength, setCandlestickLength] = useState('5m');
     const [symbol, setSymbol] = useState('');
@@ -157,6 +157,14 @@ const CandlestickChart: React.FC<Props> = (props: Props) => {
             name: 'MA(7)',
             type: 'line',
             data: ma7Data,
+            stroke: {
+                show: true,
+                curve: 'smooth',
+                lineCap: 'butt',
+                colors: ['#F46036', '#F46036', '#F46036'],
+                width: 2,
+                dashArray: 0,
+            }
         },
         {
             name: 'MA(25)',
@@ -324,5 +332,5 @@ const CandlestickChart: React.FC<Props> = (props: Props) => {
     );
 }
 
-export default CandlestickChart;
+export default Candlestick;
 

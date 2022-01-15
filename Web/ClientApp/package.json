@@ -17,6 +17,7 @@
         "apexcharts": "^3.32.1",
         "axios": "^0.21.0",
         "bootstrap": "^4.5.3",
+        "canvasjs-react-charts": "^1.0.5",
         "connected-react-router": "^6.9.2",
         "firebase": "^8.2.0",
         "leaflet": "^1.7.1",

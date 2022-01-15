@@ -10,6 +10,7 @@ namespace DataManager {
     public class Manager {
         private const string BASESYMBOL = "USD";
         private const string ADMINUSERNAME = "ADMIN";
+
         private static void Main(string[] args) {
             GetData();
             while (true) {
@@ -58,7 +59,7 @@ namespace DataManager {
                 var missingCandlestick = exchangeCandlestickChart.Candlesticks.Find(eachCandlestick => eachCandlestick.DateTimeOpen == candlestick.Datetime);
                 if (missingCandlestick != null) {
                     var candlestickBO = CandlestickBO.New(anExchange.Name, aTradingPair.Symbol, missingCandlestick.DateTimeOpen, missingCandlestick.DateTimeClose.RoundUpToNearestXMinutes(TimeSpan.FromMinutes(1)),
-                        missingCandlestick.Open, missingCandlestick.Close, missingCandlestick.Low, missingCandlestick.High, missingCandlestick.Volume);
+                        missingCandlestick.Open, missingCandlestick.Close, missingCandlestick.Low, missingCandlestick.High, missingCandlestick.Volume, missingCandlestick.Bid, missingCandlestick.Ask);
                     candlestickBO.Save();
                 }
             }
@@ -88,7 +89,7 @@ namespace DataManager {
                             var candlesticks = await exchange.GetCandleSticks(tradingPairBO.Symbol, startTime, 1, tradingPairBO.Precision);
                             foreach (var candlestick in candlesticks) {
                                 var candlestickBO = CandlestickBO.New(exchange.Name, tradingPairBO.Symbol, candlestick.DateTimeOpen, candlestick.DateTimeClose,
-                                    candlestick.Open, candlestick.Close, candlestick.Low, candlestick.High, candlestick.Volume);
+                                    candlestick.Open, candlestick.Close, candlestick.Low, candlestick.High, candlestick.Volume, candlestick.Bid, candlestick.Ask);
                                 candlestickBO.Save();
                             }
                         }

@@ -20,7 +20,17 @@ namespace DataAccessObjects {
                 var sellPrice = result.ColumnValuePairs.Find(eachPair => eachPair.Key == nameof(TradeTO.SellPrice)).Value.ToDouble();
                 var profit = result.ColumnValuePairs.Find(eachPair => eachPair.Key == nameof(TradeTO.Profit)).Value.ToDouble();
                 var coreSymbol = result.ColumnValuePairs.Find(eachPair => eachPair.Key == nameof(TradeTO.CoreSymbol)).Value;
-                tradeTOs.Add(TradeTO.New(anExchange, symbol, stopLoss, takeProfit, purchasePrice, sellPrice, aStatus, profit, coreSymbol));
+                var volume = result.ColumnValuePairs.Find(eachPair => eachPair.Key == nameof(TradeTO.Volume)).Value.ToDouble(); ;
+                var totalVolume = result.ColumnValuePairs.Find(eachPair => eachPair.Key == nameof(TradeTO.TotalVolume)).Value.ToDouble(); ;
+                var high = result.ColumnValuePairs.Find(eachPair => eachPair.Key == nameof(TradeTO.High)).Value.ToDouble(); ;
+                var totalHigh = result.ColumnValuePairs.Find(eachPair => eachPair.Key == nameof(TradeTO.TotalHigh)).Value.ToDouble(); ;
+                var low = result.ColumnValuePairs.Find(eachPair => eachPair.Key == nameof(TradeTO.Low)).Value.ToDouble(); ;
+                var totalLow = result.ColumnValuePairs.Find(eachPair => eachPair.Key == nameof(TradeTO.TotalLow)).Value.ToDouble(); ;
+                var bid = result.ColumnValuePairs.Find(eachPair => eachPair.Key == nameof(TradeTO.Bid)).Value.ToDouble(); ;
+                var ask = result.ColumnValuePairs.Find(eachPair => eachPair.Key == nameof(TradeTO.Ask)).Value.ToDouble(); ;
+                var percentRange = result.ColumnValuePairs.Find(eachPair => eachPair.Key == nameof(TradeTO.PercentRange)).Value.ToDouble(); 
+                tradeTOs.Add(TradeTO.New(anExchange, symbol, stopLoss, takeProfit, purchasePrice, sellPrice, aStatus, profit, coreSymbol,
+                    volume, totalVolume, high, totalHigh, low, totalLow, bid, ask, percentRange));
             }
             return tradeTOs;
         }
@@ -45,7 +55,17 @@ namespace DataAccessObjects {
                 var sellPrice = result.ColumnValuePairs.Find(eachPair => eachPair.Key == nameof(TradeTO.SellPrice)).Value.ToDouble();
                 var profit = result.ColumnValuePairs.Find(eachPair => eachPair.Key == nameof(TradeTO.Profit)).Value.ToDouble();
                 var coreSymbol = result.ColumnValuePairs.Find(eachPair => eachPair.Key == nameof(TradeTO.CoreSymbol)).Value;
-                tradeTOs.Add(TradeTO.New(rowId, dateTimeInsert, anExchange, symbol, stopLoss, takeProfit, purchasePrice, sellPrice, aStatus, profit, coreSymbol));
+                var volume = result.ColumnValuePairs.Find(eachPair => eachPair.Key == nameof(TradeTO.Volume)).Value.ToDouble(); ;
+                var totalVolume = result.ColumnValuePairs.Find(eachPair => eachPair.Key == nameof(TradeTO.TotalVolume)).Value.ToDouble(); ;
+                var high = result.ColumnValuePairs.Find(eachPair => eachPair.Key == nameof(TradeTO.High)).Value.ToDouble(); ;
+                var totalHigh = result.ColumnValuePairs.Find(eachPair => eachPair.Key == nameof(TradeTO.TotalHigh)).Value.ToDouble(); ;
+                var low = result.ColumnValuePairs.Find(eachPair => eachPair.Key == nameof(TradeTO.Low)).Value.ToDouble(); ;
+                var totalLow = result.ColumnValuePairs.Find(eachPair => eachPair.Key == nameof(TradeTO.TotalLow)).Value.ToDouble(); ;
+                var bid = result.ColumnValuePairs.Find(eachPair => eachPair.Key == nameof(TradeTO.Bid)).Value.ToDouble(); ;
+                var ask = result.ColumnValuePairs.Find(eachPair => eachPair.Key == nameof(TradeTO.Ask)).Value.ToDouble(); ;
+                var percentRange = result.ColumnValuePairs.Find(eachPair => eachPair.Key == nameof(TradeTO.PercentRange)).Value.ToDouble(); ;
+                tradeTOs.Add(TradeTO.New(rowId, dateTimeInsert, anExchange, symbol, stopLoss, takeProfit, purchasePrice, sellPrice, aStatus, profit, coreSymbol,
+                    volume, totalVolume, high, totalHigh, low, totalLow, bid, ask, percentRange));
             }
             return tradeTOs.Count > 0 ? tradeTOs[0] : null;
         }

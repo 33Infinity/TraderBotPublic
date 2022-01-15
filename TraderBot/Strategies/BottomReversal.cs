@@ -38,7 +38,11 @@ namespace Trader.Strategies {
                 var fromToCurrency = CurrencyUtil.ParseFromToCurrency(aCoreSymbol, candlestickChart.Symbol);
                 var success = await anExchange.Convert(fromToCurrency.FromCurrency, fromToCurrency.ToCurrency, aTradeAmount, Guid.Empty, true, TEST_MODE, candlestickChart.Precision);
                 if (!success) continue;
-                var trade = TradeBO.New(anExchange.Name, candlestickChart.Symbol, currentPrice.ToDouble(), candlestickChart.Vwap, currentPrice.ToDouble(), 0, Status.OPEN, aCoreSymbol);
+                var candlestickLength = candlestickChart.Candlesticks.Count;
+                var currentCandleStick = candlestickChart.Candlesticks[candlestickLength - 1];
+                var trade = TradeBO.New(anExchange.Name, candlestickChart.Symbol, currentPrice.ToDouble(), candlestickChart.Vwap, currentPrice.ToDouble(), 0, Status.OPEN, aCoreSymbol,
+                    currentCandleStick.Volume, candlestickChart.Volume, currentCandleStick.High, candlestickChart.High, currentCandleStick.Low, candlestickChart.Low, currentCandleStick.Bid,
+                    currentCandleStick.Ask, candlestickChart.PercentRange);
                 trade.Save();
                 Console.WriteLine($"Successful trade for {candlestickChart.Symbol} with average volume of {candlestickChart.AverageVolume} with vwap of {candlestickChart.Vwap} with support line of {candlestickChart.SupportLine} with price of {currentPrice}");
             }

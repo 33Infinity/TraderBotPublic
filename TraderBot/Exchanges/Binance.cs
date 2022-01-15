@@ -109,9 +109,10 @@ namespace Trader.Exchanges {
             };
             if (aStartTime != null) candlestickRequest.StartTime = aStartTime;
             var apiCandleStickData = await Client.GetKlinesCandlesticks(candlestickRequest);
+            var orderBookData = await Client.GetSymbolOrderBookTicker(aSymbol);
             apiCandleStickData.Remove(apiCandleStickData[^1]);
             return apiCandleStickData.Select(apiCandleStick => CandlestickBO.New(Name, aSymbol, apiCandleStick.OpenTime, apiCandleStick.CloseTime,
-                apiCandleStick.Open.ToDouble(), apiCandleStick.Close.ToDouble(), apiCandleStick.Low.ToDouble(), apiCandleStick.High.ToDouble(), apiCandleStick.Volume.ToDouble())).ToList();
+                apiCandleStick.Open.ToDouble(), apiCandleStick.Close.ToDouble(), apiCandleStick.Low.ToDouble(), apiCandleStick.High.ToDouble(), apiCandleStick.Volume.ToDouble(), orderBookData.BidPrice.ToDouble(), orderBookData.AskPrice.ToDouble())).ToList();
         }
 
         private KlineInterval MapKlineInterval(int anInterval) {
