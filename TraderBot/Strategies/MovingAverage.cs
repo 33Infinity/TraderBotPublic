@@ -59,7 +59,6 @@ namespace Trader.Strategies {
             foreach (var trade in someOpenTrades) {
                 var associatedCandlestickChart = someCandlestickCharts.Find(eachCandlestickChart => eachCandlestickChart.Symbol == trade.Symbol);
                 if (associatedCandlestickChart == null || associatedCandlestickChart.Candlesticks.Count == 0) continue;
-                
                 var currentPrice = await anExchange.GetSymbolPrice(trade.Symbol);
                 if (Sell(associatedCandlestickChart, currentPrice.ToDouble(), trade)) {
                     var fromToCurrency = CurrencyUtil.ParseFromToCurrency(aCoreSymbol, associatedCandlestickChart.Symbol);
@@ -73,7 +72,9 @@ namespace Trader.Strategies {
                     trade.SellPrice = currentPrice.ToDouble();
                     trade.DateClosed = DateTime.Now;
                     var tradeAmount = GetTradeAmount();
-                    var profit = (tradeAmount / trade.PurchasePrice * trade.SellPrice) - tradeAmount;
+                    //var profit = (tradeAmount / trade.PurchasePrice * trade.SellPrice) - tradeAmount;
+                    var shares = tradeAmount / trade.PurchasePrice;
+                    var profit = (shares * trade.SellPrice) - tradeAmount;
                     if(profit == (-1*tradeAmount)) profit = 0;
                     trade.Profit = profit;
                     trade.UpdateStatus(Status.OPEN, Status.COMPLETED);
@@ -88,16 +89,17 @@ namespace Trader.Strategies {
             if (candlestickLength <= 14) return false;
             var currentCandlestick = aCandlestickChart.Candlesticks[^1];
             var previousCandlestick = aCandlestickChart.Candlesticks[^2];
-            if (currentCandlestick.MA7 < currentCandlestick.MA25) return false;
-            if(currentCandlestick.MA7 < previousCandlestick.MA7) return false;
-            if(currentCandlestick.MA25 < previousCandlestick.MA25) return false;
+            if (currentCandlestick.MovingAverageByPeriod(7).Value < currentCandlestick.MovingAverageByPeriod(25).Value) return false;
+            if(currentCandlestick.MovingAverageByPeriod(7).Value < previousCandlestick.MovingAverageByPeriod(7).Value) return false;
+            if(currentCandlestick.MovingAverageByPeriod(25).Value < previousCandlestick.MovingAverageByPeriod(25).Value) return false;
             var volumeThreshold = aCandlestickChart.AverageVolume;
             if (currentCandlestick.Volume < volumeThreshold) return false;
             var distanceToSupport = Math.Abs(currentCandlestick.Close - aCandlestickChart.SupportLine);
             var distanceToResistance = Math.Abs(currentCandlestick.Close - aCandlestickChart.ResistanceLine);
             if (distanceToSupport > distanceToResistance) return false;
-            Console.WriteLine($"Found moving average trade with current candlestick MA7={currentCandlestick.MA7} and previousCandlestick MA7={previousCandlestick.MA7}" +
-                $" and current candlestick MA25={currentCandlestick.MA25} and previous candlestick MA25={previousCandlestick.MA25}");
+            var bidAskDifference = currentCandlestick.Ask - currentCandlestick.Bid;
+            Console.WriteLine($"Found moving average trade with current candlestick MA7={currentCandlestick.MovingAverageByPeriod(7).Value} and previousCandlestick MA7={previousCandlestick.MovingAverageByPeriod(7).Value}" +
+                $" and current candlestick MA25={currentCandlestick.MovingAverageByPeriod(25).Value} and previous candlestick MA25={previousCandlestick.MovingAverageByPeriod(25).Value}");
             return true;
         }
 
@@ -106,7 +108,7 @@ namespace Trader.Strategies {
             if (aCurrentPrice < aTrade.StopLoss) return true;
             var currentCandlestick = aCandlestickChart.Candlesticks[^1];
             var previousCandlestick = aCandlestickChart.Candlesticks[^2];
-            if (currentCandlestick.MA7 < currentCandlestick.MA25) return true;
+            if (currentCandlestick.MovingAverageByPeriod(7).Value < currentCandlestick.MovingAverageByPeriod(25).Value) return true;
             return false;
         }
 

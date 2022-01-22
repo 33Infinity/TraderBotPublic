@@ -1,4 +1,6 @@
 ﻿using System;
+using System.Collections.Generic;
+using BusinessObjects.Models;
 
 namespace Web.Models {
     public class Candlestick {
@@ -12,15 +14,14 @@ namespace Web.Models {
         public double High { get; set; }
         public double Volume { get; set; }
         public double Rsi { get; set; }
-        public double MA7 { get; set; }
-        public double MA25 { get; set; }
+        public List<MovingAverage> MovingAverages { get; set; } = new List<MovingAverage>();
 
         public static Candlestick New(string anExchange, string aSymbol, DateTime anOpenTime, DateTime aCloseTime, double anOpen, double aClose,
-            double aLow, double aHigh, double aVolume, double anRsi, double anMA7, double anMA25)
-            => new Candlestick(anExchange, aSymbol, anOpenTime, aCloseTime, anOpen, aClose, aHigh, aLow, aVolume, anRsi, anMA7, anMA25);
+            double aLow, double aHigh, double aVolume, double anRsi, List<MovingAverage> someMovingAverages)
+            => new Candlestick(anExchange, aSymbol, anOpenTime, aCloseTime, anOpen, aClose, aHigh, aLow, aVolume, anRsi, someMovingAverages);
 
         private Candlestick(string anExchange, string aSymbol, DateTime anOpenTime, DateTime aCloseTime,
-            double anOpen, double aClose, double aHigh, double aLow, double aVolume, double anRsi, double anMA7, double anMA25) {
+            double anOpen, double aClose, double aHigh, double aLow, double aVolume, double anRsi, List<MovingAverage> someMovingAverages) {
             Exchange = anExchange;
             Symbol = aSymbol;
             DateTimeOpen = anOpenTime;
@@ -31,8 +32,7 @@ namespace Web.Models {
             High = aHigh;
             Volume = aVolume;
             Rsi = anRsi;
-            MA7 = anMA7;
-            MA25 = anMA25;
+            MovingAverages = someMovingAverages;
         }
     }
 }

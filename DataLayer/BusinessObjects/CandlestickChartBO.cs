@@ -1,5 +1,6 @@
 ﻿using Utilities;
 using DataAccessObjects;
+using BusinessObjects.Models;
 
 namespace BusinessObjects {
     public class CandlestickChartBO : BusinessObject<CandlestickChartBO> {
@@ -105,10 +106,13 @@ namespace BusinessObjects {
                     var rs = averageGain / averageLoss;
                     rsi = 100 - (100 / (1 + rs));
                 }
-                var ma7 = CalculateMovingAverageForPreviousXPeriods(candlestickBOs, 7);
-                var ma25 = CalculateMovingAverageForPreviousXPeriods(candlestickBOs, 25);
+                var movingAverages = new List<MovingAverage>();
+                movingAverages.Add(MovingAverage.New(7, CalculateMovingAverageForPreviousXPeriods(candlestickBOs, 7)));
+                movingAverages.Add(MovingAverage.New(21, CalculateMovingAverageForPreviousXPeriods(candlestickBOs, 21)));
+                movingAverages.Add(MovingAverage.New(77, CalculateMovingAverageForPreviousXPeriods(candlestickBOs, 77)));
+                movingAverages.Add(MovingAverage.New(230, CalculateMovingAverageForPreviousXPeriods(candlestickBOs, 230)));
                 candlestickBOs.Add(CandlestickBO.New(anExchange, symbol, openDate, closeDate,
-                    openPrice, closePrice, low, high, volume, bid, ask, rsi, ma7, ma25));
+                    openPrice, closePrice, low, high, volume, bid, ask, rsi, movingAverages));
             }
             if(candlestickBOs.Count == 0) return new CandlestickChartBO();
             return New(aSymbol, candlestickBOs, aPrecision, anInterval);

@@ -1,4 +1,5 @@
-﻿using DataAccessObjects;
+﻿using BusinessObjects.Models;
+using DataAccessObjects;
 using DataTransfterObjects;
 
 namespace BusinessObjects {
@@ -15,8 +16,7 @@ namespace BusinessObjects {
         public double Bid { get; set; }
         public double Ask { get; set; }
         public double Rsi { get; set; }
-        public double MA7 { get; set; }
-        public double MA25 { get; set; }
+        public List<MovingAverage> MovingAverages { get; set; } = new List<MovingAverage>();
         public bool Bearish => Open > Close;
         public bool Bullish => Open < Close;
 
@@ -40,6 +40,8 @@ namespace BusinessObjects {
                 candlestickTO.Closing = Close;
                 candlestickTO.Low = Low;
                 candlestickTO.High = High;
+                candlestickTO.Bid = Bid;
+                candlestickTO.Ask = Ask;
                 candlestickDAO.Update(candlestickTO);
             }
         }
@@ -52,8 +54,8 @@ namespace BusinessObjects {
             => new CandlestickBO(anExchange, aSymbol, anOpenTime, aCloseTime, anOpen, aClose, aHigh, aLow, aVolume, aBid, anAsk);
 
         public static CandlestickBO New(string anExchange, string aSymbol, DateTime anOpenTime, DateTime aCloseTime, double anOpen, double aClose,
-            double aLow, double aHigh, double aVolume, double aBid, double anAsk, double anRsi, double anMA7, double anMA25)
-            => new CandlestickBO(anExchange, aSymbol, anOpenTime, aCloseTime, anOpen, aClose, aHigh, aLow, aVolume, aBid, anAsk, anRsi, anMA7, anMA25);
+            double aLow, double aHigh, double aVolume, double aBid, double anAsk, double anRsi, List<MovingAverage> someMovingAverages)
+            => new CandlestickBO(anExchange, aSymbol, anOpenTime, aCloseTime, anOpen, aClose, aHigh, aLow, aVolume, aBid, anAsk, anRsi, someMovingAverages);
         private CandlestickBO(string anExchange, string aSymbol, DateTime anOpenTime, DateTime aCloseTime, double anOpen, double aClose, double aLow, double aHigh, double aVolume, double aBid, double anAsk) {
             Exchange = anExchange;
             Symbol = aSymbol;
@@ -69,7 +71,7 @@ namespace BusinessObjects {
         }
 
         private CandlestickBO(string anExchange, string aSymbol, DateTime anOpenTime, DateTime aCloseTime, double anOpen, double aClose,
-            double aLow, double aHigh, double aVolume, double aBid, double anAsk, double anRsi, double anMA7, double anMA25) {
+            double aLow, double aHigh, double aVolume, double aBid, double anAsk, double anRsi, List<MovingAverage> someMovingAverages) {
             Exchange = anExchange;
             Symbol = aSymbol;
             DateTimeOpen = anOpenTime;
@@ -82,8 +84,7 @@ namespace BusinessObjects {
             Bid = aBid;
             Ask = anAsk;
             Rsi = anRsi;
-            MA7 = anMA7;
-            MA25 = anMA25;
+            MovingAverages = someMovingAverages;
         }
 
         public static void DeletePriorToDateByExchange(string anExchange, DateTime aDateTime) {
@@ -95,5 +96,7 @@ namespace BusinessObjects {
                 candlestickDAO.Delete(candlestickTO);
             }
         }
+
+        public MovingAverage MovingAverageByPeriod(int aPeriod) => MovingAverages.First(eachAverage => eachAverage.Periods == aPeriod);
     }
 }
