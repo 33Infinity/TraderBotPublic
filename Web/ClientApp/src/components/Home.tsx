@@ -16,8 +16,8 @@ const Home: React.FC = () => {
     const [symbols, setSymbols] = useState<Symbol[]>([])
     return (
         <div>
-            {/*<CandlestickChart symbols={symbols}/>*/}
-            <CandlestickChartTest/>
+            <CandlestickChart symbols={symbols}/>
+            {/*<CandlestickChartTest/>*/}
         </div>
     );
 }

@@ -4,7 +4,7 @@ import { CanvasJSChart } from 'canvasjs-react-charts';
 const CandlestickTest: React.FC = () => {
 	const options = {
 		animationEnabled: true,
-		theme: "light2", // "light1", "light2", "dark1", "dark2"
+		theme: "dark1", // "light1", "light2", "dark1", "dark2"
 		exportEnabled: true,
 		subtitles: [{
 			text: "All Prices are in USD"
@@ -16,23 +16,18 @@ const CandlestickTest: React.FC = () => {
 			prefix: "$",
 			title: "Price"
 		},
-		axisY2: {
-			prefix: "$",
-			suffix: "bn",
-			title: "Revenue & Income",
-			tickLength: 0
-		},
 		toolTip: {
 			shared: true
 		},
 		legend: {
-			reversed: true,
 			cursor: "pointer",
 		},
 		data: [{
 			type: "candlestick",
 			showInLegend: true,
 			name: "Stock Price",
+			risingColor: "green",
+			fallingColor: "red",
 			yValueFormatString: "$#,##0.00",
 			xValueFormatString: "MMMM",
 			dataPoints: [   // Y: [Open, High ,Low, Close]
@@ -54,7 +49,6 @@ const CandlestickTest: React.FC = () => {
 			type: "line",
 			showInLegend: true,
 			name: "Net Income",
-			axisYType: "secondary",
 			yValueFormatString: "$#,##0.00bn",
 			xValueFormatString: "MMMM",
 			dataPoints: [
@@ -68,7 +62,6 @@ const CandlestickTest: React.FC = () => {
 			type: "line",
 			showInLegend: true,
 			name: "Total Revenue",
-			axisYType: "secondary",
 			yValueFormatString: "$#,##0.00bn",
 			xValueFormatString: "MMMM",
 			dataPoints: [
@@ -79,6 +72,16 @@ const CandlestickTest: React.FC = () => {
 			]
 		}]
 	}
+
+	
+	let dataSeries;
+	for (var i = 0; i < options.data.length; i++) {
+		dataSeries = options.data[i];
+		for (var j = 0; j < dataSeries.dataPoints.length; j++) {
+			dataSeries.dataPoints[j].color = (dataSeries.dataPoints[j].y[0] <= dataSeries.dataPoints[j].y[3]) ? (dataSeries.risingColor ? dataSeries.risingColor : dataSeries.color) : (dataSeries.fallingColor ? dataSeries.fallingColor : dataSeries.color);
+		}
+	}
+
     return (
         <div>
             <p>Test</p>

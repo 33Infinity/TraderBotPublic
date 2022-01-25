@@ -14,7 +14,7 @@ namespace Web.Controllers {
                 candlesticks.Add(Candlestick.New(anExchange, aSymbol, candlestick.DateTimeOpen, candlestick.DateTimeClose,
                     candlestick.Open, candlestick.Close, candlestick.Low, candlestick.High, candlestick.Volume, candlestick.Rsi, candlestick.MovingAverages));
             }
-            return CandlestickChart.New(anExchange, aSymbol, candlesticks, candlestickChartBO.SupportLine, candlestickChartBO.ResistanceLine);
+            return CandlestickChart.New(anExchange, aSymbol, candlesticks, candlestickChartBO.SupportLine, candlestickChartBO.ResistanceLine, candlestickChartBO.High, candlestickChartBO.Low);
         }
 
         [HttpGet("~/api/Exchange/getsymbols")]

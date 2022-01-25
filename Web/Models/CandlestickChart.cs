@@ -7,14 +7,18 @@ namespace Web.Models {
         public double SupportLine { get; set; }
         public double ResistanceLine { get; set; }
         public List<Candlestick> Candlesticks {  get; set; }
-        private CandlestickChart(string anExchange, string aSymbol, List<Candlestick> someCandlesticks, double aSupportLine, double aResistanceLine) {
+        public double High { get; set; }
+        public double Low { get; set; }
+        private CandlestickChart(string anExchange, string aSymbol, List<Candlestick> someCandlesticks, double aSupportLine, double aResistanceLine, double aHigh, double aLow) {
             Exchange = anExchange;
             Symbol = aSymbol;
             Candlesticks = someCandlesticks;
             SupportLine = aSupportLine;
             ResistanceLine = aResistanceLine;
+            High = aHigh;
+            Low = aLow;
         }
-        public static CandlestickChart New(string anExchange, string aSymbol, List<Candlestick> someCandlesticks, double aSupportLine, double aResistanceLine) 
-            => new CandlestickChart(anExchange, aSymbol, someCandlesticks, aSupportLine, aResistanceLine);
+        public static CandlestickChart New(string anExchange, string aSymbol, List<Candlestick> someCandlesticks, double aSupportLine, double aResistanceLine, double aHigh, double aLow) 
+            => new CandlestickChart(anExchange, aSymbol, someCandlesticks, aSupportLine, aResistanceLine, aHigh, aLow);
     }
 }

@@ -1,4 +1,6 @@
-﻿export default class Candlestick {
+﻿import MovingAverage from './MovingAverage';
+
+export default class Candlestick {
     dateTimeOpen: Date;
     dateTimeClose: Date;
     open: number;
@@ -7,8 +9,7 @@
     high: number;
     volume: number;
     rsi: number;
-    ma7: number;
-    ma25: number;
+    movingAverages: MovingAverage[];
 
     private constructor(
         aDateTimeOpen: Date,
@@ -19,8 +20,7 @@
         aHigh: number,
         aVolume: number,
         anRsi: number,
-        anMA7: number,
-        anMA25: number,
+        someMovingAverages: MovingAverage[],
     ) {
         this.dateTimeOpen = aDateTimeOpen;
         this.dateTimeClose = aDateTimeClose;
@@ -30,8 +30,7 @@
         this.high = aHigh;
         this.volume = aVolume;
         this.rsi = anRsi;
-        this.ma7 = anMA7;
-        this.ma25 = anMA25;
+        this.movingAverages = someMovingAverages;
     }
 
     static new(
@@ -44,8 +43,8 @@
         aVolume: number,
         anRsi: number,
         anMA7: number,
-        anMA25: number,
+        someMovingAverages: MovingAverage[],
     ): Candlestick {
-        return new Candlestick(aDateTimeOpen, aDateTimeClose, anOpening, aClosing, aLow, aHigh, aVolume, anRsi, anMA7, anMA25);
+        return new Candlestick(aDateTimeOpen, aDateTimeClose, anOpening, aClosing, aLow, aHigh, aVolume, anRsi, someMovingAverages);
     }
 }

@@ -6,6 +6,8 @@ export default class CandlestickChart {
     candlesticks: Candlestick[];
     supportLine: number;
     resistanceLine: number;
+    high: number;
+    low: number;
 
     private constructor(
         anExchange: string,
@@ -13,12 +15,16 @@ export default class CandlestickChart {
         someCandlesticks: Candlestick[],
         aSupportLine: number,
         aResistanceLine: number,
+        aHigh: number,
+        aLow: number,
     ) {
         this.exchange = anExchange;
         this.symbol = aSymbol;
         this.candlesticks = someCandlesticks;
         this.supportLine = aSupportLine;
         this.resistanceLine = aResistanceLine;
+        this.high = aHigh;
+        this.low = aLow;
     }
 
     static new(
@@ -26,12 +32,14 @@ export default class CandlestickChart {
         aSymbol: string,
         someCandlesticks: Candlestick[],
         aSupportLine: number,
-        aResistanceLine: number
+        aResistanceLine: number,
+        aHigh: number,
+        aLow: number,
     ): CandlestickChart {
-        return new CandlestickChart(anExchange, aSymbol, someCandlesticks, aSupportLine, aResistanceLine);
+        return new CandlestickChart(anExchange, aSymbol, someCandlesticks, aSupportLine, aResistanceLine, aHigh, aLow);
     }
 
     static empty(): CandlestickChart {
-        return new CandlestickChart('', '', [], 0, 0);
+        return new CandlestickChart('', '', [], 0, 0, 0, 0);
     }
 }

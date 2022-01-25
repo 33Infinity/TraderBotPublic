@@ -1,16 +1,16 @@
 ﻿import ArrayUtils from '../../utils/Array';
 import CandlestickChartModel from '../../models/CandlestickChart';
+import Checkbox from '@mui/material/Checkbox';
 import ExchangeService from '../../services/Exchange';
 import Grid from '@mui/material/Grid';
 import IconButton from '@mui/material/IconButton';
 import moment from 'moment';
-import React, { useState } from 'react';
-import ReactApexChart from "react-apexcharts";
+import React, { useState, useRef, useEffect } from 'react';
 import 'react-loading-skeleton/dist/skeleton.css';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import Skeleton from 'react-loading-skeleton';
 import Symbol from '../../models/Symbol';
-import { ApexOptions } from 'apexcharts';
+import { CanvasJSChart } from 'canvasjs-react-charts';
 import { SingleSelect } from 'react-select-material-ui';
 
 const candlestickLengths: string[] = ['1m', '5m', '15m', '1h'];
@@ -57,20 +57,25 @@ const Candlestick: React.FC<Props> = (props: Props) => {
     const [precision, setPrecision] = useState(0);
     const [candlestickChart, setCandlestickChart] = useState<CandlestickChartModel>(CandlestickChartModel.empty);
 
-
     const { symbols } = props;
     const symbolOptions = symbols.filter(eachSymbol => eachSymbol.exchange === exchange).map(eachSymbol => eachSymbol.name).sort();
     const exchangeOptions = symbols.map(eachSymbol => eachSymbol.exchange).filter(ArrayUtils.onlyUnique);
 
     const exchangeChange = (value: string) => setExchange(value);
-    const symbolChange = (value: string) => {
-        let foundPrecision = symbols.find(eachSymbol => eachSymbol.name === value)?.precision;
+    const rerender = (symbol: string) => {
+        let foundPrecision = symbols.find(eachSymbol => eachSymbol.name === symbol)?.precision;
         foundPrecision = foundPrecision ? foundPrecision : 0;
         setPrecision(foundPrecision);
-        setSymbol(value);
-        fetchCandlestickData(exchange, value, foundPrecision, candlestickLength);
+        fetchCandlestickData(exchange, symbol, foundPrecision, candlestickLength);
     }
-    const candlestickLengthChange = (value: string) => setCandlestickLength(value);
+    const symbolChange = (value: string) => {
+        setSymbol(value);
+        rerender(value);
+    }
+    const candlestickLengthChange = (value: string) => {
+        setCandlestickLength(value);
+        rerender(symbol);
+    }
 
     async function fetchCandlestickData(anExchange: string, aSymbol: string, aPrecision: number, aCandlestickLength: string) {
         let candlestickChart: CandlestickChartModel = CandlestickChartModel.empty();
@@ -88,9 +93,21 @@ const Candlestick: React.FC<Props> = (props: Props) => {
         fetchCandlestickData(exchange, symbol, precision, candlestickLength);
     }
 
-    const data = candlestickChart.candlesticks.map(eachCandlestick => {
+    function formatXDate(aValue) {
+        return new Date(`${moment.utc(aValue).local().format("YYYY-MM-DDTHH:mm:ss.000")}Z`);
+    }
+
+    function getChartMinYAxisValue() {
+        return Math.min(candlestickChart.low, candlestickChart.supportLine);
+    }
+
+    function getChartMaxYAxisValue() {
+        return Math.max(candlestickChart.high, candlestickChart.resistanceLine);
+    }
+
+    const candlestickData = candlestickChart.candlesticks.map(eachCandlestick => {
         return {
-            x: moment.utc(eachCandlestick.dateTimeOpen).local(),
+            x: formatXDate(eachCandlestick.dateTimeOpen),
             y: [eachCandlestick.open, eachCandlestick.high, eachCandlestick.low, eachCandlestick.close]
         }
     });
@@ -98,7 +115,7 @@ const Candlestick: React.FC<Props> = (props: Props) => {
     const supportLine = candlestickChart.supportLine;
     const supportLineData = candlestickChart.candlesticks.map(eachCandlestick => {
         return {
-            x: moment.utc(eachCandlestick.dateTimeOpen).local(),
+            x: formatXDate(eachCandlestick.dateTimeOpen),
             y: supportLine
         }
     });
@@ -106,172 +123,110 @@ const Candlestick: React.FC<Props> = (props: Props) => {
     const resistancetLine = candlestickChart.resistanceLine;
     const resistanceLineData = candlestickChart.candlesticks.map(eachCandlestick => {
         return {
-            x: moment.utc(eachCandlestick.dateTimeOpen).local(),
+            x: formatXDate(eachCandlestick.dateTimeOpen),
             y: resistancetLine
         }
     });
 
     const ma7Data = candlestickChart.candlesticks.filter(eachCandlestick=>eachCandlestick['mA7']>0).map(eachCandlestick => {
         return {
-            x: moment.utc(eachCandlestick.dateTimeOpen).local(),
+            x: formatXDate(eachCandlestick.dateTimeOpen),
             y: eachCandlestick['mA7']
         }
     });
 
     const ma25Data = candlestickChart.candlesticks.filter(eachCandlestick => eachCandlestick['mA25'] > 0).map(eachCandlestick => {
         return {
-            x: moment.utc(eachCandlestick.dateTimeOpen).local(),
+            x: formatXDate(eachCandlestick.dateTimeOpen),
             y: eachCandlestick['mA25']
         }
     });
 
     const volumeData = candlestickChart.candlesticks.map(eachCandlestick => {
         return {
-            x: moment.utc(eachCandlestick.dateTimeOpen).local(),
+            x: formatXDate(eachCandlestick.dateTimeOpen),
             y: eachCandlestick.volume
         }
     });
 
     const rsiData = candlestickChart.candlesticks.map(eachCandlestick => {
         return {
-            x: moment.utc(eachCandlestick.dateTimeOpen).local(),
+            x: formatXDate(eachCandlestick.dateTimeOpen),
             y: eachCandlestick.rsi
         }
     });
 
-    const candlestickSeries = [{
-            type: 'candlestick',
-            data: data,
+    const candlestickOptions = {
+        animationEnabled: true,
+        theme: "dark1", // "light1", "light2", "dark1", "dark2"
+        exportEnabled: true,
+        subtitles: [{
+            text: "All Prices are in USD"
+        }],
+        axisX: {
+            intervalType: "minute",
+            valueFormatString: "HH:mm",
         },
-        {
-            name: 'Support Line',
-            type: 'line',
-            data: supportLineData,
+        axisY: {
+            prefix: "$",
+            minimum: getChartMinYAxisValue(),
+            maximum: getChartMaxYAxisValue(),
         },
-        {
-            name: 'Resistance Line',
-            type: 'line',
-            data: resistanceLineData,
-        },
-        {
-            name: 'MA(7)',
-            type: 'line',
-            data: ma7Data,
-            stroke: {
-                show: true,
-                curve: 'smooth',
-                lineCap: 'butt',
-                colors: ['#F46036', '#F46036', '#F46036'],
-                width: 2,
-                dashArray: 0,
-            }
-        },
-        {
-            name: 'MA(25)',
-            type: 'line',
-            data: ma25Data,
-        },
-    ];
-
-    const volumeSeries = [{
-            name: 'Volume',
-            type: 'bar',
-            data: volumeData,
-        }
-    ];
-
-    const rsiSeries = [{
-            name: 'RSI',
-            type: 'line',
-            data: rsiData,
-        }
-    ]
-
-    const candlestickOptions: ApexOptions = {
-        chart: {
-            height: 350,
-            type: 'line',
-        },
-        title: {
-            text: '',
-            align: 'left'
-        },
-        stroke: {
-            width: [2, 1]
-        },
-        xaxis: {
-            type: 'datetime',
-            labels: {
-                datetimeUTC: false,
-            }
+        toolTip: {
+            shared: true
         },
         legend: {
-            show: false,
+            cursor: "pointer",
         },
-        tooltip: {
-            shared: false,
-            custom: [function ({ seriesIndex, dataPointIndex, w }) {
-                var o = w.globals.seriesCandleO[seriesIndex][dataPointIndex]
-                var h = w.globals.seriesCandleH[seriesIndex][dataPointIndex]
-                var l = w.globals.seriesCandleL[seriesIndex][dataPointIndex]
-                var c = w.globals.seriesCandleC[seriesIndex][dataPointIndex]
-                var d = moment(w.globals.seriesX[seriesIndex][dataPointIndex]).format('HH:mm')
-                return (
-                    `<div>Open: ${o}</div>
-                    <div>High: ${h}</div>
-                    <div>Low: ${l}</div>
-                    <div>Close: ${c}</div>
-                    <div>Time: ${d}</div>
-                    `
-                )
-            }]
+        data: [{
+            type: "candlestick",
+            showInLegend: false,
+            risingColor: "green",
+            fallingColor: "red",
+            yValueFormatString: "$#,##0.000000000",
+            dataPoints: candlestickData,
         },
-    };
+        {
+            type: "line",
+            showInLegend: false,
+            name: "SupportLine",
+            dataPoints: supportLineData,
+        },
+        {
+            type: "line",
+            showInLegend: false,
+            name: "ResistanceLine",
+            dataPoints: resistanceLineData,
+        }],
+    }
 
-    const volumeOptions: ApexOptions = {
-        chart: {
-            height: 350,
-            type: 'bar',
-        },
-        title: {
-            text: 'Volume',
-            align: 'left'
-        },
-        xaxis: {
-            type: 'datetime',
-            labels: {
-                datetimeUTC: false,
-            }
-        },
-        legend: {
-            show: false,
-        },
-        dataLabels: {
-            enabled: false,
+
+    let dataSeries;
+    for (var i = 0; i < candlestickOptions.data.length; i++) {
+        dataSeries = candlestickOptions.data[i];
+        for (var j = 0; j < dataSeries.dataPoints.length; j++) {
+            dataSeries.dataPoints[j].color = (dataSeries.dataPoints[j].y[0] <= dataSeries.dataPoints[j].y[3]) ? (dataSeries.risingColor ? dataSeries.risingColor : dataSeries.color) : (dataSeries.fallingColor ? dataSeries.fallingColor : dataSeries.color);
         }
     }
 
-    const rsiOptions: ApexOptions = {
-        chart: {
-            height: 350,
-            type: 'line',
+    const rsiOptions = {
+        animationEnabled: true,
+        theme: "dark1", // "light1", "light2", "dark1", "dark2"
+        exportEnabled: true,
+        axisX: {
+            intervalType: "minute",
+            valueFormatString: "HH:mm",
         },
-        title: {
-            text: 'RSI',
-            align: 'left'
+        axisY: {
+            minimum: 0,
+            maximum: 100,
         },
-        xaxis: {
-            type: 'datetime',
-            labels: {
-                datetimeUTC: false,
-            }
-        },
-        legend: {
-            show: false,
-        },
-        dataLabels: {
-            enabled: false,
-        }
+        data: [{
+            type: "column",
+            showInLegend: false,
+            color: "blue",
+            dataPoints: rsiData,
+        }],
     }
         
     return (
@@ -300,30 +255,19 @@ const Candlestick: React.FC<Props> = (props: Props) => {
                 <div>
                     {candlestickChart.candlesticks.length > 0 &&
                         <div>
-                            <div>
-                                <ReactApexChart
-                                    series={candlestickSeries}
-                                    options={candlestickOptions}
-                                    type="candlestick"
-                                    height={550}
-                                />
-                            </div>
-                            <div>
-                                <ReactApexChart
-                                    series={volumeSeries}
-                                    options={volumeOptions}
-                                    type="bar"
-                                    height={350}
-                                />
-                            </div>
-                            <div>
-                                <ReactApexChart
-                                    series={rsiSeries}
-                                    options={rsiOptions}
-                                    type="line"
-                                    height={350}
-                                />
-                            </div>
+                            <Grid container>
+                                <h1>Binance Data</h1>
+                                <Grid xs={12}>
+                                    <CanvasJSChart options={candlestickOptions} />
+                                </Grid>
+                            </Grid>
+                            <Grid container>
+                                <h1>RSI</h1>
+                                <Grid xs={12}>
+                                    <CanvasJSChart options={rsiOptions} />
+                                </Grid>
+                                <Checkbox value={"MA(7)"} checked={true}/>
+                            </Grid>
                         </div>
                     }
                 </div >}
