@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using BusinessObjects;
+using Newtonsoft.Json;
 using Trader.Exchanges;
 using Utilities;
 
@@ -10,6 +11,7 @@ namespace DataManager {
     public class Manager {
         private const string BASESYMBOL = "USD";
         private const string ADMINUSERNAME = "ADMIN";
+
 
         private static void Main(string[] args) {
             GetData();
@@ -21,7 +23,7 @@ namespace DataManager {
         }
 
         private static async void FillInGaps() {
-            Console.WriteLine("Filling in gaps");
+            Console.WriteLine("Starting Filling in gaps");
             var exchanges = new List<Exchange>();
             await InitializeExchanges(exchanges, BASESYMBOL);
             foreach (var exchange in exchanges) {
@@ -43,6 +45,7 @@ namespace DataManager {
                     FillInGaps(exchange, missingCandlestickData, tradingPairBO);
                 }
             }
+            Console.WriteLine("Ending Filling in gaps");
         }
 
         private static async void FillInGaps(Exchange anExchange, List<MissingCandlestickData> someMissingCandlestickData, TradingPairBO aTradingPair) {
@@ -67,20 +70,21 @@ namespace DataManager {
  
 
         private static async void CleanUpHistoricalData() {
-            Console.WriteLine("Cleaning up historical data");
+            Console.WriteLine("Starting Cleaning up historical data");
             var exchanges = new List<Exchange>();
             await InitializeExchanges(exchanges, BASESYMBOL);
             var thresholdDate = DateTime.Now.AddDays(-7);
             foreach (var exchange in exchanges) {
                 CandlestickBO.DeletePriorToDateByExchange(exchange.Name, thresholdDate);   
             }
+            Console.WriteLine("Ending Cleaning up historical data");
         }
 
         private static async void GetData() {
             var exchanges = new List<Exchange>();
             await InitializeExchanges(exchanges, BASESYMBOL);
             while (true) {
-                Console.WriteLine("Getting Data");
+                Console.WriteLine("Starting Getting Data");
                 try {
                     foreach (var exchange in exchanges) {
                         var tradingPairBOs = TradingPairBO.GetByExchange(exchange.Name);
@@ -94,6 +98,7 @@ namespace DataManager {
                             }
                         }
                     }
+                    Console.WriteLine("Ending Getting Data");
                     ThreadingUtil.WaitXMinutes(3);
                 }
                 catch (Exception ex) {

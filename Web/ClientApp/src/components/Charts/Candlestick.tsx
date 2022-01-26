@@ -6,10 +6,12 @@ import Grid from '@mui/material/Grid';
 import IconButton from '@mui/material/IconButton';
 import moment from 'moment';
 import React, { useState, useRef, useEffect } from 'react';
+import ReactApexChart from "react-apexcharts";
 import 'react-loading-skeleton/dist/skeleton.css';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import Skeleton from 'react-loading-skeleton';
 import Symbol from '../../models/Symbol';
+import { ApexOptions } from 'apexcharts';
 import { CanvasJSChart } from 'canvasjs-react-charts';
 import { SingleSelect } from 'react-select-material-ui';
 
@@ -209,25 +211,64 @@ const Candlestick: React.FC<Props> = (props: Props) => {
         }
     }
 
-    const rsiOptions = {
-        animationEnabled: true,
-        theme: "dark1", // "light1", "light2", "dark1", "dark2"
-        exportEnabled: true,
-        axisX: {
-            intervalType: "minute",
-            valueFormatString: "HH:mm",
+    const volumeOptions: ApexOptions = {
+        chart: {
+            height: 350,
+            type: 'bar',
         },
-        axisY: {
-            minimum: 0,
-            maximum: 100,
+        title: {
+            text: 'Volume',
+            align: 'left'
         },
-        data: [{
-            type: "column",
-            showInLegend: false,
-            color: "blue",
-            dataPoints: rsiData,
-        }],
+        xaxis: {
+            type: 'datetime',
+            labels: {
+                datetimeUTC: false,
+            }
+        },
+        legend: {
+            show: false,
+        },
+        dataLabels: {
+            enabled: false,
+        }
     }
+
+    const rsiOptions: ApexOptions = {
+        chart: {
+            height: 350,
+            type: 'line',
+        },
+        title: {
+            text: 'RSI',
+            align: 'left'
+        },
+        xaxis: {
+            type: 'datetime',
+            labels: {
+                datetimeUTC: false,
+            }
+        },
+        legend: {
+            show: false,
+        },
+        dataLabels: {
+            enabled: false,
+        }
+    }
+
+    const volumeSeries = [{
+        name: 'Volume',
+        type: 'bar',
+        data: volumeData,
+    }
+    ];
+
+    const rsiSeries = [{
+        name: 'RSI',
+        type: 'line',
+        data: rsiData,
+    }]
         
     return (
         <div>
@@ -261,13 +302,23 @@ const Candlestick: React.FC<Props> = (props: Props) => {
                                     <CanvasJSChart options={candlestickOptions} />
                                 </Grid>
                             </Grid>
-                            <Grid container>
-                                <h1>RSI</h1>
-                                <Grid xs={12}>
-                                    <CanvasJSChart options={rsiOptions} />
-                                </Grid>
-                                <Checkbox value={"MA(7)"} checked={true}/>
-                            </Grid>
+                            <div>
+                                <ReactApexChart
+                                    series={volumeSeries}
+                                    options={volumeOptions}
+                                    type="bar"
+                                    height={350}
+                                />
+                            </div>
+                            <div>
+                                <ReactApexChart
+                                    series={rsiSeries}
+                                    options={rsiOptions}
+                                    type="line"
+                                    height={350}
+                                />
+                            </div>
+                                {/*<Checkbox value={"MA(7)"} checked={true}/>*/}
                         </div>
                     }
                 </div >}
