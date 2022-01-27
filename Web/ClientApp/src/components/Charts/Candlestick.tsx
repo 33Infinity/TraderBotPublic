@@ -1,8 +1,11 @@
 ﻿import ArrayUtils from '../../utils/Array';
+import CandlestickModel from '../../models/Candlestick';
 import CandlestickChartModel from '../../models/CandlestickChart';
 import Checkbox from '@mui/material/Checkbox';
 import ExchangeService from '../../services/Exchange';
 import Grid from '@mui/material/Grid';
+import FormGroup from '@mui/material/FormGroup';
+import FormControlLabel from '@mui/material/FormControlLabel';
 import IconButton from '@mui/material/IconButton';
 import moment from 'moment';
 import React, { useState, useRef, useEffect } from 'react';
@@ -13,6 +16,7 @@ import Skeleton from 'react-loading-skeleton';
 import Symbol from '../../models/Symbol';
 import { ApexOptions } from 'apexcharts';
 import { CanvasJSChart } from 'canvasjs-react-charts';
+import { brown, lightBlue, purple, yellow } from '@mui/material/colors';
 import { SingleSelect } from 'react-select-material-ui';
 
 const candlestickLengths: string[] = ['1m', '5m', '15m', '1h'];
@@ -51,6 +55,13 @@ interface Props {
     symbols: Symbol[],
 }
 
+enum colors {
+    YELLOW = "#ffeb3b",
+    BROWN = "#5d4037",
+    LIGHTBLUE = "#4fc3f7",
+    PURPLE = "#5e35b1",
+}
+
 const Candlestick: React.FC<Props> = (props: Props) => {
     const [loading, setLoading] = useState(false);
     const [candlestickLength, setCandlestickLength] = useState('5m');
@@ -58,6 +69,11 @@ const Candlestick: React.FC<Props> = (props: Props) => {
     const [exchange, setExchange] = useState('');
     const [precision, setPrecision] = useState(0);
     const [candlestickChart, setCandlestickChart] = useState<CandlestickChartModel>(CandlestickChartModel.empty);
+
+    const [ma7Checked, setMa7Checked] = useState(true);
+    const [ma21Checked, setMa21Checked] = useState(true);
+    const [ma77Checked, setMa77Checked] = useState(true);
+    const [ma230Checked, setMa230Checked] = useState(true);
 
     const { symbols } = props;
     const symbolOptions = symbols.filter(eachSymbol => eachSymbol.exchange === exchange).map(eachSymbol => eachSymbol.name).sort();
@@ -106,6 +122,15 @@ const Candlestick: React.FC<Props> = (props: Props) => {
     function getChartMaxYAxisValue() {
         return Math.max(candlestickChart.high, candlestickChart.resistanceLine);
     }
+    
+    function getMovingAverageData(someCandlesticks: CandlestickModel[], anAmountOfPeriods: number) {
+        return someCandlesticks.map(eachCandlestick => {
+            return {
+                x: formatXDate(eachCandlestick.dateTimeOpen),
+                y: eachCandlestick.movingAverages.find(eachAverage => eachAverage.periods == anAmountOfPeriods)?.value
+            }
+        });
+    }
 
     const candlestickData = candlestickChart.candlesticks.map(eachCandlestick => {
         return {
@@ -130,19 +155,10 @@ const Candlestick: React.FC<Props> = (props: Props) => {
         }
     });
 
-    const ma7Data = candlestickChart.candlesticks.filter(eachCandlestick=>eachCandlestick['mA7']>0).map(eachCandlestick => {
-        return {
-            x: formatXDate(eachCandlestick.dateTimeOpen),
-            y: eachCandlestick['mA7']
-        }
-    });
-
-    const ma25Data = candlestickChart.candlesticks.filter(eachCandlestick => eachCandlestick['mA25'] > 0).map(eachCandlestick => {
-        return {
-            x: formatXDate(eachCandlestick.dateTimeOpen),
-            y: eachCandlestick['mA25']
-        }
-    });
+    const ma7Data = getMovingAverageData(candlestickChart.candlesticks, 7);
+    const ma21Data = getMovingAverageData(candlestickChart.candlesticks, 21);
+    const ma77Data = getMovingAverageData(candlestickChart.candlesticks, 77);
+    const ma230Data = getMovingAverageData(candlestickChart.candlesticks, 230);
 
     const volumeData = candlestickChart.candlesticks.map(eachCandlestick => {
         return {
@@ -158,6 +174,68 @@ const Candlestick: React.FC<Props> = (props: Props) => {
         }
     });
 
+    const data: any = [{
+        type: "candlestick",
+        showInLegend: false,
+        risingColor: "green",
+        fallingColor: "red",
+        yValueFormatString: "$#,##0.000000000",
+        dataPoints: candlestickData,
+    },
+    {
+        type: "line",
+        color: "pink",
+        showInLegend: false,
+        name: "SupportLine",
+        dataPoints: supportLineData,
+    },
+    {
+        type: "line",
+        showInLegend: false,
+        name: "ResistanceLine",
+        dataPoints: resistanceLineData,
+    }];
+
+    if (ma7Checked) {
+        data.push({
+            type: "line",
+            showInLegend: false,
+            color: colors.YELLOW,
+            name: "MA(7)",
+            dataPoints: ma7Data
+        });
+    }
+
+    if (ma21Checked) {
+        data.push({
+            type: "line",
+            showInLegend: false,
+            color: colors.LIGHTBLUE,
+            name: "MA(21)",
+            dataPoints: ma21Data,
+        });
+    }
+
+    if (ma77Checked) {
+        data.push({
+            type: "line",
+            showInLegend: false,
+            color: colors.BROWN,
+            name: "MA(77)",
+            dataPoints: ma77Data,
+        });
+    }
+
+    if (ma230Checked) {
+        data.push({
+            type: "line",
+            showInLegend: false,
+            color: colors.PURPLE,
+            name: "MA(230)",
+            dataPoints: ma230Data,
+        });
+    }
+
     const candlestickOptions = {
         animationEnabled: true,
         theme: "dark1", // "light1", "light2", "dark1", "dark2"
@@ -168,11 +246,13 @@ const Candlestick: React.FC<Props> = (props: Props) => {
         axisX: {
             intervalType: "minute",
             valueFormatString: "HH:mm",
+            includeZero: false,
         },
         axisY: {
             prefix: "$",
             minimum: getChartMinYAxisValue(),
             maximum: getChartMaxYAxisValue(),
+            includeZero: false,
         },
         toolTip: {
             shared: true
@@ -180,34 +260,17 @@ const Candlestick: React.FC<Props> = (props: Props) => {
         legend: {
             cursor: "pointer",
         },
-        data: [{
-            type: "candlestick",
-            showInLegend: false,
-            risingColor: "green",
-            fallingColor: "red",
-            yValueFormatString: "$#,##0.000000000",
-            dataPoints: candlestickData,
-        },
-        {
-            type: "line",
-            showInLegend: false,
-            name: "SupportLine",
-            dataPoints: supportLineData,
-        },
-        {
-            type: "line",
-            showInLegend: false,
-            name: "ResistanceLine",
-            dataPoints: resistanceLineData,
-        }],
+        data: data
     }
-
 
     let dataSeries;
     for (var i = 0; i < candlestickOptions.data.length; i++) {
         dataSeries = candlestickOptions.data[i];
         for (var j = 0; j < dataSeries.dataPoints.length; j++) {
             dataSeries.dataPoints[j].color = (dataSeries.dataPoints[j].y[0] <= dataSeries.dataPoints[j].y[3]) ? (dataSeries.risingColor ? dataSeries.risingColor : dataSeries.color) : (dataSeries.fallingColor ? dataSeries.fallingColor : dataSeries.color);
+            if (dataSeries.dataPoints[j].y == 0) {
+                dataSeries.dataPoints[j].visible = false;
+            }
         }
     }
 
@@ -302,6 +365,24 @@ const Candlestick: React.FC<Props> = (props: Props) => {
                                     <CanvasJSChart options={candlestickOptions} />
                                 </Grid>
                             </Grid>
+                            <Grid container>
+                                <Grid xs={2}/>
+                                <Grid xs={1}>
+                                    <FormControlLabel control={<Checkbox checked={ma7Checked} onChange={() => setMa7Checked(!ma7Checked)} sx={{ color: yellow[500], '&.Mui-checked': { color: yellow[500] } }} />} label="MA(7)" />
+                                </Grid>
+                                <Grid xs={2}/>
+                                <Grid xs={1}>
+                                    <FormControlLabel control={<Checkbox checked={ma21Checked} onChange={() => setMa21Checked(!ma21Checked)} sx={{ color: lightBlue[300], '&.Mui-checked': { color: lightBlue[300] } }} />} label="MA(21)" />
+                                </Grid>
+                                <Grid xs={2}/>
+                                <Grid xs={1}>
+                                    <FormControlLabel control={<Checkbox checked={ma77Checked} onChange={() => setMa77Checked(!ma77Checked)} sx={{ color: brown[700], '&.Mui-checked': { color: brown[700] } }} />} label="MA(77)" />
+                                </Grid>
+                                <Grid xs={2}/>
+                                <Grid xs={1}>
+                                    <FormControlLabel control={<Checkbox checked={ma230Checked} onChange={() => setMa230Checked(!ma230Checked)} sx={{ color: purple[600], '&.Mui-checked': { color: purple[600] } }} />} label="MA(230)" />
+                                </Grid>
+                            </Grid>
                             <div>
                                 <ReactApexChart
                                     series={volumeSeries}
@@ -318,7 +399,6 @@ const Candlestick: React.FC<Props> = (props: Props) => {
                                     height={350}
                                 />
                             </div>
-                                {/*<Checkbox value={"MA(7)"} checked={true}/>*/}
                         </div>
                     }
                 </div >}
