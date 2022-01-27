@@ -89,17 +89,18 @@ namespace Trader.Strategies {
             if (candlestickLength <= 14) return false;
             var currentCandlestick = aCandlestickChart.Candlesticks[^1];
             var previousCandlestick = aCandlestickChart.Candlesticks[^2];
-            if (currentCandlestick.MovingAverageByPeriod(7).Value < currentCandlestick.MovingAverageByPeriod(25).Value) return false;
-            if(currentCandlestick.MovingAverageByPeriod(7).Value < previousCandlestick.MovingAverageByPeriod(7).Value) return false;
-            if(currentCandlestick.MovingAverageByPeriod(25).Value < previousCandlestick.MovingAverageByPeriod(25).Value) return false;
-            var volumeThreshold = aCandlestickChart.AverageVolume;
-            if (currentCandlestick.Volume < volumeThreshold) return false;
-            var distanceToSupport = Math.Abs(currentCandlestick.Close - aCandlestickChart.SupportLine);
-            var distanceToResistance = Math.Abs(currentCandlestick.Close - aCandlestickChart.ResistanceLine);
-            if (distanceToSupport > distanceToResistance) return false;
-            var bidAskDifference = currentCandlestick.Ask - currentCandlestick.Bid;
-            Console.WriteLine($"Found moving average trade with current candlestick MA7={currentCandlestick.MovingAverageByPeriod(7).Value} and previousCandlestick MA7={previousCandlestick.MovingAverageByPeriod(7).Value}" +
-                $" and current candlestick MA25={currentCandlestick.MovingAverageByPeriod(25).Value} and previous candlestick MA25={previousCandlestick.MovingAverageByPeriod(25).Value}");
+            if (currentCandlestick.MovingAverageByPeriod(7).Value <= currentCandlestick.MovingAverageByPeriod(21).Value) return false;
+            if (currentCandlestick.MovingAverageByPeriod(7).Value <= currentCandlestick.MovingAverageByPeriod(77).Value) return false;
+            if (currentCandlestick.MovingAverageByPeriod(7).Value <= currentCandlestick.MovingAverageByPeriod(230).Value) return false;
+            if (currentCandlestick.MovingAverageByPeriod(21).Value <= currentCandlestick.MovingAverageByPeriod(77).Value) return false;
+            if (currentCandlestick.MovingAverageByPeriod(7).Value <= previousCandlestick.MovingAverageByPeriod(7).Value) return false;
+            if(currentCandlestick.MovingAverageByPeriod(21).Value <= previousCandlestick.MovingAverageByPeriod(21).Value) return false;
+            //var volumeThreshold = aCandlestickChart.AverageVolume;
+            //if (currentCandlestick.Volume < volumeThreshold) return false;
+            //var distanceToSupport = Math.Abs(currentCandlestick.Close - aCandlestickChart.SupportLine);
+            //var distanceToResistance = Math.Abs(currentCandlestick.Close - aCandlestickChart.ResistanceLine);
+            //if (distanceToSupport > distanceToResistance) return false;
+            //var bidAskDifference = currentCandlestick.Ask - currentCandlestick.Bid;
             return true;
         }
 
@@ -108,7 +109,7 @@ namespace Trader.Strategies {
             if (aCurrentPrice < aTrade.StopLoss) return true;
             var currentCandlestick = aCandlestickChart.Candlesticks[^1];
             var previousCandlestick = aCandlestickChart.Candlesticks[^2];
-            if (currentCandlestick.MovingAverageByPeriod(7).Value < currentCandlestick.MovingAverageByPeriod(25).Value) return true;
+            if (currentCandlestick.MovingAverageByPeriod(7).Value < currentCandlestick.MovingAverageByPeriod(21).Value) return true;
             return false;
         }
 
