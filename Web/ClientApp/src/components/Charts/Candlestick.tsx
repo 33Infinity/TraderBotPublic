@@ -5,9 +5,13 @@ import Checkbox from '@mui/material/Checkbox';
 import ExchangeService from '../../services/Exchange';
 import Grid from '@mui/material/Grid';
 import FormGroup from '@mui/material/FormGroup';
+import FormControl from '@mui/material/FormControl';
 import FormControlLabel from '@mui/material/FormControlLabel';
+import FormLabel from '@mui/material/FormLabel';
 import IconButton from '@mui/material/IconButton';
 import moment from 'moment';
+import Radio from '@mui/material/Radio';
+import RadioGroup from '@mui/material/RadioGroup';
 import React, { useState, useRef, useEffect } from 'react';
 import ReactApexChart from "react-apexcharts";
 import 'react-loading-skeleton/dist/skeleton.css';
@@ -62,6 +66,11 @@ enum colors {
     PURPLE = "#5e35b1",
 }
 
+enum movingAverageTypes {
+    SIMPLE = "Simple",
+    EXPONENTIAL = "Exponential"
+}
+
 const Candlestick: React.FC<Props> = (props: Props) => {
     const [loading, setLoading] = useState(false);
     const [candlestickLength, setCandlestickLength] = useState('5m');
@@ -69,6 +78,7 @@ const Candlestick: React.FC<Props> = (props: Props) => {
     const [exchange, setExchange] = useState('');
     const [precision, setPrecision] = useState(0);
     const [candlestickChart, setCandlestickChart] = useState<CandlestickChartModel>(CandlestickChartModel.empty);
+    const [movingAverageType, setMovingAverageType] = useState<string>(movingAverageTypes.SIMPLE)
 
     const [ma7Checked, setMa7Checked] = useState(true);
     const [ma21Checked, setMa21Checked] = useState(true);
@@ -127,7 +137,7 @@ const Candlestick: React.FC<Props> = (props: Props) => {
         return someCandlesticks.map(eachCandlestick => {
             return {
                 x: formatXDate(eachCandlestick.dateTimeOpen),
-                y: eachCandlestick.movingAverages.find(eachAverage => eachAverage.periods == anAmountOfPeriods)?.value
+                y: eachCandlestick.movingAverages.find(eachAverage => eachAverage.periods == anAmountOfPeriods && eachAverage.movingAverageType === movingAverageType)?.value
             }
         });
     }
@@ -366,7 +376,15 @@ const Candlestick: React.FC<Props> = (props: Props) => {
                                 </Grid>
                             </Grid>
                             <Grid container>
-                                <Grid xs={2}/>
+                                <Grid xs={2}>
+                                    <FormControl>
+                                        <FormLabel>Moving Average Type</FormLabel>
+                                        <RadioGroup defaultValue={movingAverageTypes.SIMPLE} onChange={(event) => setMovingAverageType(event.target.value)}>
+                                            <FormControlLabel value={movingAverageTypes.SIMPLE} control={<Radio />} label={movingAverageTypes.SIMPLE} />
+                                            <FormControlLabel value={movingAverageTypes.EXPONENTIAL} control={<Radio />} label={movingAverageTypes.EXPONENTIAL} />
+                                        </RadioGroup>
+                                    </FormControl>
+                                </Grid>
                                 <Grid xs={1}>
                                     <FormControlLabel control={<Checkbox checked={ma7Checked} onChange={() => setMa7Checked(!ma7Checked)} sx={{ color: yellow[500], '&.Mui-checked': { color: yellow[500] } }} />} label="MA(7)" />
                                 </Grid>

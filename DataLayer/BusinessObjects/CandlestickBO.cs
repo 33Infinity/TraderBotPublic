@@ -97,6 +97,6 @@ namespace BusinessObjects {
             }
         }
 
-        public MovingAverage MovingAverageByPeriod(int aPeriod) => MovingAverages.First(eachAverage => eachAverage.Periods == aPeriod);
+        public MovingAverage MovingAverageByPeriodAndType(int aPeriod, string aType) => MovingAverages.First(eachAverage => eachAverage.Periods == aPeriod && eachAverage.MovingAverageType == aType);
     }
 }

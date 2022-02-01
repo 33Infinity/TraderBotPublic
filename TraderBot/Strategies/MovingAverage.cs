@@ -6,13 +6,15 @@ using Trader.Static.Actions;
 using Trader.Utils;
 using Utilities;
 using BusinessObjects;
+using BusinessObjects.Models;
 
 namespace Trader.Strategies {
     public class MovingAverage : Strategy {
         private const bool TEST_MODE = true;
         private const int CANDLESTICK_INTERVAL = Static.CandlestickInterval.ONEMINUTE;
-        private const double TAKE_PROFIT_PERCENT = 10;
-        private const double STOP_LOSS_PERCENT = 5;
+        private const double TAKE_PROFIT_PERCENT = 1;
+        private const double STOP_LOSS_PERCENT = .5;
+        private const string MOVING_AVERAGE_TYPE = MovingAverageType.SIMPLE;
 
         public override Task Start(string aUsername, string aSymbol) {
             while (true) {
@@ -72,11 +74,10 @@ namespace Trader.Strategies {
                     trade.SellPrice = currentPrice.ToDouble();
                     trade.DateClosed = DateTime.Now;
                     var tradeAmount = GetTradeAmount();
-                    //var profit = (tradeAmount / trade.PurchasePrice * trade.SellPrice) - tradeAmount;
                     var shares = tradeAmount / trade.PurchasePrice;
                     var profit = (shares * trade.SellPrice) - tradeAmount;
                     if(profit == (-1*tradeAmount)) profit = 0;
-                    trade.Profit = profit;
+                    trade.Profit = profit - GetTradingFee(tradeAmount); 
                     trade.UpdateStatus(Status.OPEN, Status.COMPLETED);
                     Console.WriteLine($"After closing {trade.Symbol} at price of {currentPrice} with remaining {aCoreSymbol} balance = {currentBalance}");
                 }
@@ -89,19 +90,8 @@ namespace Trader.Strategies {
             if (candlestickLength <= 14) return false;
             var currentCandlestick = aCandlestickChart.Candlesticks[^1];
             var previousCandlestick = aCandlestickChart.Candlesticks[^2];
-            if (currentCandlestick.MovingAverageByPeriod(7).Value <= currentCandlestick.MovingAverageByPeriod(21).Value) return false;
-            if (currentCandlestick.MovingAverageByPeriod(7).Value <= currentCandlestick.MovingAverageByPeriod(77).Value) return false;
-            if (currentCandlestick.MovingAverageByPeriod(7).Value <= currentCandlestick.MovingAverageByPeriod(230).Value) return false;
-            if (currentCandlestick.MovingAverageByPeriod(21).Value <= currentCandlestick.MovingAverageByPeriod(77).Value) return false;
-            if (currentCandlestick.MovingAverageByPeriod(7).Value <= previousCandlestick.MovingAverageByPeriod(7).Value) return false;
-            if(currentCandlestick.MovingAverageByPeriod(21).Value <= previousCandlestick.MovingAverageByPeriod(21).Value) return false;
-            //var volumeThreshold = aCandlestickChart.AverageVolume;
-            //if (currentCandlestick.Volume < volumeThreshold) return false;
-            //var distanceToSupport = Math.Abs(currentCandlestick.Close - aCandlestickChart.SupportLine);
-            //var distanceToResistance = Math.Abs(currentCandlestick.Close - aCandlestickChart.ResistanceLine);
-            //if (distanceToSupport > distanceToResistance) return false;
-            //var bidAskDifference = currentCandlestick.Ask - currentCandlestick.Bid;
-            return true;
+            if (currentCandlestick.Volume == 0) return false;
+            return MeetsMovingAverageCriteria(currentCandlestick, previousCandlestick);
         }
 
         private bool Sell(CandlestickChartBO aCandlestickChart, double aCurrentPrice, TradeBO aTrade) {
@@ -109,8 +99,22 @@ namespace Trader.Strategies {
             if (aCurrentPrice < aTrade.StopLoss) return true;
             var currentCandlestick = aCandlestickChart.Candlesticks[^1];
             var previousCandlestick = aCandlestickChart.Candlesticks[^2];
-            if (currentCandlestick.MovingAverageByPeriod(7).Value < currentCandlestick.MovingAverageByPeriod(21).Value) return true;
+            if (currentCandlestick.MovingAverageByPeriodAndType(7, MOVING_AVERAGE_TYPE).Value < currentCandlestick.MovingAverageByPeriodAndType(21, MOVING_AVERAGE_TYPE).Value && 
+                currentCandlestick.MovingAverageByPeriodAndType(7, MOVING_AVERAGE_TYPE).Value < currentCandlestick.MovingAverageByPeriodAndType(77, MOVING_AVERAGE_TYPE).Value) return true;
             return false;
+        }
+
+        private bool MeetsMovingAverageCriteria(CandlestickBO aCurrentCandlestick, CandlestickBO aPreviousCandlestick) {
+            if (aCurrentCandlestick.MovingAverageByPeriodAndType(7, MOVING_AVERAGE_TYPE).Value <= aCurrentCandlestick.MovingAverageByPeriodAndType(21, MOVING_AVERAGE_TYPE).Value) return false;
+            if (aCurrentCandlestick.MovingAverageByPeriodAndType(7, MOVING_AVERAGE_TYPE).Value <= aCurrentCandlestick.MovingAverageByPeriodAndType(77, MOVING_AVERAGE_TYPE).Value) return false;
+            if (aCurrentCandlestick.MovingAverageByPeriodAndType(7, MOVING_AVERAGE_TYPE).Value <= aCurrentCandlestick.MovingAverageByPeriodAndType(230, MOVING_AVERAGE_TYPE).Value) return false;
+            if (aCurrentCandlestick.MovingAverageByPeriodAndType(21, MOVING_AVERAGE_TYPE).Value <= aCurrentCandlestick.MovingAverageByPeriodAndType(77, MOVING_AVERAGE_TYPE).Value) return false;
+            if (aCurrentCandlestick.MovingAverageByPeriodAndType(77, MOVING_AVERAGE_TYPE).Value <= aCurrentCandlestick.MovingAverageByPeriodAndType(230, MOVING_AVERAGE_TYPE).Value) return false;
+            if (aCurrentCandlestick.MovingAverageByPeriodAndType(7, MOVING_AVERAGE_TYPE).Value <= aPreviousCandlestick.MovingAverageByPeriodAndType(7, MOVING_AVERAGE_TYPE).Value) return false;
+            if (aCurrentCandlestick.MovingAverageByPeriodAndType(21, MOVING_AVERAGE_TYPE).Value <= aPreviousCandlestick.MovingAverageByPeriodAndType(21, MOVING_AVERAGE_TYPE).Value) return false;
+            if (aCurrentCandlestick.MovingAverageByPeriodAndType(77, MOVING_AVERAGE_TYPE).Value <= aPreviousCandlestick.MovingAverageByPeriodAndType(77, MOVING_AVERAGE_TYPE).Value) return false;
+            if (aCurrentCandlestick.MovingAverageByPeriodAndType(230, MOVING_AVERAGE_TYPE).Value <= aPreviousCandlestick.MovingAverageByPeriodAndType(230, MOVING_AVERAGE_TYPE).Value) return false;
+            return true;
         }
 
         protected override async Task InitializeExchanges(List<Exchange> someExchanges, string aUsername, string aSymbol) => someExchanges.Add(await Binance.AuthenticateNew(aUsername, aSymbol));

@@ -67,7 +67,8 @@ namespace BusinessObjects {
             var candlestickDAO = new CandlestickDAO();
             var dateTimeOpen = DateTime.Now.AddMinutes(aDuration * -1).ToUniversalTime();
             var candlestickTOs = candlestickDAO.GetByExchangeSymbolGetByExchangeSymbol(anExchange, aSymbol, dateTimeOpen.ToString());
-            for(int i=0; i<candlestickTOs.Count; i+= anInterval) {
+            CandlestickBO lastCandlestickBO = null;
+            for (int i=0; i<candlestickTOs.Count; i+= anInterval) {
                 if (i + anInterval >= candlestickTOs.Count) continue;
                 var beginningIndex = i;
                 var endingIndex = i + anInterval - 1;
@@ -106,19 +107,29 @@ namespace BusinessObjects {
                     var rs = averageGain / averageLoss;
                     rsi = 100 - (100 / (1 + rs));
                 }
-                var movingAverages = new List<MovingAverage>();
-                movingAverages.Add(MovingAverage.New(7, CalculateMovingAverageForPreviousXPeriods(candlestickBOs, 7)));
-                movingAverages.Add(MovingAverage.New(21, CalculateMovingAverageForPreviousXPeriods(candlestickBOs, 21)));
-                movingAverages.Add(MovingAverage.New(77, CalculateMovingAverageForPreviousXPeriods(candlestickBOs, 77)));
-                movingAverages.Add(MovingAverage.New(230, CalculateMovingAverageForPreviousXPeriods(candlestickBOs, 230)));
-                candlestickBOs.Add(CandlestickBO.New(anExchange, symbol, openDate, closeDate,
-                    openPrice, closePrice, low, high, volume, bid, ask, rsi, movingAverages));
+                var simpleMovingAverages = new List<MovingAverage>();
+                simpleMovingAverages.Add(MovingAverage.New(7, CalculateSimpleMovingAverageForPreviousXPeriods(candlestickBOs, 7), MovingAverageType.SIMPLE));
+                simpleMovingAverages.Add(MovingAverage.New(21, CalculateSimpleMovingAverageForPreviousXPeriods(candlestickBOs, 21), MovingAverageType.SIMPLE));
+                simpleMovingAverages.Add(MovingAverage.New(77, CalculateSimpleMovingAverageForPreviousXPeriods(candlestickBOs, 77), MovingAverageType.SIMPLE));
+                simpleMovingAverages.Add(MovingAverage.New(230, CalculateSimpleMovingAverageForPreviousXPeriods(candlestickBOs, 230), MovingAverageType.SIMPLE));
+
+                var exponentialMovingAverages = new List<MovingAverage>();
+                exponentialMovingAverages.Add(MovingAverage.New(7, CalculateExponentialMovingAverageForPreviousXPeriods(candlestickBOs, 7, lastCandlestickBO), MovingAverageType.EXPONENTIAL));
+                exponentialMovingAverages.Add(MovingAverage.New(21, CalculateExponentialMovingAverageForPreviousXPeriods(candlestickBOs, 21, lastCandlestickBO), MovingAverageType.EXPONENTIAL));
+                exponentialMovingAverages.Add(MovingAverage.New(77, CalculateExponentialMovingAverageForPreviousXPeriods(candlestickBOs, 77, lastCandlestickBO), MovingAverageType.EXPONENTIAL));
+                exponentialMovingAverages.Add(MovingAverage.New(230, CalculateExponentialMovingAverageForPreviousXPeriods(candlestickBOs, 230, lastCandlestickBO), MovingAverageType.EXPONENTIAL));
+
+                var movingAverages = exponentialMovingAverages.Concat(simpleMovingAverages).ToList();
+
+                lastCandlestickBO = CandlestickBO.New(anExchange, symbol, openDate, closeDate,
+                    openPrice, closePrice, low, high, volume, bid, ask, rsi, movingAverages);
+                candlestickBOs.Add(lastCandlestickBO);
             }
             if(candlestickBOs.Count == 0) return new CandlestickChartBO();
             return New(aSymbol, candlestickBOs, aPrecision, anInterval);
         }
 
-        private static double CalculateMovingAverageForPreviousXPeriods(List<CandlestickBO> someCandlestickBOs, int anAmountOfPeriods) {
+        private static double CalculateSimpleMovingAverageForPreviousXPeriods(List<CandlestickBO> someCandlestickBOs, int anAmountOfPeriods) {
             if (someCandlestickBOs.Count <= anAmountOfPeriods) return 0;
             var index = someCandlestickBOs.Count - 1;
             var sum = (double)0m;
@@ -126,6 +137,14 @@ namespace BusinessObjects {
                 sum += someCandlestickBOs[index - i].Close;
             }
             return sum/anAmountOfPeriods;
+        }
+
+        private static double CalculateExponentialMovingAverageForPreviousXPeriods(List<CandlestickBO> someCandlestickBOs, int anAmountOfPeriods, CandlestickBO aLastCandlestickBO) {
+            if (someCandlestickBOs.Count <= anAmountOfPeriods) return 0;
+            if (aLastCandlestickBO == null) return CalculateSimpleMovingAverageForPreviousXPeriods(someCandlestickBOs, anAmountOfPeriods);
+            double multiplier = 2.ToDouble() / (anAmountOfPeriods.ToDouble() + 1.ToDouble());
+            var closingPrice = someCandlestickBOs[someCandlestickBOs.Count - 1].Close;
+            return closingPrice * multiplier + aLastCandlestickBO.MovingAverageByPeriodAndType(anAmountOfPeriods, MovingAverageType.EXPONENTIAL).Value * (1 - multiplier);
         }
 
         public bool ValidChart() {

@@ -62,5 +62,6 @@ namespace Trader.Strategies {
         protected virtual int GetCandlestickInterval() => 0;
         protected virtual async Task MakeTrades(List<CandlestickChartBO> someCandleStickCharts, List<TradeBO> someOpenTrades, Exchange anExchange, decimal aTradeAmount, string aCoreSymbol) { }
         protected virtual async Task CloseTrades(List<CandlestickChartBO> someCandleStickCharts, List<TradeBO> someOpenTrades, Exchange anExchange, string aCoreSymbol) { }
+        protected double GetTradingFee(double aTradeAmount) => aTradeAmount * .001 * 2;
     }
 }
