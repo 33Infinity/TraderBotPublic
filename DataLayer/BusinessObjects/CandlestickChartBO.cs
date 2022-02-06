@@ -82,6 +82,8 @@ namespace BusinessObjects {
                 var volume = (double)0;
                 var bid = candlestickTOs[beginningIndex].Bid;
                 var ask = candlestickTOs[beginningIndex].Ask;
+                var numberOfTrades = candlestickTOs[beginningIndex].NumberOfTrades;
+                var takerBuyBaseAssetVolume = candlestickTOs[beginningIndex].TakerBuyBaseAssetVolume;
                 for (int j=0; j<anInterval; j++) {
                     var localTO = candlestickTOs[i + j];
                     if (localTO.Low < low) low = localTO.Low; 
@@ -122,7 +124,7 @@ namespace BusinessObjects {
                 var movingAverages = exponentialMovingAverages.Concat(simpleMovingAverages).ToList();
 
                 lastCandlestickBO = CandlestickBO.New(anExchange, symbol, openDate, closeDate,
-                    openPrice, closePrice, low, high, volume, bid, ask, rsi, movingAverages);
+                    openPrice, closePrice, low, high, volume, bid, ask, numberOfTrades, takerBuyBaseAssetVolume, rsi, movingAverages);
                 candlestickBOs.Add(lastCandlestickBO);
             }
             if(candlestickBOs.Count == 0) return new CandlestickChartBO();

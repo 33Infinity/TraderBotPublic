@@ -21,12 +21,13 @@
         public double Bid { get; set; }
         public double Ask { get; set; }
         public double PercentRange { get; set; }
+        public double TakerBuyBaseAssetVolume { get; set; }
         public override string TableName => TABLENAME;
         public override List<Parameter> Params { get; set; }
 
         private TradeTO(int? aRowId, DateTime? aDateTimeInsert, string anExchange, string aSymbol, double aStopLoss, double aTakeProfit,
             double aPurchasePrice, double aSellPrice, string aStatus, double aProfit, string aCoreSymbol,
-            double aVolume, double aTotalVolume, double aHigh, double aTotalHigh, double aLow, double aTotalLow, double aBid, double anAsk, double aPercentRange, DateTime? aDatetimeClosed = null) {
+            double aVolume, double aTotalVolume, double aHigh, double aTotalHigh, double aLow, double aTotalLow, double aBid, double anAsk, double aPercentRange, double aTakerBuyBaseAssetVolume, DateTime? aDatetimeClosed = null) {
             Symbol = aSymbol;
             Exchange = anExchange;
             StopLoss = aStopLoss;
@@ -47,6 +48,7 @@
             Bid = aBid;
             Ask = anAsk;
             PercentRange = aPercentRange;
+            TakerBuyBaseAssetVolume = aTakerBuyBaseAssetVolume;
             DateClosed = aDatetimeClosed != null ? aDatetimeClosed?.ToUniversalTime() : null;
             Params = new List<Parameter>();
             Params.Add(Parameter.New(nameof(Exchange), Exchange));
@@ -68,15 +70,17 @@
             Params.Add(Parameter.New(nameof(Bid), Bid));
             Params.Add(Parameter.New(nameof(Ask), Ask));
             Params.Add(Parameter.New(nameof(PercentRange), PercentRange));
+            Params.Add(Parameter.New(nameof(TakerBuyBaseAssetVolume), TakerBuyBaseAssetVolume));
             Params.Add(Parameter.New(nameof(DateClosed), DateClosed));
         }
 
         public static TradeTO New(string anExchange, string aSymbol, double aStopLoss, double aTakeProfit, double aPurchasePrice, double aSellPrice, string aStatus, double aProfit, string aCoreSymbol,
-            double aVolume, double aTotalVolume, double aHigh, double aTotalHigh, double aLow, double aTotalLow, double aBid, double anAsk, double aPercentRange)
-            => new TradeTO(null, null, anExchange, aSymbol, aStopLoss, aTakeProfit, aPurchasePrice, aSellPrice, aStatus, aProfit, aCoreSymbol, aVolume, aTotalVolume, aHigh, aTotalHigh, aLow, aTotalLow, aBid, anAsk, aPercentRange);
+            double aVolume, double aTotalVolume, double aHigh, double aTotalHigh, double aLow, double aTotalLow, double aBid, double anAsk, double aPercentRange, double aTakerBuyBaseAssetVolume)
+            => new TradeTO(null, null, anExchange, aSymbol, aStopLoss, aTakeProfit, aPurchasePrice, aSellPrice, aStatus, aProfit, aCoreSymbol, aVolume, aTotalVolume, aHigh, aTotalHigh, aLow,
+                aTotalLow, aBid, anAsk, aPercentRange, aTakerBuyBaseAssetVolume);
         public static TradeTO New(int? aRowId, DateTime? aDateTimeInsert, string anExchange, string aSymbol, double aStopLoss, double aTakeProfit, double aPurchasePrice, double aSellPrice, string aStatus, double aProfit, string aCoreSymbol,
-            double aVolume, double aTotalVolume, double aHigh, double aTotalHigh, double aLow, double aTotalLow, double aBid, double anAsk, double aPercentRange, DateTime? aDatetimeClosed=null)
+            double aVolume, double aTotalVolume, double aHigh, double aTotalHigh, double aLow, double aTotalLow, double aBid, double anAsk, double aPercentRange, double aTakerBuyBaseAssetVolume, DateTime? aDatetimeClosed=null)
             => new TradeTO(aRowId, aDateTimeInsert, anExchange, aSymbol, aStopLoss, aTakeProfit, aPurchasePrice, aSellPrice, aStatus, aProfit, aCoreSymbol,
-                aVolume, aTotalVolume, aHigh, aTotalHigh, aLow, aTotalLow, aBid, anAsk, aPercentRange, aDatetimeClosed);
+                aVolume, aTotalVolume, aHigh, aTotalHigh, aLow, aTotalLow, aBid, anAsk, aPercentRange, aTakerBuyBaseAssetVolume, aDatetimeClosed);
     }
 }

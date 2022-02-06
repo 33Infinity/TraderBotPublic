@@ -16,6 +16,8 @@ namespace BusinessObjects {
         public double Bid { get; set; }
         public double Ask { get; set; }
         public double Rsi { get; set; }
+        public double NumberOfTrades { get; set; }
+        public double TakerBuyBaseAssetVolume { get; set; }
         public List<MovingAverage> MovingAverages { get; set; } = new List<MovingAverage>();
         public bool Bearish => Open > Close;
         public bool Bullish => Open < Close;
@@ -33,7 +35,7 @@ namespace BusinessObjects {
             var candlestickDAO = new CandlestickDAO();
             var candlestickTO = candlestickDAO.GetByExchangeSymbolDateTimeOpen(Exchange, Symbol, DateTimeOpen.ToString());
             if(candlestickTO == null) {
-                candlestickTO = CandlestickTO.New(Exchange, Symbol, DateTimeOpen, DateTimeClose, Open, Close, Low, High, Volume, Bid, Ask);
+                candlestickTO = CandlestickTO.New(Exchange, Symbol, DateTimeOpen, DateTimeClose, Open, Close, Low, High, Volume, Bid, Ask, NumberOfTrades, TakerBuyBaseAssetVolume);
                 candlestickDAO.Insert(candlestickTO);
             } else {
                 candlestickTO.Opening = Open;
@@ -50,13 +52,15 @@ namespace BusinessObjects {
             throw new NotImplementedException();
         }
 
-        public static CandlestickBO New(string anExchange, string aSymbol, DateTime anOpenTime, DateTime aCloseTime, double anOpen, double aClose, double aLow, double aHigh, double aVolume, double aBid, double anAsk) 
-            => new CandlestickBO(anExchange, aSymbol, anOpenTime, aCloseTime, anOpen, aClose, aHigh, aLow, aVolume, aBid, anAsk);
+        public static CandlestickBO New(string anExchange, string aSymbol, DateTime anOpenTime, DateTime aCloseTime, double anOpen,
+            double aClose, double aLow, double aHigh, double aVolume, double aBid, double anAsk, double aNumberOfTrades, double aTakerBuyBaseAssetVolume) 
+            => new CandlestickBO(anExchange, aSymbol, anOpenTime, aCloseTime, anOpen, aClose, aHigh, aLow, aVolume, aBid, anAsk, aNumberOfTrades, aTakerBuyBaseAssetVolume);
 
         public static CandlestickBO New(string anExchange, string aSymbol, DateTime anOpenTime, DateTime aCloseTime, double anOpen, double aClose,
-            double aLow, double aHigh, double aVolume, double aBid, double anAsk, double anRsi, List<MovingAverage> someMovingAverages)
-            => new CandlestickBO(anExchange, aSymbol, anOpenTime, aCloseTime, anOpen, aClose, aHigh, aLow, aVolume, aBid, anAsk, anRsi, someMovingAverages);
-        private CandlestickBO(string anExchange, string aSymbol, DateTime anOpenTime, DateTime aCloseTime, double anOpen, double aClose, double aLow, double aHigh, double aVolume, double aBid, double anAsk) {
+            double aLow, double aHigh, double aVolume, double aBid, double anAsk, double aNumberOfTrades, double aTakerBuyBaseAssetVolume, double anRsi, List<MovingAverage> someMovingAverages)
+            => new CandlestickBO(anExchange, aSymbol, anOpenTime, aCloseTime, anOpen, aClose, aHigh, aLow, aVolume, aBid, anAsk, aNumberOfTrades, aTakerBuyBaseAssetVolume, anRsi, someMovingAverages);
+        private CandlestickBO(string anExchange, string aSymbol, DateTime anOpenTime, DateTime aCloseTime, double anOpen, double aClose,
+            double aLow, double aHigh, double aVolume, double aBid, double anAsk, double aNumberOfTrades, double aTakerBuyBaseAssetVolume) {
             Exchange = anExchange;
             Symbol = aSymbol;
             DateTimeOpen = anOpenTime;
@@ -68,10 +72,12 @@ namespace BusinessObjects {
             Volume = aVolume;
             Bid = aBid;
             Ask = anAsk;
+            NumberOfTrades = aNumberOfTrades;
+            TakerBuyBaseAssetVolume = aTakerBuyBaseAssetVolume;
         }
 
         private CandlestickBO(string anExchange, string aSymbol, DateTime anOpenTime, DateTime aCloseTime, double anOpen, double aClose,
-            double aLow, double aHigh, double aVolume, double aBid, double anAsk, double anRsi, List<MovingAverage> someMovingAverages) {
+            double aLow, double aHigh, double aVolume, double aBid, double anAsk, double aNumberOfTrades, double aTakerBuyBaseAssetVolume, double anRsi, List<MovingAverage> someMovingAverages) {
             Exchange = anExchange;
             Symbol = aSymbol;
             DateTimeOpen = anOpenTime;
@@ -83,6 +89,8 @@ namespace BusinessObjects {
             Volume = aVolume;
             Bid = aBid;
             Ask = anAsk;
+            NumberOfTrades= aNumberOfTrades;
+            TakerBuyBaseAssetVolume= aTakerBuyBaseAssetVolume;
             Rsi = anRsi;
             MovingAverages = someMovingAverages;
         }

@@ -14,11 +14,14 @@ namespace DataTransfterObjects {
         public double Volume { get; set; }
         public double Bid { get; set; }
         public double Ask { get; set; }
+        public double NumberOfTrades { get; set; }
+        public double TakerBuyBaseAssetVolume { get; set; }
         public override List<Parameter> Params { get; set; }
         public override string TableName => TABLENAME; 
 
-        public static CandlestickTO New(string anExchange,  string aSymbol, DateTime anOpenTime, DateTime aCloseTime, double anOpen, double aClose, double aLow, double aHigh, double aVolume, double aBid, double anAsk) 
-            => new CandlestickTO(null, null, anExchange, aSymbol, anOpenTime, aCloseTime, anOpen, aClose, aHigh, aLow, aVolume, aBid, anAsk);
+        public static CandlestickTO New(string anExchange,  string aSymbol, DateTime anOpenTime, DateTime aCloseTime, double anOpen, double aClose,
+            double aLow, double aHigh, double aVolume, double aBid, double anAsk, double aNumberOfTrades, double aTakerBuyBaseAssetVolume) 
+            => new CandlestickTO(null, null, anExchange, aSymbol, anOpenTime, aCloseTime, anOpen, aClose, aHigh, aLow, aVolume, aBid, anAsk, aNumberOfTrades, aTakerBuyBaseAssetVolume);
         public static CandlestickTO New(List<KeyValuePair<string, string>> someKeyValuePairs) {
             var rowId = someKeyValuePairs.Find(eachPair => eachPair.Key == nameof(DataTransferObject.RowId)).Value.ToInteger();
             var dateTimeInsert = someKeyValuePairs.Find(eachPair => eachPair.Key == nameof(DataTransferObject.DateTimeInsert)).Value.ToDatetime();
@@ -33,11 +36,13 @@ namespace DataTransfterObjects {
             var volume = someKeyValuePairs.Find(eachPair => eachPair.Key == nameof(Volume)).Value;
             var bid = someKeyValuePairs.Find(eachPair => eachPair.Key == nameof(Bid)).Value;
             var ask = someKeyValuePairs.Find(eachPair => eachPair.Key == nameof(Ask)).Value;
+            var numberOfTrades = someKeyValuePairs.Find(eachPair => eachPair.Key == nameof(NumberOfTrades)).Value;
+            var takerBuyBaseAssetVolumne = someKeyValuePairs.Find(eachPair => eachPair.Key == nameof(TakerBuyBaseAssetVolume)).Value;
             return new CandlestickTO(rowId, dateTimeInsert, exchange, symbol, dateTimeOpen.ToDatetime(), dateTimeClose.ToDatetime(),
-                opening.ToDouble(), closing.ToDouble(), low.ToDouble(), high.ToDouble(), volume.ToDouble(), bid.ToDouble(), ask.ToDouble());    
+                opening.ToDouble(), closing.ToDouble(), low.ToDouble(), high.ToDouble(), volume.ToDouble(), bid.ToDouble(), ask.ToDouble(), numberOfTrades.ToDouble(), takerBuyBaseAssetVolumne.ToDouble());    
         }
         private CandlestickTO(int? aRowId, DateTime? aDateTimeInsert, string anExchange, string aSymbol, DateTime anOpenTime, DateTime aCloseTime,
-            double anOpen, double aClose, double aLow, double aHigh, double aVolume, double aBid, double anAsk) {
+            double anOpen, double aClose, double aLow, double aHigh, double aVolume, double aBid, double anAsk, double aNumberOfTrades, double aTakerBuyBaseAssetVolume) {
             Exchange = anExchange;
             Symbol = aSymbol;
             DateTimeOpen = anOpenTime;
@@ -49,6 +54,8 @@ namespace DataTransfterObjects {
             Volume = aVolume;
             Bid = aBid;
             Ask = anAsk;
+            NumberOfTrades = aNumberOfTrades;
+            TakerBuyBaseAssetVolume = aTakerBuyBaseAssetVolume;
             RowId = aRowId;
             DateTimeInsert = aDateTimeInsert;
             Params = new List<Parameter>();
@@ -63,6 +70,8 @@ namespace DataTransfterObjects {
             Params.Add(Parameter.New(nameof(Volume), Volume));
             Params.Add(Parameter.New(nameof(Bid), Bid));
             Params.Add(Parameter.New(nameof(Ask), Ask));
+            Params.Add(Parameter.New(nameof(NumberOfTrades), NumberOfTrades));
+            Params.Add(Parameter.New(nameof(TakerBuyBaseAssetVolume), TakerBuyBaseAssetVolume));
         }
     }
 }

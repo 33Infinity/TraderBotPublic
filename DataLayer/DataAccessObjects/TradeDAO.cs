@@ -29,8 +29,9 @@ namespace DataAccessObjects {
                 var bid = result.ColumnValuePairs.Find(eachPair => eachPair.Key == nameof(TradeTO.Bid)).Value.ToDouble(); ;
                 var ask = result.ColumnValuePairs.Find(eachPair => eachPair.Key == nameof(TradeTO.Ask)).Value.ToDouble(); ;
                 var percentRange = result.ColumnValuePairs.Find(eachPair => eachPair.Key == nameof(TradeTO.PercentRange)).Value.ToDouble(); 
+                var takerBuyBaseAssetVolume = result.ColumnValuePairs.Find(eachPair => eachPair.Key == nameof(TradeTO.TakerBuyBaseAssetVolume)).Value.ToDouble(); 
                 tradeTOs.Add(TradeTO.New(anExchange, symbol, stopLoss, takeProfit, purchasePrice, sellPrice, aStatus, profit, coreSymbol,
-                    volume, totalVolume, high, totalHigh, low, totalLow, bid, ask, percentRange));
+                    volume, totalVolume, high, totalHigh, low, totalLow, bid, ask, percentRange, takerBuyBaseAssetVolume));
             }
             return tradeTOs;
         }
@@ -64,8 +65,9 @@ namespace DataAccessObjects {
                 var bid = result.ColumnValuePairs.Find(eachPair => eachPair.Key == nameof(TradeTO.Bid)).Value.ToDouble(); ;
                 var ask = result.ColumnValuePairs.Find(eachPair => eachPair.Key == nameof(TradeTO.Ask)).Value.ToDouble(); ;
                 var percentRange = result.ColumnValuePairs.Find(eachPair => eachPair.Key == nameof(TradeTO.PercentRange)).Value.ToDouble(); ;
+                var takerBuyBaseAssetVolume = result.ColumnValuePairs.Find(eachPair => eachPair.Key == nameof(TradeTO.TakerBuyBaseAssetVolume)).Value.ToDouble(); ;
                 tradeTOs.Add(TradeTO.New(rowId, dateTimeInsert, anExchange, symbol, stopLoss, takeProfit, purchasePrice, sellPrice, aStatus, profit, coreSymbol,
-                    volume, totalVolume, high, totalHigh, low, totalLow, bid, ask, percentRange));
+                    volume, totalVolume, high, totalHigh, low, totalLow, bid, ask, percentRange, takerBuyBaseAssetVolume));
             }
             return tradeTOs.Count > 0 ? tradeTOs[0] : null;
         }
