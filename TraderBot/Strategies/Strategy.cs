@@ -6,11 +6,16 @@ using Trader.Exchanges;
 using Trader.Models;
 using Trader.Static.Actions;
 using Trader.Storage;
+using Trader.Utils;
 using Utilities;
 using Action = Trader.Models.Action;
 
 namespace Trader.Strategies {
     public abstract class Strategy {
+        protected virtual bool TEST_MODE { get; set; } = true;
+        protected virtual double TAKE_PROFIT_PERCENT { get; set; } = 0;
+        protected virtual double STOP_LOSS_PERCENT { get; set; } = 0;
+        protected virtual string GetClassName() => "";
         public bool IsPaper { get; set; }
 
         public virtual Task Start(string aSymbol) {
@@ -60,8 +65,56 @@ namespace Trader.Strategies {
         protected virtual async Task InitializeExchanges(List<Exchange> someExchanges, string aUsername, string aSymbol) { }
         protected virtual double GetTradeAmount() => 0;
         protected virtual int GetCandlestickInterval() => 0;
-        protected virtual async Task MakeTrades(List<CandlestickChartBO> someCandleStickCharts, List<TradeBO> someOpenTrades, Exchange anExchange, decimal aTradeAmount, string aCoreSymbol) { }
-        protected virtual async Task CloseTrades(List<CandlestickChartBO> someCandleStickCharts, List<TradeBO> someOpenTrades, Exchange anExchange, string aCoreSymbol) { }
+        protected virtual async Task MakeTrades(List<CandlestickChartBO> someCandleStickCharts, List<TradeBO> someOpenTrades, Exchange anExchange, decimal aTradeAmount, string aCoreSymbol) {
+            Console.WriteLine($"Looking for trades on the {anExchange.Name} exchange using {GetClassName()} strategy");
+            foreach (var candlestickChart in someCandleStickCharts) {
+                var openTrade = someOpenTrades.Find(eachOpenTrade => eachOpenTrade.Symbol == candlestickChart.Symbol);
+                if (openTrade != null) continue;
+                var currentPrice = await anExchange.GetSymbolPrice(candlestickChart.Symbol);
+                if (currentPrice > aTradeAmount || currentPrice == 0) continue;
+                if (!Buy(candlestickChart)) continue;
+                var candlestickLength = candlestickChart.Candlesticks.Count;
+                var currentCandlestick = candlestickChart.Candlesticks[^1];
+                var fromToCurrency = CurrencyUtil.ParseFromToCurrency(aCoreSymbol, candlestickChart.Symbol);
+                var success = await anExchange.Convert(fromToCurrency.FromCurrency, fromToCurrency.ToCurrency, aTradeAmount, Guid.Empty, true, TEST_MODE, candlestickChart.Precision);
+                if (!success) continue;
+                var takeProfit = currentPrice.ToDouble() * TAKE_PROFIT_PERCENT / 100 + currentPrice.ToDouble();
+                var stopLoss = currentPrice.ToDouble() - currentPrice.ToDouble() * STOP_LOSS_PERCENT / 100;
+                var trade = TradeBO.New(anExchange.Name, candlestickChart.Symbol, stopLoss, takeProfit, currentPrice.ToDouble(), 0, Status.OPEN, aCoreSymbol,
+                    currentCandlestick.Volume, candlestickChart.Volume, currentCandlestick.High, candlestickChart.High, currentCandlestick.Low, candlestickChart.Low, currentCandlestick.Bid,
+                    currentCandlestick.Ask, candlestickChart.PercentRange, currentCandlestick.TakerBuyBaseAssetVolume);
+                trade.Save();
+                Console.WriteLine($"Successful trade for {candlestickChart.Symbol} with support line of {candlestickChart.SupportLine} and resistance line of {candlestickChart.ResistanceLine} with price of {currentPrice}");
+            }
+        }
+        protected virtual bool Buy(CandlestickChartBO aCandlestickChart) { return false; }
+        protected virtual bool Sell(CandlestickChartBO aCandlestickChart, double aCurrentPrice, TradeBO aTrade) { return false; }
+        protected virtual async Task CloseTrades(List<CandlestickChartBO> someCandleStickCharts, List<TradeBO> someOpenTrades, Exchange anExchange, string aCoreSymbol) {
+            foreach (var trade in someOpenTrades) {
+                var associatedCandlestickChart = someCandleStickCharts.Find(eachCandlestickChart => eachCandlestickChart.Symbol == trade.Symbol);
+                if (associatedCandlestickChart == null || associatedCandlestickChart.Candlesticks.Count == 0) continue;
+                var currentPrice = await anExchange.GetSymbolPrice(trade.Symbol);
+                if (Sell(associatedCandlestickChart, currentPrice.ToDouble(), trade)) {
+                    var fromToCurrency = CurrencyUtil.ParseFromToCurrency(aCoreSymbol, associatedCandlestickChart.Symbol);
+                    var success = await anExchange.Convert(fromToCurrency.FromCurrency, fromToCurrency.ToCurrency, 0, Guid.Empty, false, TEST_MODE, associatedCandlestickChart.Precision);
+                    if (!success && !TEST_MODE) continue;
+                    var currentBalance = 0m;
+                    if (!TEST_MODE) {
+                        currentBalance = await anExchange.GetCurrentBalance(aCoreSymbol);
+                    }
+                    trade.Balance = currentBalance.ToDouble();
+                    trade.SellPrice = currentPrice.ToDouble();
+                    trade.DateClosed = DateTime.Now;
+                    var tradeAmount = GetTradeAmount();
+                    var shares = tradeAmount / trade.PurchasePrice;
+                    var profit = (shares * trade.SellPrice) - tradeAmount;
+                    if (profit == (-1 * tradeAmount)) profit = 0;
+                    trade.Profit = profit - GetTradingFee(tradeAmount);
+                    trade.UpdateStatus(Status.OPEN, Status.COMPLETED);
+                    Console.WriteLine($"After closing {trade.Symbol} at price of {currentPrice} with remaining {aCoreSymbol} balance = {currentBalance}");
+                }
+            }
+        }
         protected double GetTradingFee(double aTradeAmount) => aTradeAmount * .001 * 2;
     }
 }
