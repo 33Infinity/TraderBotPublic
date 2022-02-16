@@ -14,7 +14,7 @@ namespace Trader.Strategies {
         protected override double TAKE_PROFIT_PERCENT { get; set; } = 1;
         protected override double STOP_LOSS_PERCENT { get; set; } = .5;
         private const string MOVING_AVERAGE_TYPE = MovingAverageType.EXPONENTIAL;
-        private const int CANDLESTICK_INTERVAL = Static.CandlestickInterval.ONEMINUTE;
+        private const int CANDLESTICK_INTERVAL = Static.CandlestickInterval.THREEMINUTE;
         protected override string GetClassName() => "Moving Average";
 
         public override Task Start(string aUsername, string aSymbol) {
@@ -50,21 +50,19 @@ namespace Trader.Strategies {
             if (aCurrentPrice < aTrade.StopLoss) return true;
             var currentCandlestick = aCandlestickChart.Candlesticks[^1];
             var previousCandlestick = aCandlestickChart.Candlesticks[^2];
-            if (currentCandlestick.MovingAverageByPeriodAndType(7, MOVING_AVERAGE_TYPE).Value < currentCandlestick.MovingAverageByPeriodAndType(21, MOVING_AVERAGE_TYPE).Value && 
-                currentCandlestick.MovingAverageByPeriodAndType(7, MOVING_AVERAGE_TYPE).Value < currentCandlestick.MovingAverageByPeriodAndType(77, MOVING_AVERAGE_TYPE).Value) return true;
+            //if (currentCandlestick.MovingAverageByPeriodAndType(7, MOVING_AVERAGE_TYPE).Value < currentCandlestick.MovingAverageByPeriodAndType(21, MOVING_AVERAGE_TYPE).Value && 
+                //currentCandlestick.MovingAverageByPeriodAndType(7, MOVING_AVERAGE_TYPE).Value < currentCandlestick.MovingAverageByPeriodAndType(77, MOVING_AVERAGE_TYPE).Value) return true;
             return false;
         }
 
         private bool MeetsMovingAverageCriteria(CandlestickBO aCurrentCandlestick, CandlestickBO aPreviousCandlestick) {
-            if (aCurrentCandlestick.MovingAverageByPeriodAndType(7, MOVING_AVERAGE_TYPE).Value <= aCurrentCandlestick.MovingAverageByPeriodAndType(21, MOVING_AVERAGE_TYPE).Value) return false;
-            if (aCurrentCandlestick.MovingAverageByPeriodAndType(7, MOVING_AVERAGE_TYPE).Value <= aCurrentCandlestick.MovingAverageByPeriodAndType(77, MOVING_AVERAGE_TYPE).Value) return false;
-            if (aCurrentCandlestick.MovingAverageByPeriodAndType(7, MOVING_AVERAGE_TYPE).Value <= aCurrentCandlestick.MovingAverageByPeriodAndType(230, MOVING_AVERAGE_TYPE).Value) return false;
-            if (aCurrentCandlestick.MovingAverageByPeriodAndType(21, MOVING_AVERAGE_TYPE).Value <= aCurrentCandlestick.MovingAverageByPeriodAndType(77, MOVING_AVERAGE_TYPE).Value) return false;
-            if (aCurrentCandlestick.MovingAverageByPeriodAndType(77, MOVING_AVERAGE_TYPE).Value <= aCurrentCandlestick.MovingAverageByPeriodAndType(230, MOVING_AVERAGE_TYPE).Value) return false;
-            if (aCurrentCandlestick.MovingAverageByPeriodAndType(7, MOVING_AVERAGE_TYPE).Value <= aPreviousCandlestick.MovingAverageByPeriodAndType(7, MOVING_AVERAGE_TYPE).Value) return false;
-            if (aCurrentCandlestick.MovingAverageByPeriodAndType(21, MOVING_AVERAGE_TYPE).Value <= aPreviousCandlestick.MovingAverageByPeriodAndType(21, MOVING_AVERAGE_TYPE).Value) return false;
-            if (aCurrentCandlestick.MovingAverageByPeriodAndType(77, MOVING_AVERAGE_TYPE).Value <= aPreviousCandlestick.MovingAverageByPeriodAndType(77, MOVING_AVERAGE_TYPE).Value) return false;
-            if (aCurrentCandlestick.MovingAverageByPeriodAndType(230, MOVING_AVERAGE_TYPE).Value <= aPreviousCandlestick.MovingAverageByPeriodAndType(230, MOVING_AVERAGE_TYPE).Value) return false;
+            if (aCurrentCandlestick.MovingAverageByPeriodAndType(3, MOVING_AVERAGE_TYPE).Value <= aCurrentCandlestick.MovingAverageByPeriodAndType(6, MOVING_AVERAGE_TYPE).Value) return false;
+            if (aCurrentCandlestick.MovingAverageByPeriodAndType(3, MOVING_AVERAGE_TYPE).Value <= aCurrentCandlestick.MovingAverageByPeriodAndType(9, MOVING_AVERAGE_TYPE).Value) return false;
+            if (aCurrentCandlestick.MovingAverageByPeriodAndType(6, MOVING_AVERAGE_TYPE).Value <= aCurrentCandlestick.MovingAverageByPeriodAndType(9, MOVING_AVERAGE_TYPE).Value) return false;
+            
+            if (aCurrentCandlestick.MovingAverageByPeriodAndType(3, MOVING_AVERAGE_TYPE).Value <= aPreviousCandlestick.MovingAverageByPeriodAndType(3, MOVING_AVERAGE_TYPE).Value) return false;
+            if (aCurrentCandlestick.MovingAverageByPeriodAndType(6, MOVING_AVERAGE_TYPE).Value <= aPreviousCandlestick.MovingAverageByPeriodAndType(6, MOVING_AVERAGE_TYPE).Value) return false;
+            if (aCurrentCandlestick.MovingAverageByPeriodAndType(9, MOVING_AVERAGE_TYPE).Value <= aPreviousCandlestick.MovingAverageByPeriodAndType(9, MOVING_AVERAGE_TYPE).Value) return false;
             return true;
         }
 

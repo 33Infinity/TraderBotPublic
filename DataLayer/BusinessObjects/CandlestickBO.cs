@@ -3,7 +3,7 @@ using DataAccessObjects;
 using DataTransfterObjects;
 
 namespace BusinessObjects {
-    public class CandlestickBO : BusinessObject<CandlestickBO> {
+    public class CandlestickBO : BusinessObject<CandlestickBO>, ICloneable {
         public string Exchange { get; set; }
         public string Symbol { get; set; }
         public DateTime DateTimeOpen { get; set; }
@@ -106,5 +106,7 @@ namespace BusinessObjects {
         }
 
         public MovingAverage MovingAverageByPeriodAndType(int aPeriod, string aType) => MovingAverages.First(eachAverage => eachAverage.Periods == aPeriod && eachAverage.MovingAverageType == aType);
+
+        public object Clone() => (CandlestickBO)MemberwiseClone();
     }
 }

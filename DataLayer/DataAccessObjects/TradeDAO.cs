@@ -30,8 +30,9 @@ namespace DataAccessObjects {
                 var ask = result.ColumnValuePairs.Find(eachPair => eachPair.Key == nameof(TradeTO.Ask)).Value.ToDouble(); ;
                 var percentRange = result.ColumnValuePairs.Find(eachPair => eachPair.Key == nameof(TradeTO.PercentRange)).Value.ToDouble(); 
                 var takerBuyBaseAssetVolume = result.ColumnValuePairs.Find(eachPair => eachPair.Key == nameof(TradeTO.TakerBuyBaseAssetVolume)).Value.ToDouble(); 
+                var rsi = result.ColumnValuePairs.Find(eachPair => eachPair.Key == nameof(TradeTO.Rsi)).Value.ToDouble(); 
                 tradeTOs.Add(TradeTO.New(anExchange, symbol, stopLoss, takeProfit, purchasePrice, sellPrice, aStatus, profit, coreSymbol,
-                    volume, totalVolume, high, totalHigh, low, totalLow, bid, ask, percentRange, takerBuyBaseAssetVolume));
+                    volume, totalVolume, high, totalHigh, low, totalLow, bid, ask, percentRange, takerBuyBaseAssetVolume, rsi));
             }
             return tradeTOs;
         }
@@ -66,8 +67,9 @@ namespace DataAccessObjects {
                 var ask = result.ColumnValuePairs.Find(eachPair => eachPair.Key == nameof(TradeTO.Ask)).Value.ToDouble(); ;
                 var percentRange = result.ColumnValuePairs.Find(eachPair => eachPair.Key == nameof(TradeTO.PercentRange)).Value.ToDouble(); ;
                 var takerBuyBaseAssetVolume = result.ColumnValuePairs.Find(eachPair => eachPair.Key == nameof(TradeTO.TakerBuyBaseAssetVolume)).Value.ToDouble(); ;
+                var rsi = result.ColumnValuePairs.Find(eachPair => eachPair.Key == nameof(TradeTO.Rsi)).Value.ToDouble(); ;
                 tradeTOs.Add(TradeTO.New(rowId, dateTimeInsert, anExchange, symbol, stopLoss, takeProfit, purchasePrice, sellPrice, aStatus, profit, coreSymbol,
-                    volume, totalVolume, high, totalHigh, low, totalLow, bid, ask, percentRange, takerBuyBaseAssetVolume));
+                    volume, totalVolume, high, totalHigh, low, totalLow, bid, ask, percentRange, takerBuyBaseAssetVolume, rsi));
             }
             return tradeTOs.Count > 0 ? tradeTOs[0] : null;
         }

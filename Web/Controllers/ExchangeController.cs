@@ -7,10 +7,10 @@ namespace Web.Controllers {
     public class ExchangeController : ControllerBase {
         [HttpGet("~/api/Exchange/getcandlestickchart")]
         [Produces("application/json")]
-        public CandlestickChart GetCandlestickChart(string anExchange, string aSymbol, int aPrecision, int anInterval, int aDuration) {
+        public CandlestickChart GetCandlestickChart(string anExchange, string aSymbol, int aPrecision, int anInterval, int aDuration, bool isTraditionalCandlesticks) {
             var candlestickChartBO = CandlestickChartBO.GetByExchangeSymbol(anExchange, aSymbol, aPrecision, anInterval, aDuration);
             var candlesticks = new List<Candlestick>();
-            foreach(var candlestick in candlestickChartBO.Candlesticks) {
+            foreach(CandlestickBO candlestick in isTraditionalCandlesticks ? candlestickChartBO.Candlesticks : candlestickChartBO.HeikenAshiCandlesticks) {
                 candlesticks.Add(Candlestick.New(anExchange, aSymbol, candlestick.DateTimeOpen, candlestick.DateTimeClose,
                     candlestick.Open, candlestick.Close, candlestick.Low, candlestick.High, candlestick.Volume, candlestick.Rsi, candlestick.MovingAverages));
             }

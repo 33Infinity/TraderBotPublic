@@ -6,6 +6,7 @@ namespace BusinessObjects {
     public class CandlestickChartBO : BusinessObject<CandlestickChartBO> {
         public string Symbol { get; set; }
         public List<CandlestickBO> Candlesticks { get; set; }
+        public List<CandlestickBO> HeikenAshiCandlesticks { get; set; }
         public int Precision { get; set; } = 0;
         public double AverageVolume { get; set; }
         public double Vwap { get; set; }
@@ -33,6 +34,7 @@ namespace BusinessObjects {
             Volume = aVolume;
             High = aHigh;
             Low = aLow;
+            HeikenAshiCandlesticks = BuildHeikenAshiFromTraditional(someCandleSticks);
         }
 
 
@@ -110,13 +112,19 @@ namespace BusinessObjects {
                     rsi = 100 - (100 / (1 + rs));
                 }
                 var simpleMovingAverages = new List<MovingAverage>();
+                simpleMovingAverages.Add(MovingAverage.New(3, CalculateSimpleMovingAverageForPreviousXPeriods(candlestickBOs, 3), MovingAverageType.SIMPLE));
+                simpleMovingAverages.Add(MovingAverage.New(6, CalculateSimpleMovingAverageForPreviousXPeriods(candlestickBOs, 6), MovingAverageType.SIMPLE));
                 simpleMovingAverages.Add(MovingAverage.New(7, CalculateSimpleMovingAverageForPreviousXPeriods(candlestickBOs, 7), MovingAverageType.SIMPLE));
+                simpleMovingAverages.Add(MovingAverage.New(9, CalculateSimpleMovingAverageForPreviousXPeriods(candlestickBOs, 9), MovingAverageType.SIMPLE));
                 simpleMovingAverages.Add(MovingAverage.New(21, CalculateSimpleMovingAverageForPreviousXPeriods(candlestickBOs, 21), MovingAverageType.SIMPLE));
                 simpleMovingAverages.Add(MovingAverage.New(77, CalculateSimpleMovingAverageForPreviousXPeriods(candlestickBOs, 77), MovingAverageType.SIMPLE));
                 simpleMovingAverages.Add(MovingAverage.New(230, CalculateSimpleMovingAverageForPreviousXPeriods(candlestickBOs, 230), MovingAverageType.SIMPLE));
 
                 var exponentialMovingAverages = new List<MovingAverage>();
+                exponentialMovingAverages.Add(MovingAverage.New(3, CalculateExponentialMovingAverageForPreviousXPeriods(candlestickBOs, 3, lastCandlestickBO), MovingAverageType.EXPONENTIAL));
+                exponentialMovingAverages.Add(MovingAverage.New(6, CalculateExponentialMovingAverageForPreviousXPeriods(candlestickBOs, 6, lastCandlestickBO), MovingAverageType.EXPONENTIAL));
                 exponentialMovingAverages.Add(MovingAverage.New(7, CalculateExponentialMovingAverageForPreviousXPeriods(candlestickBOs, 7, lastCandlestickBO), MovingAverageType.EXPONENTIAL));
+                exponentialMovingAverages.Add(MovingAverage.New(9, CalculateExponentialMovingAverageForPreviousXPeriods(candlestickBOs, 9, lastCandlestickBO), MovingAverageType.EXPONENTIAL));
                 exponentialMovingAverages.Add(MovingAverage.New(21, CalculateExponentialMovingAverageForPreviousXPeriods(candlestickBOs, 21, lastCandlestickBO), MovingAverageType.EXPONENTIAL));
                 exponentialMovingAverages.Add(MovingAverage.New(77, CalculateExponentialMovingAverageForPreviousXPeriods(candlestickBOs, 77, lastCandlestickBO), MovingAverageType.EXPONENTIAL));
                 exponentialMovingAverages.Add(MovingAverage.New(230, CalculateExponentialMovingAverageForPreviousXPeriods(candlestickBOs, 230, lastCandlestickBO), MovingAverageType.EXPONENTIAL));
@@ -156,6 +164,26 @@ namespace BusinessObjects {
                 if ((Candlesticks[i + 1].DateTimeOpen - Candlesticks[i].DateTimeOpen).Minutes != Interval) return false;
             }
             return true;
+        }
+
+        private List<CandlestickBO> BuildHeikenAshiFromTraditional(List<CandlestickBO> someCandlesticks) {
+            if (someCandlesticks.Count == 0) return new List<CandlestickBO>();
+            var heikenAshiCandles = new List<CandlestickBO>();
+            for (int i = 1; i < someCandlesticks.Count; i++) {
+                var previousCandlestick = someCandlesticks[i - 1];
+                var currentCandlestick = someCandlesticks[i];
+                var open = (previousCandlestick.Open + previousCandlestick.Close) / 2;
+                var close = (currentCandlestick.Open + currentCandlestick.Close + currentCandlestick.Low + currentCandlestick.High) / 4;
+                var high = currentCandlestick.High;
+                var low = currentCandlestick.Low;
+                var candlestickToAdd = (CandlestickBO)currentCandlestick.Clone();
+                candlestickToAdd.Open = open;   
+                candlestickToAdd.Close = close; 
+                candlestickToAdd.Low = low;
+                candlestickToAdd.High = high;
+                heikenAshiCandles.Add(candlestickToAdd);
+            }
+            return heikenAshiCandles;
         }
 
         public override void Save() {

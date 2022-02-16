@@ -71,7 +71,7 @@ namespace Trader.Strategies {
                 var openTrade = someOpenTrades.Find(eachOpenTrade => eachOpenTrade.Symbol == candlestickChart.Symbol);
                 if (openTrade != null) continue;
                 var currentPrice = await anExchange.GetSymbolPrice(candlestickChart.Symbol);
-                if (currentPrice > aTradeAmount || currentPrice == 0) continue;
+                if (currentPrice == 0) continue;
                 if (!Buy(candlestickChart)) continue;
                 var candlestickLength = candlestickChart.Candlesticks.Count;
                 var currentCandlestick = candlestickChart.Candlesticks[^1];
@@ -82,7 +82,7 @@ namespace Trader.Strategies {
                 var stopLoss = currentPrice.ToDouble() - currentPrice.ToDouble() * STOP_LOSS_PERCENT / 100;
                 var trade = TradeBO.New(anExchange.Name, candlestickChart.Symbol, stopLoss, takeProfit, currentPrice.ToDouble(), 0, Status.OPEN, aCoreSymbol,
                     currentCandlestick.Volume, candlestickChart.Volume, currentCandlestick.High, candlestickChart.High, currentCandlestick.Low, candlestickChart.Low, currentCandlestick.Bid,
-                    currentCandlestick.Ask, candlestickChart.PercentRange, currentCandlestick.TakerBuyBaseAssetVolume);
+                    currentCandlestick.Ask, candlestickChart.PercentRange, currentCandlestick.TakerBuyBaseAssetVolume, currentCandlestick.Rsi);
                 trade.Save();
                 Console.WriteLine($"Successful trade for {candlestickChart.Symbol} with support line of {candlestickChart.SupportLine} and resistance line of {candlestickChart.ResistanceLine} with price of {currentPrice}");
             }

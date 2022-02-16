@@ -103,17 +103,23 @@ namespace Trader.Exchanges {
         }
 
         public override async Task<List<CandlestickBO>> GetCandleSticks(string aSymbol, DateTime? aStartTime, int anIntervalInMinutes, int aPrecision) {
-            var candlestickRequest = new GetKlinesCandlesticksRequest {
-                Symbol = aSymbol,
-                Interval = MapKlineInterval(anIntervalInMinutes),
-            };
-            if (aStartTime != null) candlestickRequest.StartTime = aStartTime;
-            var apiCandleStickData = await Client.GetKlinesCandlesticks(candlestickRequest);
-            var orderBookData = await Client.GetSymbolOrderBookTicker(aSymbol);
-            apiCandleStickData.Remove(apiCandleStickData[^1]);
-            return apiCandleStickData.Select(apiCandleStick => CandlestickBO.New(Name, aSymbol, apiCandleStick.OpenTime, apiCandleStick.CloseTime,
-                apiCandleStick.Open.ToDouble(), apiCandleStick.Close.ToDouble(), apiCandleStick.Low.ToDouble(), apiCandleStick.High.ToDouble(), apiCandleStick.Volume.ToDouble(),
-                orderBookData.BidPrice.ToDouble(), orderBookData.AskPrice.ToDouble(), apiCandleStick.NumberOfTrades, apiCandleStick.TakerBuyBaseAssetVolume.ToDouble())).ToList();
+            List<KlineCandleStickResponse> apiCandleStickData = new List<KlineCandleStickResponse>();
+            try {
+                var candlestickRequest = new GetKlinesCandlesticksRequest {
+                    Symbol = aSymbol,
+                    Interval = MapKlineInterval(anIntervalInMinutes),
+                };
+                if (aStartTime != null) candlestickRequest.StartTime = aStartTime;
+                apiCandleStickData = await Client.GetKlinesCandlesticks(candlestickRequest);
+                var orderBookData = await Client.GetSymbolOrderBookTicker(aSymbol);
+                apiCandleStickData.Remove(apiCandleStickData[^1]);
+                return apiCandleStickData.Select(apiCandleStick => CandlestickBO.New(Name, aSymbol, apiCandleStick.OpenTime, apiCandleStick.CloseTime,
+                    apiCandleStick.Open.ToDouble(), apiCandleStick.Close.ToDouble(), apiCandleStick.Low.ToDouble(), apiCandleStick.High.ToDouble(), apiCandleStick.Volume.ToDouble(),
+                    orderBookData.BidPrice.ToDouble(), orderBookData.AskPrice.ToDouble(), apiCandleStick.NumberOfTrades, apiCandleStick.TakerBuyBaseAssetVolume.ToDouble())).ToList();
+            }
+            catch (Exception ex) {
+                return new List<CandlestickBO>();
+            }
         }
 
         private KlineInterval MapKlineInterval(int anInterval) {

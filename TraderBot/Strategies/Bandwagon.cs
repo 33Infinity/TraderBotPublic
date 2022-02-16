@@ -14,7 +14,7 @@ namespace Trader.Strategies {
         protected override double STOP_LOSS_PERCENT { get; set; } = .5;
         protected override string GetClassName() => "Bandwagon";
         private const int CANDLESTICK_INTERVAL = Static.CandlestickInterval.ONEMINUTE;
-        private const int VOLUME_MULTIPLIER = 5;
+        private const int VOLUME_MULTIPLIER = 10;
 
         public override Task Start(string aUsername, string aSymbol) {
             while (true) {
@@ -36,10 +36,12 @@ namespace Trader.Strategies {
             var candlestickLength = aCandlestickChart.Candlesticks.Count;
             if (candlestickLength <= 14) return false;
             var currentCandlestick = aCandlestickChart.Candlesticks[^1];
+            if (currentCandlestick.Rsi <= 1) return false;
+            if (currentCandlestick.Rsi > 30) return false;
             if (currentCandlestick.Volume < aCandlestickChart.AverageVolume * VOLUME_MULTIPLIER) return false;
-            var makerSellBaseAssetVolume = currentCandlestick.TakerBuyBaseAssetVolume;
-            var makerbuyBaseAssetVolume = currentCandlestick.Volume - makerSellBaseAssetVolume;
-            if (makerSellBaseAssetVolume < makerbuyBaseAssetVolume) return false; 
+            var takerBuyBaseAssetVolume = currentCandlestick.TakerBuyBaseAssetVolume;
+            var takerSellBaseAssetVolume = currentCandlestick.Volume - takerBuyBaseAssetVolume;
+            if (takerBuyBaseAssetVolume < takerSellBaseAssetVolume) return false; 
             return true;
         }
 

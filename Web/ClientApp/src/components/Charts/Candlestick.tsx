@@ -20,15 +20,17 @@ import Skeleton from 'react-loading-skeleton';
 import Symbol from '../../models/Symbol';
 import { ApexOptions } from 'apexcharts';
 import { CanvasJSChart } from 'canvasjs-react-charts';
-import { brown, lightBlue, purple, yellow } from '@mui/material/colors';
+import { brown, lightBlue, purple, yellow, pink, red, orange } from '@mui/material/colors';
 import { SingleSelect } from 'react-select-material-ui';
 
-const candlestickLengths: string[] = ['1m', '5m', '15m', '1h'];
+const candlestickLengths: string[] = ['1m', '3m', '5m', '15m', '1h'];
 
 function mapCandlestickLength(aLength: string):number {
     switch (aLength) {
         case '1m':
             return 1;
+        case '3m':
+            return 3;
         case '5m':
             return 5;
         case '15m':
@@ -44,6 +46,8 @@ function mapCandlestickDuration(aLength: string): number {
     switch (aLength) {
         case '1m':
             return 288;
+        case '3m':
+            return 480;
         case '5m':
             return 1440;
         case '15m':
@@ -64,11 +68,19 @@ enum colors {
     BROWN = "#5d4037",
     LIGHTBLUE = "#4fc3f7",
     PURPLE = "#5e35b1",
+    PINK = "#dd33fa",
+    ORANGE = "#ff9100",
+    RED = "#b2102f",
 }
 
 enum movingAverageTypes {
     SIMPLE = "Simple",
     EXPONENTIAL = "Exponential"
+}
+
+enum candlestickTypes {
+    TRADITIONAL = "Traditional",
+    HEIKENASHI = "Heiken Ashi"
 }
 
 const Candlestick: React.FC<Props> = (props: Props) => {
@@ -78,12 +90,16 @@ const Candlestick: React.FC<Props> = (props: Props) => {
     const [exchange, setExchange] = useState('');
     const [precision, setPrecision] = useState(0);
     const [candlestickChart, setCandlestickChart] = useState<CandlestickChartModel>(CandlestickChartModel.empty);
-    const [movingAverageType, setMovingAverageType] = useState<string>(movingAverageTypes.SIMPLE)
+    const [movingAverageType, setMovingAverageType] = useState<string>(movingAverageTypes.SIMPLE);
+    const [candlestickType, setCandlestickType] = useState<string>(candlestickTypes.TRADITIONAL);
 
-    const [ma7Checked, setMa7Checked] = useState(true);
-    const [ma21Checked, setMa21Checked] = useState(true);
-    const [ma77Checked, setMa77Checked] = useState(true);
-    const [ma230Checked, setMa230Checked] = useState(true);
+    const [ma3Checked, setMa3Checked] = useState(false);
+    const [ma6Checked, setMa6Checked] = useState(false);
+    const [ma7Checked, setMa7Checked] = useState(false);
+    const [ma9Checked, setMa9Checked] = useState(false);
+    const [ma21Checked, setMa21Checked] = useState(false);
+    const [ma77Checked, setMa77Checked] = useState(false);
+    const [ma230Checked, setMa230Checked] = useState(false);
 
     const { symbols } = props;
     const symbolOptions = symbols.filter(eachSymbol => eachSymbol.exchange === exchange).map(eachSymbol => eachSymbol.name).sort();
@@ -94,7 +110,7 @@ const Candlestick: React.FC<Props> = (props: Props) => {
         let foundPrecision = symbols.find(eachSymbol => eachSymbol.name === symbol)?.precision;
         foundPrecision = foundPrecision ? foundPrecision : 0;
         setPrecision(foundPrecision);
-        fetchCandlestickData(exchange, symbol, foundPrecision, candlestickLength);
+        fetchCandlestickData(exchange, symbol, foundPrecision, candlestickLength, candlestickType);
     }
     const symbolChange = (value: string) => {
         setSymbol(value);
@@ -105,20 +121,26 @@ const Candlestick: React.FC<Props> = (props: Props) => {
         rerender(symbol);
     }
 
-    async function fetchCandlestickData(anExchange: string, aSymbol: string, aPrecision: number, aCandlestickLength: string) {
+    async function fetchCandlestickData(anExchange: string, aSymbol: string, aPrecision: number, aCandlestickLength: string, candlestickType: string) {
         let candlestickChart: CandlestickChartModel = CandlestickChartModel.empty();
         if (anExchange === '' || aSymbol === '') {
             setCandlestickChart(CandlestickChartModel.empty());
             return;
         }
         setLoading(true);
-        candlestickChart = await ExchangeService.getCandlestickChartByExchangeSymbol(anExchange, aSymbol, aPrecision, mapCandlestickLength(aCandlestickLength), mapCandlestickDuration(aCandlestickLength));
+        candlestickChart = await ExchangeService.getCandlestickChartByExchangeSymbol(anExchange, aSymbol, aPrecision, mapCandlestickLength(aCandlestickLength),
+            mapCandlestickDuration(aCandlestickLength), candlestickType === candlestickTypes.TRADITIONAL);
         setCandlestickChart(candlestickChart);
         setLoading(false);
     }
 
     async function refresh() {
-        fetchCandlestickData(exchange, symbol, precision, candlestickLength);
+        fetchCandlestickData(exchange, symbol, precision, candlestickLength, candlestickType);
+    }
+
+    function handleCandlestickTypeChange(aValue) {
+        setCandlestickType(aValue);
+        fetchCandlestickData(exchange, symbol, precision, candlestickLength, aValue);
     }
 
     function formatXDate(aValue) {
@@ -165,7 +187,10 @@ const Candlestick: React.FC<Props> = (props: Props) => {
         }
     });
 
+    const ma3Data = getMovingAverageData(candlestickChart.candlesticks, 3);
+    const ma6Data = getMovingAverageData(candlestickChart.candlesticks, 6);
     const ma7Data = getMovingAverageData(candlestickChart.candlesticks, 7);
+    const ma9Data = getMovingAverageData(candlestickChart.candlesticks, 9);
     const ma21Data = getMovingAverageData(candlestickChart.candlesticks, 21);
     const ma77Data = getMovingAverageData(candlestickChart.candlesticks, 77);
     const ma230Data = getMovingAverageData(candlestickChart.candlesticks, 230);
@@ -206,6 +231,26 @@ const Candlestick: React.FC<Props> = (props: Props) => {
         dataPoints: resistanceLineData,
     }];
 
+    if (ma3Checked) {
+        data.push({
+            type: "line",
+            showInLegend: false,
+            color: colors.PINK,
+            name: "MA(3)",
+            dataPoints: ma3Data
+        });
+    }
+
+    if (ma6Checked) {
+        data.push({
+            type: "line",
+            showInLegend: false,
+            color: colors.ORANGE,
+            name: "MA(6)",
+            dataPoints: ma6Data
+        });
+    }
+
     if (ma7Checked) {
         data.push({
             type: "line",
@@ -213,6 +258,16 @@ const Candlestick: React.FC<Props> = (props: Props) => {
             color: colors.YELLOW,
             name: "MA(7)",
             dataPoints: ma7Data
+        });
+    }
+
+    if (ma9Checked) {
+        data.push({
+            type: "line",
+            showInLegend: false,
+            color: colors.RED,
+            name: "MA(9)",
+            dataPoints: ma9Data
         });
     }
 
@@ -379,24 +434,39 @@ const Candlestick: React.FC<Props> = (props: Props) => {
                                 <Grid xs={2}>
                                     <FormControl>
                                         <FormLabel>Moving Average Type</FormLabel>
-                                        <RadioGroup defaultValue={movingAverageTypes.SIMPLE} onChange={(event) => setMovingAverageType(event.target.value)}>
+                                        <RadioGroup defaultValue={movingAverageType} onChange={(event) => setMovingAverageType(event.target.value)}>
                                             <FormControlLabel value={movingAverageTypes.SIMPLE} control={<Radio />} label={movingAverageTypes.SIMPLE} />
                                             <FormControlLabel value={movingAverageTypes.EXPONENTIAL} control={<Radio />} label={movingAverageTypes.EXPONENTIAL} />
                                         </RadioGroup>
                                     </FormControl>
                                 </Grid>
-                                <Grid xs={1}>
-                                    <FormControlLabel control={<Checkbox checked={ma7Checked} onChange={() => setMa7Checked(!ma7Checked)} sx={{ color: yellow[500], '&.Mui-checked': { color: yellow[500] } }} />} label="MA(7)" />
+                                <Grid xs={2}>
+                                    <FormControl>
+                                        <FormLabel>Candlestick Type</FormLabel>
+                                    <RadioGroup defaultValue={candlestickType} onChange={(event) => handleCandlestickTypeChange(event.target.value)}>
+                                            <FormControlLabel value={candlestickTypes.TRADITIONAL} control={<Radio />} label={candlestickTypes.TRADITIONAL} />
+                                            <FormControlLabel value={candlestickTypes.HEIKENASHI} control={<Radio />} label={candlestickTypes.HEIKENASHI} />
+                                        </RadioGroup>
+                                    </FormControl>
                                 </Grid>
-                                <Grid xs={2}/>
                                 <Grid xs={1}>
-                                    <FormControlLabel control={<Checkbox checked={ma21Checked} onChange={() => setMa21Checked(!ma21Checked)} sx={{ color: lightBlue[300], '&.Mui-checked': { color: lightBlue[300] } }} />} label="MA(21)" />
+                                    <FormControlLabel control={<Checkbox checked={ma3Checked} onChange={() => setMa3Checked(!ma3Checked)} sx={{ color: pink[500], '&.Mui-checked': { color: pink[500] } }} />} label="MA(3)" />
                                 </Grid>
-                                <Grid xs={2}/>
+                                <Grid xs={1}>
+                                    <FormControlLabel control={<Checkbox checked={ma6Checked} onChange={() => setMa6Checked(!ma6Checked)} sx={{ color: orange[500], '&.Mui-checked': { color: orange[500] } }} />} label="MA(6)" />
+                                </Grid>
+                                <Grid xs={1}>
+                                    <FormControlLabel control={<Checkbox checked={ma7Checked} onChange={() => setMa7Checked(!ma7Checked)} sx={{ color: yellow[300], '&.Mui-checked': { color: yellow[300] } }} />} label="MA(7)" />
+                                </Grid>
+                                <Grid xs={1}>
+                                    <FormControlLabel control={<Checkbox checked={ma9Checked} onChange={() => setMa9Checked(!ma9Checked)} sx={{ color: red[500], '&.Mui-checked': { color: red[500] } }} />} label="MA(9)" />
+                                </Grid>
+                                <Grid xs={1}>
+                                    <FormControlLabel control={<Checkbox checked={ma21Checked} onChange={() => setMa21Checked(!ma21Checked)} sx={{ color: lightBlue[500], '&.Mui-checked': { color: lightBlue[500] } }} />} label="MA(21)" />
+                                </Grid>
                                 <Grid xs={1}>
                                     <FormControlLabel control={<Checkbox checked={ma77Checked} onChange={() => setMa77Checked(!ma77Checked)} sx={{ color: brown[700], '&.Mui-checked': { color: brown[700] } }} />} label="MA(77)" />
                                 </Grid>
-                                <Grid xs={2}/>
                                 <Grid xs={1}>
                                     <FormControlLabel control={<Checkbox checked={ma230Checked} onChange={() => setMa230Checked(!ma230Checked)} sx={{ color: purple[600], '&.Mui-checked': { color: purple[600] } }} />} label="MA(230)" />
                                 </Grid>
