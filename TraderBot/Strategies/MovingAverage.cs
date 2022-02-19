@@ -11,8 +11,8 @@ using BusinessObjects.Models;
 namespace Trader.Strategies {
     public class MovingAverage : Strategy {
         protected override bool TEST_MODE { get; set; } = true;
-        protected override double TAKE_PROFIT_PERCENT { get; set; } = 1;
-        protected override double STOP_LOSS_PERCENT { get; set; } = .5;
+        protected override double TAKE_PROFIT_PERCENT { get; set; } = .5;
+        protected override double STOP_LOSS_PERCENT { get; set; } = .3;
         private const string MOVING_AVERAGE_TYPE = MovingAverageType.EXPONENTIAL;
         private const int CANDLESTICK_INTERVAL = Static.CandlestickInterval.THREEMINUTE;
         protected override string GetClassName() => "Moving Average";

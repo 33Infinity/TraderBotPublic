@@ -106,19 +106,19 @@ const Candlestick: React.FC<Props> = (props: Props) => {
     const exchangeOptions = symbols.map(eachSymbol => eachSymbol.exchange).filter(ArrayUtils.onlyUnique);
 
     const exchangeChange = (value: string) => setExchange(value);
-    const rerender = (symbol: string) => {
+    const rerender = (symbol: string, length: string) => {
         let foundPrecision = symbols.find(eachSymbol => eachSymbol.name === symbol)?.precision;
         foundPrecision = foundPrecision ? foundPrecision : 0;
         setPrecision(foundPrecision);
-        fetchCandlestickData(exchange, symbol, foundPrecision, candlestickLength, candlestickType);
+        fetchCandlestickData(exchange, symbol, foundPrecision, length, candlestickType);
     }
     const symbolChange = (value: string) => {
         setSymbol(value);
-        rerender(value);
+        rerender(value, candlestickLength);
     }
     const candlestickLengthChange = (value: string) => {
         setCandlestickLength(value);
-        rerender(symbol);
+        rerender(symbol, value);
     }
 
     async function fetchCandlestickData(anExchange: string, aSymbol: string, aPrecision: number, aCandlestickLength: string, candlestickType: string) {
@@ -144,7 +144,7 @@ const Candlestick: React.FC<Props> = (props: Props) => {
     }
 
     function formatXDate(aValue) {
-        return new Date(`${moment.utc(aValue).local().format("YYYY-MM-DDTHH:mm:ss.000")}Z`);
+        return moment.utc(aValue).local().toDate();
     }
 
     function getChartMinYAxisValue() {
@@ -320,7 +320,18 @@ const Candlestick: React.FC<Props> = (props: Props) => {
             includeZero: false,
         },
         toolTip: {
-            shared: true
+            shared: true,
+            contentFormatter: function (e) {
+                const date = moment(e.entries[0].dataPoint.x).format("HH:mm");
+                const div = `<div>
+                                <div>open: ${e.entries[0].dataPoint.y[0]}</div>
+                                <div>high: ${e.entries[0].dataPoint.y[1]}</div>
+                                <div>low: ${e.entries[0].dataPoint.y[2]}</div>
+                                <div>close: ${e.entries[0].dataPoint.y[3]}</div>
+                                <div>${date}</div>
+                            </div>`;
+                return div;
+            }
         },
         legend: {
             cursor: "pointer",

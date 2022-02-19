@@ -58,7 +58,7 @@ namespace BusinessObjects {
 
         public static CandlestickBO New(string anExchange, string aSymbol, DateTime anOpenTime, DateTime aCloseTime, double anOpen, double aClose,
             double aLow, double aHigh, double aVolume, double aBid, double anAsk, double aNumberOfTrades, double aTakerBuyBaseAssetVolume, double anRsi, List<MovingAverage> someMovingAverages)
-            => new CandlestickBO(anExchange, aSymbol, anOpenTime, aCloseTime, anOpen, aClose, aHigh, aLow, aVolume, aBid, anAsk, aNumberOfTrades, aTakerBuyBaseAssetVolume, anRsi, someMovingAverages);
+            => new CandlestickBO(anExchange, aSymbol, anOpenTime, aCloseTime, anOpen, aClose, aLow, aHigh, aVolume, aBid, anAsk, aNumberOfTrades, aTakerBuyBaseAssetVolume, anRsi, someMovingAverages);
         private CandlestickBO(string anExchange, string aSymbol, DateTime anOpenTime, DateTime aCloseTime, double anOpen, double aClose,
             double aLow, double aHigh, double aVolume, double aBid, double anAsk, double aNumberOfTrades, double aTakerBuyBaseAssetVolume) {
             Exchange = anExchange;
