@@ -237,7 +237,8 @@ const Candlestick: React.FC<Props> = (props: Props) => {
             showInLegend: false,
             color: colors.PINK,
             name: "MA(3)",
-            dataPoints: ma3Data
+            dataPoints: ma3Data,
+            markerType: "none",
         });
     }
 
@@ -247,7 +248,8 @@ const Candlestick: React.FC<Props> = (props: Props) => {
             showInLegend: false,
             color: colors.ORANGE,
             name: "MA(6)",
-            dataPoints: ma6Data
+            dataPoints: ma6Data,
+            markerType: "none",
         });
     }
 
@@ -267,7 +269,8 @@ const Candlestick: React.FC<Props> = (props: Props) => {
             showInLegend: false,
             color: colors.RED,
             name: "MA(9)",
-            dataPoints: ma9Data
+            dataPoints: ma9Data,
+            markerType: "none",
         });
     }
 
