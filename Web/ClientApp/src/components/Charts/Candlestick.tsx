@@ -1,4 +1,5 @@
-﻿import ArrayUtils from '../../utils/Array';
+﻿import AddIcon from '@mui/icons-material/Add';
+import ArrayUtils from '../../utils/Array';
 import CandlestickModel from '../../models/Candlestick';
 import CandlestickChartModel from '../../models/CandlestickChart';
 import Checkbox from '@mui/material/Checkbox';
@@ -10,14 +11,16 @@ import FormControlLabel from '@mui/material/FormControlLabel';
 import FormLabel from '@mui/material/FormLabel';
 import IconButton from '@mui/material/IconButton';
 import moment from 'moment';
+import MovingAverageModal from './MovingAverageModal';
 import Radio from '@mui/material/Radio';
 import RadioGroup from '@mui/material/RadioGroup';
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState } from 'react';
 import ReactApexChart from "react-apexcharts";
 import 'react-loading-skeleton/dist/skeleton.css';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import Skeleton from 'react-loading-skeleton';
 import Symbol from '../../models/Symbol';
+import Typography from "@material-ui/core/Typography";
 import { ApexOptions } from 'apexcharts';
 import { CanvasJSChart } from 'canvasjs-react-charts';
 import { brown, lightBlue, purple, yellow, pink, red, orange } from '@mui/material/colors';
@@ -59,6 +62,16 @@ function mapCandlestickDuration(aLength: string): number {
     }
 }
 
+function getMappedColor(aColor: string): string {
+    let ret = "";
+    Object.entries(colors).forEach((key) => {
+        if (key[0] === aColor) {
+            ret = key[1];
+        }
+    });
+    return ret;
+}
+
 interface Props {
     symbols: Symbol[],
 }
@@ -83,6 +96,11 @@ enum candlestickTypes {
     HEIKENASHI = "Heiken Ashi"
 }
 
+type MovingAverageUIElement = {
+    color: string;
+    periods: number;
+}
+
 const Candlestick: React.FC<Props> = (props: Props) => {
     const [loading, setLoading] = useState(false);
     const [candlestickLength, setCandlestickLength] = useState('5m');
@@ -92,18 +110,27 @@ const Candlestick: React.FC<Props> = (props: Props) => {
     const [candlestickChart, setCandlestickChart] = useState<CandlestickChartModel>(CandlestickChartModel.empty);
     const [movingAverageType, setMovingAverageType] = useState<string>(movingAverageTypes.SIMPLE);
     const [candlestickType, setCandlestickType] = useState<string>(candlestickTypes.TRADITIONAL);
-
-    const [ma3Checked, setMa3Checked] = useState(false);
-    const [ma6Checked, setMa6Checked] = useState(false);
-    const [ma7Checked, setMa7Checked] = useState(false);
-    const [ma9Checked, setMa9Checked] = useState(false);
-    const [ma21Checked, setMa21Checked] = useState(false);
-    const [ma77Checked, setMa77Checked] = useState(false);
-    const [ma230Checked, setMa230Checked] = useState(false);
+    const [addMovingAverageModalOpen, setAddMovingAverageModalOpen] = useState<boolean>(false);
+    const [movingAverageUIElements, setMovingAverageUIElements] = useState<MovingAverageUIElement[]>([]);
 
     const { symbols } = props;
     const symbolOptions = symbols.filter(eachSymbol => eachSymbol.exchange === exchange).map(eachSymbol => eachSymbol.name).sort();
     const exchangeOptions = symbols.map(eachSymbol => eachSymbol.exchange).filter(ArrayUtils.onlyUnique);
+    const movingAveragePeriodOptions = Array.from(Array(200), (x, index) => (index + 1).toString());
+    const movingAverageColorOptions: string[] = [];
+    Object.keys(colors).forEach((key) => {
+        movingAverageColorOptions.push(key);
+    });
+
+    function addMovingAverage(aPeriod, aColor) {
+        const newElement: MovingAverageUIElement = {
+            periods: aPeriod,
+            color: aColor,
+        }
+        const currentMovingAverageUIElements = movingAverageUIElements;
+        currentMovingAverageUIElements.push(newElement);
+        setMovingAverageUIElements(currentMovingAverageUIElements);
+    }
 
     const exchangeChange = (value: string) => setExchange(value);
     const rerender = (symbol: string, length: string) => {
@@ -187,14 +214,6 @@ const Candlestick: React.FC<Props> = (props: Props) => {
         }
     });
 
-    const ma3Data = getMovingAverageData(candlestickChart.candlesticks, 3);
-    const ma6Data = getMovingAverageData(candlestickChart.candlesticks, 6);
-    const ma7Data = getMovingAverageData(candlestickChart.candlesticks, 7);
-    const ma9Data = getMovingAverageData(candlestickChart.candlesticks, 9);
-    const ma21Data = getMovingAverageData(candlestickChart.candlesticks, 21);
-    const ma77Data = getMovingAverageData(candlestickChart.candlesticks, 77);
-    const ma230Data = getMovingAverageData(candlestickChart.candlesticks, 230);
-
     const volumeData = candlestickChart.candlesticks.map(eachCandlestick => {
         return {
             x: formatXDate(eachCandlestick.dateTimeOpen),
@@ -231,78 +250,16 @@ const Candlestick: React.FC<Props> = (props: Props) => {
         dataPoints: resistanceLineData,
     }];
 
-    if (ma3Checked) {
+    movingAverageUIElements.forEach(eachElement => {
         data.push({
             type: "line",
             showInLegend: false,
-            color: colors.PINK,
-            name: "MA(3)",
-            dataPoints: ma3Data,
+            color: getMappedColor(eachElement.color),
+            name: `MA(${eachElement.periods})`,
+            dataPoints: getMovingAverageData(candlestickChart.candlesticks, eachElement.periods),
             markerType: "none",
         });
-    }
-
-    if (ma6Checked) {
-        data.push({
-            type: "line",
-            showInLegend: false,
-            color: colors.ORANGE,
-            name: "MA(6)",
-            dataPoints: ma6Data,
-            markerType: "none",
-        });
-    }
-
-    if (ma7Checked) {
-        data.push({
-            type: "line",
-            showInLegend: false,
-            color: colors.YELLOW,
-            name: "MA(7)",
-            dataPoints: ma7Data
-        });
-    }
-
-    if (ma9Checked) {
-        data.push({
-            type: "line",
-            showInLegend: false,
-            color: colors.RED,
-            name: "MA(9)",
-            dataPoints: ma9Data,
-            markerType: "none",
-        });
-    }
-
-    if (ma21Checked) {
-        data.push({
-            type: "line",
-            showInLegend: false,
-            color: colors.LIGHTBLUE,
-            name: "MA(21)",
-            dataPoints: ma21Data,
-        });
-    }
-
-    if (ma77Checked) {
-        data.push({
-            type: "line",
-            showInLegend: false,
-            color: colors.BROWN,
-            name: "MA(77)",
-            dataPoints: ma77Data,
-        });
-    }
-
-    if (ma230Checked) {
-        data.push({
-            type: "line",
-            showInLegend: false,
-            color: colors.PURPLE,
-            name: "MA(230)",
-            dataPoints: ma230Data,
-        });
-    }
+    });
 
     const candlestickOptions = {
         animationEnabled: true,
@@ -462,28 +419,20 @@ const Candlestick: React.FC<Props> = (props: Props) => {
                                             <FormControlLabel value={candlestickTypes.HEIKENASHI} control={<Radio />} label={candlestickTypes.HEIKENASHI} />
                                         </RadioGroup>
                                     </FormControl>
-                                </Grid>
-                                <Grid xs={1}>
-                                    <FormControlLabel control={<Checkbox checked={ma3Checked} onChange={() => setMa3Checked(!ma3Checked)} sx={{ color: pink[500], '&.Mui-checked': { color: pink[500] } }} />} label="MA(3)" />
-                                </Grid>
-                                <Grid xs={1}>
-                                    <FormControlLabel control={<Checkbox checked={ma6Checked} onChange={() => setMa6Checked(!ma6Checked)} sx={{ color: orange[500], '&.Mui-checked': { color: orange[500] } }} />} label="MA(6)" />
-                                </Grid>
-                                <Grid xs={1}>
-                                    <FormControlLabel control={<Checkbox checked={ma7Checked} onChange={() => setMa7Checked(!ma7Checked)} sx={{ color: yellow[300], '&.Mui-checked': { color: yellow[300] } }} />} label="MA(7)" />
-                                </Grid>
-                                <Grid xs={1}>
-                                    <FormControlLabel control={<Checkbox checked={ma9Checked} onChange={() => setMa9Checked(!ma9Checked)} sx={{ color: red[500], '&.Mui-checked': { color: red[500] } }} />} label="MA(9)" />
-                                </Grid>
-                                <Grid xs={1}>
-                                    <FormControlLabel control={<Checkbox checked={ma21Checked} onChange={() => setMa21Checked(!ma21Checked)} sx={{ color: lightBlue[500], '&.Mui-checked': { color: lightBlue[500] } }} />} label="MA(21)" />
-                                </Grid>
-                                <Grid xs={1}>
-                                    <FormControlLabel control={<Checkbox checked={ma77Checked} onChange={() => setMa77Checked(!ma77Checked)} sx={{ color: brown[700], '&.Mui-checked': { color: brown[700] } }} />} label="MA(77)" />
-                                </Grid>
-                                <Grid xs={1}>
-                                    <FormControlLabel control={<Checkbox checked={ma230Checked} onChange={() => setMa230Checked(!ma230Checked)} sx={{ color: purple[600], '&.Mui-checked': { color: purple[600] } }} />} label="MA(230)" />
-                                </Grid>
+                            </Grid>
+                            <MovingAverageModal modalOpen={addMovingAverageModalOpen} closeModal={() => setAddMovingAverageModalOpen(false)} movingAveragePeriodOptions={movingAveragePeriodOptions}
+                                movingAverageColorOptions={movingAverageColorOptions} add={addMovingAverage}/>
+                            <Grid xs={1}>
+                                <IconButton onClick={() => setAddMovingAverageModalOpen(true)}>
+                                    <Typography variant="subtitle1">
+                                        Add Moving Average
+                                    </Typography>
+                                    <AddIcon />
+                                </IconButton>
+                            </Grid>
+                            {movingAverageUIElements.map(eachElement => {
+                                return <FormControlLabel control={<Checkbox checked={true} sx={{ color: eachElement.color, '&.Mui-checked': { color: getMappedColor(eachElement.color) } }} />} label={`MA(${eachElement.periods})`} />
+                            })}
                             </Grid>
                             <div>
                                 <ReactApexChart
