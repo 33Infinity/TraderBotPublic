@@ -61,6 +61,7 @@ namespace Trader.Strategies {
             if (aCurrentCandlestick.MovingAverageByPeriodAndType(13, MOVING_AVERAGE_TYPE).Value <= aPreviousCandlestick.MovingAverageByPeriodAndType(13, MOVING_AVERAGE_TYPE).Value) return false;
 
             if (aCurrentCandlestick.Close < aCurrentCandlestick.MovingAverageByPeriodAndType(5, MOVING_AVERAGE_TYPE).Value) return false;
+            //if (aCurrentCandlestick.Close < aCurrentCandlestick.MovingAverageByPeriodAndType(200, MOVING_AVERAGE_TYPE).Value) return false;
 
             return CurrentFMALessThanAllSMA(someCandlesticks);
         }
