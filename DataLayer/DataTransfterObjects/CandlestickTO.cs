@@ -21,7 +21,7 @@ namespace DataTransfterObjects {
 
         public static CandlestickTO New(string anExchange,  string aSymbol, DateTime anOpenTime, DateTime aCloseTime, double anOpen, double aClose,
             double aLow, double aHigh, double aVolume, double aBid, double anAsk, double aNumberOfTrades, double aTakerBuyBaseAssetVolume) 
-            => new CandlestickTO(null, null, anExchange, aSymbol, anOpenTime, aCloseTime, anOpen, aClose, aHigh, aLow, aVolume, aBid, anAsk, aNumberOfTrades, aTakerBuyBaseAssetVolume);
+            => new CandlestickTO(null, null, anExchange, aSymbol, anOpenTime, aCloseTime, anOpen, aClose, aLow, aHigh, aVolume, aBid, anAsk, aNumberOfTrades, aTakerBuyBaseAssetVolume);
         public static CandlestickTO New(List<KeyValuePair<string, string>> someKeyValuePairs) {
             var rowId = someKeyValuePairs.Find(eachPair => eachPair.Key == nameof(DataTransferObject.RowId)).Value.ToInteger();
             var dateTimeInsert = someKeyValuePairs.Find(eachPair => eachPair.Key == nameof(DataTransferObject.DateTimeInsert)).Value.ToDatetime();

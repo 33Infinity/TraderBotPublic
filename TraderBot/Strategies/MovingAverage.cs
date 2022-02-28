@@ -60,14 +60,19 @@ namespace Trader.Strategies {
             if (aCurrentCandlestick.MovingAverageByPeriodAndType(8, MOVING_AVERAGE_TYPE).Value <= aPreviousCandlestick.MovingAverageByPeriodAndType(8, MOVING_AVERAGE_TYPE).Value) return false;
             if (aCurrentCandlestick.MovingAverageByPeriodAndType(13, MOVING_AVERAGE_TYPE).Value <= aPreviousCandlestick.MovingAverageByPeriodAndType(13, MOVING_AVERAGE_TYPE).Value) return false;
 
+            if (aCurrentCandlestick.Close < aCurrentCandlestick.MovingAverageByPeriodAndType(5, MOVING_AVERAGE_TYPE).Value) return false;
+
             return CurrentFMALessThanAllSMA(someCandlesticks);
         }
 
         private bool CurrentFMALessThanAllSMA(List<CandlestickBO> someCandlesticks) {
-            for(int i = 2; i <=4; i++) {
-                var currentCandlestick = someCandlesticks[^i];
-                if (currentCandlestick.MovingAverageByPeriodAndType(5, MOVING_AVERAGE_TYPE).Value < currentCandlestick.MovingAverageByPeriodAndType(8, MOVING_AVERAGE_TYPE).Value &&
-                    currentCandlestick.MovingAverageByPeriodAndType(5, MOVING_AVERAGE_TYPE).Value < currentCandlestick.MovingAverageByPeriodAndType(13, MOVING_AVERAGE_TYPE).Value) return true;
+            var currentCandlestick = someCandlesticks[^1];
+            for (int i = 2; i <=4; i++) {
+                var candlestick = someCandlesticks[^i];
+                if (candlestick.MovingAverageByPeriodAndType(5, MOVING_AVERAGE_TYPE).Value < candlestick.MovingAverageByPeriodAndType(8, MOVING_AVERAGE_TYPE).Value &&
+                    candlestick.MovingAverageByPeriodAndType(5, MOVING_AVERAGE_TYPE).Value < candlestick.MovingAverageByPeriodAndType(13, MOVING_AVERAGE_TYPE).Value) {
+                    return true;
+                }
             }
             return false;
         }
