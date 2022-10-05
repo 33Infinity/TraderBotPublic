@@ -92,9 +92,7 @@ namespace DataManager {
                             var startTime = DateTime.Now.AddMinutes(-5).ToUniversalTime();
                             var candlesticks = await exchange.GetCandleSticks(tradingPairBO.Symbol, startTime, 1, tradingPairBO.Precision);
                             foreach (var candlestick in candlesticks) {
-                                var candlestickBO = CandlestickBO.New(exchange.Name, tradingPairBO.Symbol, candlestick.DateTimeOpen, candlestick.DateTimeClose,
-                                    candlestick.Open, candlestick.Close, candlestick.Low, candlestick.High, candlestick.Volume, candlestick.Bid, candlestick.Ask, candlestick.NumberOfTrades, candlestick.TakerBuyBaseAssetVolume);
-                                candlestickBO.Save();
+                                candlestick.Save();
                             }
                         }
                     }
@@ -107,7 +105,7 @@ namespace DataManager {
             }
         }
 
-        private static async Task InitializeExchanges(List<Exchange> someExchanges, string aSymbol) => someExchanges.Add(await Binance.AuthenticateNew(ADMINUSERNAME, aSymbol));
+        private static async Task InitializeExchanges(List<Exchange> someExchanges, string aSymbol) => someExchanges.Add(await Trader.Exchanges.TDAmeritrade.AuthenticateNew(ADMINUSERNAME));
 
         private class MissingCandlestickData {
             public string Exchange { get; set; }

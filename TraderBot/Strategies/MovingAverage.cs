@@ -13,8 +13,8 @@ namespace Trader.Strategies {
         protected override bool TEST_MODE { get; set; } = true;
         protected override double TAKE_PROFIT_PERCENT { get; set; } = .5;
         protected override double STOP_LOSS_PERCENT { get; set; } = .3;
-        private const string MOVING_AVERAGE_TYPE = MovingAverageType.EXPONENTIAL;
-        private const int CANDLESTICK_INTERVAL = Static.CandlestickInterval.THREEMINUTE;
+        private const string MOVING_AVERAGE_TYPE = MovingAverageType.SIMPLE;
+        private const int CANDLESTICK_INTERVAL = Static.CandlestickInterval.ONEMINUTE;
         protected override string GetClassName() => "Moving Average";
 
         public override Task Start(string aUsername, string aSymbol) {
@@ -32,7 +32,7 @@ namespace Trader.Strategies {
             }
         }
 
-        protected override double GetTradeAmount() => (double)50;//await exchange.GetCurrentBalance(aSymbol)/40;
+        protected override double GetTradeAmount() => (double)400;//await exchange.GetCurrentBalance(aSymbol)/40;
         protected override int GetCandlestickInterval() => CANDLESTICK_INTERVAL;
 
         protected override bool Buy(CandlestickChartBO aCandlestickChart) {

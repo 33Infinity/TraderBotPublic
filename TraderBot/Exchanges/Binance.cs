@@ -92,7 +92,7 @@ namespace Trader.Exchanges {
             var key = Console.ReadLine();
             Console.WriteLine("Enter Binance Secret");
             var secret = Console.ReadLine();
-            auth = AuthBO.New(EXCHANGE_NAME, aUsername, key, secret, "", aSymbol);
+            auth = AuthBO.New(EXCHANGE_NAME, aUsername, key, secret, "", aSymbol, "", "");
             auth.Save();
             return new Binance(key, secret, aSymbol);
         }

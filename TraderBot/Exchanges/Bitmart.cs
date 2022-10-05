@@ -43,7 +43,7 @@ namespace Trader.Exchanges {
             var secret = Console.ReadLine();
             Console.WriteLine("Enter Bitmart Memo");
             var memo = Console.ReadLine();
-            auth = AuthBO.New(EXCHANGE_NAME, aUsername, key, secret, memo, aSymbol);
+            auth = AuthBO.New(EXCHANGE_NAME, aUsername, key, secret, memo, aSymbol, "", "");
             auth.Save();
             return new Bitmart(key, secret, memo);
         }

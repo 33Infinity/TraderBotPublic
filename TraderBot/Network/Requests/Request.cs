@@ -1,9 +1,12 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Net;
+using System.Net.Http;
 using System.Text.Json;
 using System.Threading.Tasks;
+using TDAmeritrade.Services;
 
 namespace Trader.Network.Requests {
     public static class Request {
@@ -25,6 +28,21 @@ namespace Trader.Network.Requests {
             return request;
         }
 
+        public static WebRequest CreateHeaderLessRequest(string aUrl, string aRequestMethod) {
+            var request = WebRequest.Create(aUrl) as HttpWebRequest;
+            Debug.Assert(request != null, nameof(request) + " != null");
+            request.Method = aRequestMethod;
+            return request;
+        }
+
+        public static WebRequest CreateFormEncodedRequest(string aUrl, string aRequestMethod) {
+            var request = WebRequest.Create(aUrl) as HttpWebRequest;
+            Debug.Assert(request != null, nameof(request) + " != null");
+            request.Method = aRequestMethod;
+            request.Headers["Content-Type"] = "application/x-www-form-urlencoded";
+            return request;
+        }
+
         public static void AddHeader(WebRequest aRequest, string aHeaderName, string aHeaderValue) => aRequest.Headers[aHeaderName] = aHeaderValue;
 
         public static async Task<T> Get<T>(WebRequest aRequest) {
@@ -38,6 +56,20 @@ namespace Trader.Network.Requests {
             } catch (Exception ex) {
                 Console.WriteLine(ex.Message);
                 Console.Write($"Web request exception occurred in ${typeof(T)} exchange");
+            }
+            return default;
+        }
+
+        public static async Task<string> Get(WebRequest aRequest) {
+            try {
+                string respbody;
+                await using (var resp = (await aRequest.GetResponseAsync()).GetResponseStream()) {
+                    var respR = new StreamReader(resp ?? throw new InvalidOperationException());
+                    return await respR.ReadToEndAsync();
+                }
+            }
+            catch (Exception ex) {
+                Console.WriteLine(ex.Message);
             }
             return default;
         }
@@ -56,6 +88,18 @@ namespace Trader.Network.Requests {
             } catch (Exception ex) {
                 Console.WriteLine(ex.Message);
                 Console.Write($"Web request exception occurred in ${typeof(T)} exchange");
+                throw;
+            }
+        }
+
+        public static async Task<string> Post(string aUrl, FormUrlEncodedContent someContent) {
+            try {
+                var client = new HttpClient();
+                var response = client.PostAsync(aUrl, someContent).GetAwaiter().GetResult();
+                return await response.Content.ReadAsStringAsync();
+            }
+            catch (Exception ex) {
+                Console.WriteLine(ex.Message);
                 throw;
             }
         }

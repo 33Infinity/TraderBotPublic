@@ -12,9 +12,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="IF.TDAmeritrade-csharp" Version="0.1.0" />
     <PackageReference Include="sqlite-net-pcl" Version="1.7.335" />
     <PackageReference Include="SQLiteNetExtensions" Version="2.1.0" />
     <PackageReference Include="TDAmeritradeApi.Client" Version="1.2.8" />
+    <PackageReference Include="TraderShop.Financials.TdAmeritrade.Quotes" Version="1.1.4" />
   </ItemGroup>
 
   <ItemGroup>

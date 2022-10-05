@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Net;
 using System.Threading.Tasks;
 using Trader.Exchanges;
 using Trader.Strategies; //***REMOVED***
@@ -11,13 +12,18 @@ namespace Trader {
             //Console.ReadLine();
             //ProcessTriangleStrategy("BTC");
             //TODO: Get following from db
-            ProcessBottomReversalStrategy("USD");
+            //ProcessBottomReversalStrategy("USD");
 
+           
             //ProcessArbitrageStrategy();
 
-            while (!Console.KeyAvailable)
-                Environment.Exit(0);
+            ProcessMovingAverageStrategy("USD");
+            //ProcessBandwagonStrategy("USD");
+
+            //while (!Console.KeyAvailable)
+                //Environment.Exit(0);
         }
+
 
         private static async void ProcessArbitrageStrategy() {
             var exchanges = new List<Exchange>();
@@ -43,6 +49,16 @@ namespace Trader {
             await bottomReversalStrategy.Start(ADMINUSERNAME, aSymbol);
         }
 
-        private static async Task InitializeExchanges(List<Exchange> someExchanges, string aSymbol) => someExchanges.Add(await Binance.AuthenticateNew(ADMINUSERNAME, aSymbol));
+        private static async void ProcessMovingAverageStrategy(string aSymbol) {
+            var movingAverageStrategy = new MovingAverage();
+            await movingAverageStrategy.Start(ADMINUSERNAME, aSymbol);
+        }
+
+        private static async void ProcessBandwagonStrategy(string aSymbol) {
+            var bandwagonStrategy = new Bandwagon();
+            await bandwagonStrategy.Start(ADMINUSERNAME, aSymbol);
+        }
+
+        private static async Task InitializeExchanges(List<Exchange> someExchanges, string aSymbol) => someExchanges.Add(await Trader.Exchanges.TDAmeritrade.AuthenticateNew(ADMINUSERNAME));
     }
 }
