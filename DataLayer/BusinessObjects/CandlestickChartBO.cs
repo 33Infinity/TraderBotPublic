@@ -154,7 +154,7 @@ namespace BusinessObjects {
 
         public bool ValidChart() {
             var currentDateTime = DateTime.Now.ToUniversalTime();
-            if ((currentDateTime - Candlesticks[Candlesticks.Count - 1].DateTimeClose).Minutes > Interval) return false;
+            if ((currentDateTime - Candlesticks[Candlesticks.Count - 1].DateTimeClose).TotalMinutes > Interval) return false;
             for (var i = 0; i < Candlesticks.Count-1; i++) {
                 if ((Candlesticks[i + 1].DateTimeOpen - Candlesticks[i].DateTimeOpen).Minutes != Interval) return false;
             }

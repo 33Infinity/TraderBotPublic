@@ -56,6 +56,7 @@ ipch/
 *.psess
 *.vsp
 *.vspx
+*.vs
 
 # Guidance Automation Toolkit
 *.gpState
@@ -88,6 +89,7 @@ AppPackages/
 
 # Others
 sql/
+.vs/
 *.Cache
 ClientBin/
 [Ss]tyle[Cc]op.*
@@ -141,3 +143,8 @@ TraderBot/.vs/Trader/FileContentIndex/read.lock
 TraderBot/.vs/Trader/v17/.futdcache.v1
 TraderBot/.vs/Trader/v17/fileList.bin
 TraderBot/.vs/Trader/v17/.futdcache.v1
+TraderBot/.vs/ProjectEvaluation/trader.metadata.v5.1
+TraderBot/.vs/ProjectEvaluation/trader.metadata.v5.1
+TraderBot/.vs/ProjectEvaluation/trader.projects.v5.1
+TraderBot/.vs/Trader/FileContentIndex/1f9870f6-e525-4fe8-a97d-1f5dbceb15f9.vsidx
+TraderBot/.vs/Trader/v17/fileList.bin

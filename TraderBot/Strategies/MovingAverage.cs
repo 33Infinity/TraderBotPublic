@@ -11,8 +11,8 @@ using BusinessObjects.Models;
 namespace Trader.Strategies {
     public class MovingAverage : Strategy {
         protected override bool TEST_MODE { get; set; } = true;
-        protected override double TAKE_PROFIT_PERCENT { get; set; } = .5;
-        protected override double STOP_LOSS_PERCENT { get; set; } = .3;
+        protected override double TAKE_PROFIT_PERCENT { get; set; } = 1;
+        protected override double STOP_LOSS_PERCENT { get; set; } = .5;
         private const string MOVING_AVERAGE_TYPE = MovingAverageType.SIMPLE;
         private const int CANDLESTICK_INTERVAL = Static.CandlestickInterval.ONEMINUTE;
         protected override string GetClassName() => "Moving Average";
@@ -78,6 +78,6 @@ namespace Trader.Strategies {
             return false;
         }
 
-        protected override async Task InitializeExchanges(List<Exchange> someExchanges, string aUsername, string aSymbol) => someExchanges.Add(await Binance.AuthenticateNew(aUsername, aSymbol));
+        protected override async Task InitializeExchanges(List<Exchange> someExchanges, string aUsername, string aSymbol) => someExchanges.Add(await Exchanges.TDAmeritrade.AuthenticateNew(aUsername));
     }
 }

@@ -29,6 +29,7 @@ namespace Trader.Exchanges {
         private const string EXCHANGE_NAME = "TDAmeritrade";
         private const string APIKEYSUFFIX = "@AMER.OAUTHAP";
         public override string Name => EXCHANGE_NAME;
+        public override bool IsCrypto => false;
         private AuthBO AuthBO { get; }
         public static async Task<TDAmeritrade> AuthenticateNew(string aUsername) {
             var auth = AuthBO.GetByExchangeUsername(EXCHANGE_NAME, aUsername);
@@ -76,14 +77,10 @@ namespace Trader.Exchanges {
                 }
                 return bos;
 
-                //return apiCandleStickData.Select(apiCandleStick => CandlestickBO.New(Name, aSymbol, apiCandleStick.OpenTime, apiCandleStick.CloseTime,
-                //    apiCandleStick.Open.ToDouble(), apiCandleStick.Close.ToDouble(), apiCandleStick.Low.ToDouble(), apiCandleStick.High.ToDouble(), apiCandleStick.Volume.ToDouble(),
-                //    orderBookData.BidPrice.ToDouble(), orderBookData.AskPrice.ToDouble(), apiCandleStick.NumberOfTrades, apiCandleStick.TakerBuyBaseAssetVolume.ToDouble())).ToList();
             }
             catch (Exception ex) {
                 return new List<CandlestickBO>();
             }
-            return new List<CandlestickBO>();
         }
 
         private async Task RefreshAccessToken() {
@@ -99,16 +96,25 @@ namespace Trader.Exchanges {
             AuthBO.UpdateAccessToken(accessToken);
         }
 
-        public override Task<bool> Convert(string aFromCurrency, string aToCurrency, decimal anAmount, Guid anActionId, bool isBuy, bool isTestMode, int aPrecision, int retryAttempt = 0) {
-            throw new NotImplementedException();
+        public override async Task<bool> Convert(string aFromCurrency, string aToCurrency, decimal anAmount, Guid anActionId, bool isBuy, bool isTestMode, int aPrecision, int retryAttempt = 0) {
+            return true;
         }
 
-        public override Task<decimal> GetCurrentBalance(string aCurrency) {
-            throw new NotImplementedException();
+        public override async Task<decimal> GetCurrentBalance(string aCurrency) {
+            return 20000;
         }
 
-        public override Task<decimal> GetSymbolPrice(string aSymbol) {
-            throw new NotImplementedException();
+        public override async Task<decimal> GetSymbolPrice(string aSymbol) {
+            var url = $"{BASE_URL}/v1/marketdata/{aSymbol}/quotes";
+            var request = Request.CreateHeaderLessRequest(url, RequestMethods.GET);
+            Request.AddHeader(request, HeaderNames.AUTHORIZATION, $"Bearer {AuthBO.AccessToken}");
+            var response = await Request.Get(request);
+            if (response == null) {
+                await RefreshAccessToken();
+                Request.AddHeader(request, HeaderNames.AUTHORIZATION, $"Bearer {AuthBO.AccessToken}");
+                response = await Request.Get(request);
+            }
+            return JObject.Parse(response).SelectToken($"{aSymbol}.regularMarketLastPrice").ToString().ToDecimal();
         }
     }
 }

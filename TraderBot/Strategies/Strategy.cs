@@ -75,14 +75,22 @@ namespace Trader.Strategies {
                 if (!Buy(candlestickChart)) continue;
                 var candlestickLength = candlestickChart.Candlesticks.Count;
                 var currentCandlestick = candlestickChart.Candlesticks[^1];
-                var fromToCurrency = CurrencyUtil.ParseFromToCurrency(aCoreSymbol, candlestickChart.Symbol);
-                var success = await anExchange.Convert(fromToCurrency.FromCurrency, fromToCurrency.ToCurrency, aTradeAmount, Guid.Empty, true, TEST_MODE, candlestickChart.Precision);
+                bool success = false;
+                var shares = 0;
+                if (anExchange.IsCrypto) {
+                    var fromToCurrency = CurrencyUtil.ParseFromToCurrency(aCoreSymbol, candlestickChart.Symbol);
+                    success = await anExchange.Convert(fromToCurrency.FromCurrency, fromToCurrency.ToCurrency, aTradeAmount, Guid.Empty, true, TEST_MODE, candlestickChart.Precision);
+                } else {
+                    shares = (aTradeAmount / currentPrice).ToInteger();
+                    success = await anExchange.Convert(candlestickChart.Symbol, null, shares, Guid.Empty, true, TEST_MODE, candlestickChart.Precision);
+                }
                 if (!success) continue;
                 var takeProfit = currentPrice.ToDouble() * TAKE_PROFIT_PERCENT / 100 + currentPrice.ToDouble();
                 var stopLoss = currentPrice.ToDouble() - currentPrice.ToDouble() * STOP_LOSS_PERCENT / 100;
+
                 var trade = TradeBO.New(anExchange.Name, candlestickChart.Symbol, stopLoss, takeProfit, currentPrice.ToDouble(), 0, Status.OPEN, aCoreSymbol,
                     currentCandlestick.Volume, candlestickChart.Volume, currentCandlestick.High, candlestickChart.High, currentCandlestick.Low, candlestickChart.Low, currentCandlestick.Bid,
-                    currentCandlestick.Ask, candlestickChart.PercentRange, currentCandlestick.TakerBuyBaseAssetVolume, currentCandlestick.Rsi);
+                    currentCandlestick.Ask, candlestickChart.PercentRange, currentCandlestick.TakerBuyBaseAssetVolume, currentCandlestick.Rsi, shares);
                 trade.Save();
                 Console.WriteLine($"Successful trade for {candlestickChart.Symbol} with support line of {candlestickChart.SupportLine} and resistance line of {candlestickChart.ResistanceLine} with price of {currentPrice}");
             }

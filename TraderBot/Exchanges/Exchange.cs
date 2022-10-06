@@ -10,6 +10,7 @@ namespace Trader.Exchanges {
     public abstract class Exchange {
         public abstract string Name { get; }
         public virtual List<Address> Addresses { get; }
+        public virtual bool IsCrypto => true;
 
         public async virtual Task<CandlestickChartBO> GetCandleStickData(string aSymbol, DateTime? aStartTime, int anIntervalInMinutes, int aPrecision) => null;
         public async virtual Task<List<CandlestickBO>> GetCandleSticks(string aSymbol, DateTime? aStartTime, int anIntervalInMinutes, int aPrecision) => null;
