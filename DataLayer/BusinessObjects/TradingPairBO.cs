@@ -1,4 +1,7 @@
-﻿using DataAccessObjects;
+﻿using System.Security.Cryptography;
+using System.Threading.Tasks;
+using DataAccessObjects;
+using DataTransfterObjects;
 
 namespace BusinessObjects {
     public class TradingPairBO : BusinessObject<TradingPairBO> {
@@ -10,9 +13,10 @@ namespace BusinessObjects {
         }
 
         public override void Save() {
-            throw new NotImplementedException();
+            var tradingPairDAO = new TradingPairDAO();
+            var tradeTO = TradingPairTO.New(Exchange, Symbol);
+            tradingPairDAO.Insert(tradeTO);
         }
-
         public override void Update() {
             throw new NotImplementedException();
         }
@@ -36,6 +40,8 @@ namespace BusinessObjects {
             }
             return tradingPairBOs;
         }
+
+        public static TradingPairBO New(string anExchange, string aSymbol) => new TradingPairBO(anExchange, aSymbol);
 
         private TradingPairBO(string anExchange, string aSymbol) {
             Exchange = anExchange;

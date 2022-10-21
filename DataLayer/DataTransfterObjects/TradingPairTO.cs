@@ -11,6 +11,9 @@
         private TradingPairTO(string anExchange, string aSymbol) {
             Exchange = anExchange;
             Symbol = aSymbol;
+            Params = new List<Parameter>();
+            Params.Add(Parameter.New(nameof(Exchange), Exchange));
+            Params.Add(Parameter.New(nameof(Symbol), Symbol));
         }
     }
 }

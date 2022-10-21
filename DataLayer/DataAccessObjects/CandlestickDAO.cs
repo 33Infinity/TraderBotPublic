@@ -35,6 +35,17 @@ namespace DataAccessObjects {
             return candlestickTOs.Count > 0 ? candlestickTOs[0] : null;
         }
 
+        public CandlestickTO? GetLatestByExchangeSymbol(string anExchange, string aSymbol) {
+            var candlestickTOs = new List<CandlestickTO>();
+            var parameters = new List<Parameter>();
+            parameters.Add(Parameter.New(nameof(CandlestickTO.Exchange), anExchange));
+            parameters.Add(Parameter.New(nameof(CandlestickTO.Symbol), aSymbol));
+            string sql = $"SELECT top 1 * from {CandlestickTO.TABLENAME} where {nameof(CandlestickTO.Exchange)} = @{nameof(CandlestickTO.Exchange)} " +
+                $" AND {nameof(CandlestickTO.Symbol)} = @{nameof(CandlestickTO.Symbol)} order by {nameof(CandlestickTO.DateTimeOpen)} desc" ;
+            var queryResults = Select(sql, parameters);
+            return queryResults.Count > 0 ? CandlestickTO.New(queryResults[0].ColumnValuePairs) : null;
+        }
+
         public List<CandlestickTO> GetPriorToDateByExchange(string anExchange, DateTime aDateTime) {
             var candlestickTOs = new List<CandlestickTO>();
             var parameters = new List<Parameter>();

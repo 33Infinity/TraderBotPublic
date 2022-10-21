@@ -32,7 +32,7 @@ namespace Trader.Strategies {
             foreach (var candlestickChart in someCandleStickCharts) {
                 var openTrade = someOpenTrades.Find(eachOpenTrade => eachOpenTrade.Symbol == candlestickChart.Symbol);
                 if (openTrade != null) continue;
-                var currentPrice = await anExchange.GetSymbolPrice(candlestickChart.Symbol);
+                var currentPrice = await anExchange.GetSymbolPrice(candlestickChart.Symbol, CANDLESTICK_INTERVAL);
                 if (currentPrice > aTradeAmount || currentPrice == 0) continue;
                 if (!CandleStickDataMeetsCriteria(candlestickChart, currentPrice.ToDouble())) continue;
                 var fromToCurrency = CurrencyUtil.ParseFromToCurrency(aCoreSymbol, candlestickChart.Symbol);
@@ -53,7 +53,7 @@ namespace Trader.Strategies {
                 var associatedCandlestickChart = someCandleStickCharts.Find(eachCandlestickChart => eachCandlestickChart.Symbol == trade.Symbol);
                 if (associatedCandlestickChart == null || associatedCandlestickChart.Candlesticks.Count == 0) continue;
                 var currentCandlestick = associatedCandlestickChart.Candlesticks[^1];
-                var currentPrice = await anExchange.GetSymbolPrice(trade.Symbol);
+                var currentPrice = await anExchange.GetSymbolPrice(trade.Symbol, CANDLESTICK_INTERVAL);
                 if ((currentCandlestick.Bearish && currentPrice.ToDouble() > trade.TakeProfit) || currentPrice.ToDouble()<trade.StopLoss) {
                     var fromToCurrency = CurrencyUtil.ParseFromToCurrency(aCoreSymbol, associatedCandlestickChart.Symbol);
                     var success = await anExchange.Convert(fromToCurrency.FromCurrency, fromToCurrency.ToCurrency, 0, Guid.Empty, false, TEST_MODE, associatedCandlestickChart.Precision);

@@ -22,6 +22,6 @@ namespace Trader.Exchanges {
             public const string CB_ACCESS_PASSPHRASE = "CB-ACCESS-PASSPHRASE";
         }
 
-        public override Task<decimal> GetSymbolPrice(string aSymbol) => throw new System.NotImplementedException();
+        public override Task<decimal> GetSymbolPrice(string aSymbol, int anInterval) => throw new System.NotImplementedException();
     }
 }

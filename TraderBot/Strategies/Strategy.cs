@@ -9,6 +9,8 @@ using Trader.Storage;
 using Trader.Utils;
 using Utilities;
 using Action = Trader.Models.Action;
+using System.IO;
+using Trader.Static;
 
 namespace Trader.Strategies {
     public abstract class Strategy {
@@ -67,10 +69,32 @@ namespace Trader.Strategies {
         protected virtual int GetCandlestickInterval() => 0;
         protected virtual async Task MakeTrades(List<CandlestickChartBO> someCandleStickCharts, List<TradeBO> someOpenTrades, Exchange anExchange, decimal aTradeAmount, string aCoreSymbol) {
             Console.WriteLine($"Looking for trades on the {anExchange.Name} exchange using {GetClassName()} strategy");
+
+            //var lines = File.ReadAllLines("C:\\Users\\33Inf\\Downloads\\NYSE.txt");
+            //var count = 0;
+            //var symbolList = new List<string>();
+            //foreach(var line in lines) {
+            //    count++;
+            //    var symbol = line.Split('\t')[0];
+            //    symbolList.Add(symbol);
+            //    if (count >= 100) {
+            //        var stocks = await anExchange.GetSymbolPrices(symbolList);
+            //        System.Threading.Thread.Sleep(1000);
+            //        foreach (var stock in stocks) {
+            //            if (stock.Price >= 10 && stock.Price <= 100) {
+            //                var tradingPairBO = TradingPairBO.New(anExchange.Name, stock.Symbol);
+            //                Console.WriteLine($"Adding {stock.Symbol} at {stock.Price}");
+            //                tradingPairBO.Save();
+            //            }
+            //        }
+            //        count = 0;
+            //        symbolList.Clear();
+            //    }
+            //}
             foreach (var candlestickChart in someCandleStickCharts) {
                 var openTrade = someOpenTrades.Find(eachOpenTrade => eachOpenTrade.Symbol == candlestickChart.Symbol);
                 if (openTrade != null) continue;
-                var currentPrice = await anExchange.GetSymbolPrice(candlestickChart.Symbol);
+                var currentPrice = await anExchange.GetSymbolPrice(candlestickChart.Symbol, GetCandlestickInterval());
                 if (currentPrice == 0) continue;
                 if (!Buy(candlestickChart)) continue;
                 var candlestickLength = candlestickChart.Candlesticks.Count;
@@ -101,7 +125,7 @@ namespace Trader.Strategies {
             foreach (var trade in someOpenTrades) {
                 var associatedCandlestickChart = someCandleStickCharts.Find(eachCandlestickChart => eachCandlestickChart.Symbol == trade.Symbol);
                 if (associatedCandlestickChart == null || associatedCandlestickChart.Candlesticks.Count == 0) continue;
-                var currentPrice = await anExchange.GetSymbolPrice(trade.Symbol);
+                var currentPrice = await anExchange.GetSymbolPrice(trade.Symbol, GetCandlestickInterval());
                 if (Sell(associatedCandlestickChart, currentPrice.ToDouble(), trade)) {
                     var fromToCurrency = CurrencyUtil.ParseFromToCurrency(aCoreSymbol, associatedCandlestickChart.Symbol);
                     var success = await anExchange.Convert(fromToCurrency.FromCurrency, fromToCurrency.ToCurrency, 0, Guid.Empty, false, TEST_MODE, associatedCandlestickChart.Precision);

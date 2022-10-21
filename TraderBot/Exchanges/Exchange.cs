@@ -36,7 +36,8 @@ namespace Trader.Exchanges {
 
         public abstract Task<decimal> GetCurrentBalance(string aCurrency);
 
-        public abstract Task<decimal> GetSymbolPrice(string aSymbol);
+        public abstract Task<decimal> GetSymbolPrice(string aSymbol, int anInterval);
+        public virtual Task<List<Stock>> GetSymbolPrices(List<string> someSymbols, DateTime aDateTime) => Task.FromResult<List<Stock>>(null);
 
         public abstract Task<bool> Convert(string aFromCurrency, string aToCurrency, decimal anAmount, Guid anActionId, bool isBuy, bool isTestMode, int aPrecision, int retryAttempt = 0);
 

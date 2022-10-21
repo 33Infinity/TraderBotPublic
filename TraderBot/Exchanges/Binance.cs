@@ -136,7 +136,7 @@ namespace Trader.Exchanges {
             return balance?.Free ?? 0;
         }
 
-        public override async Task<decimal> GetSymbolPrice(string aSymbol) {
+        public override async Task<decimal> GetSymbolPrice(string aSymbol, int anInterval) {
             try {
                 var price = await Client.GetPrice(aSymbol);
                 return price.Price;

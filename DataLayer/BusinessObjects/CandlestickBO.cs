@@ -105,6 +105,14 @@ namespace BusinessObjects {
             }
         }
 
+        public static CandlestickBO GetLatestByExchangeSymbol(string anExchange, string aSymbol) {
+            var candlestickDAO = new CandlestickDAO();
+            var candlestickTO = candlestickDAO.GetLatestByExchangeSymbol(anExchange, aSymbol);
+            if (candlestickTO == null) return new CandlestickBO();
+            return new CandlestickBO(anExchange, aSymbol, candlestickTO.DateTimeOpen, candlestickTO.DateTimeClose, candlestickTO.Opening, candlestickTO.Closing, candlestickTO.Low,
+                candlestickTO.High, candlestickTO.Volume, candlestickTO.Bid, candlestickTO.Ask, candlestickTO.NumberOfTrades, candlestickTO.TakerBuyBaseAssetVolume);
+        }
+
         public MovingAverage MovingAverageByPeriodAndType(int aPeriod, string aType) => MovingAverages.First(eachAverage => eachAverage.Periods == aPeriod && eachAverage.MovingAverageType == aType);
 
         public object Clone() => (CandlestickBO)MemberwiseClone();

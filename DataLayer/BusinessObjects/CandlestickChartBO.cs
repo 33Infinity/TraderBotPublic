@@ -156,7 +156,7 @@ namespace BusinessObjects {
             var currentDateTime = DateTime.Now.ToUniversalTime();
             if ((currentDateTime - Candlesticks[Candlesticks.Count - 1].DateTimeClose).TotalMinutes > Interval) return false;
             for (var i = 0; i < Candlesticks.Count-1; i++) {
-                if ((Candlesticks[i + 1].DateTimeOpen - Candlesticks[i].DateTimeOpen).Minutes != Interval) return false;
+                if ((Candlesticks[i + 1].DateTimeOpen - Candlesticks[i].DateTimeOpen).TotalMinutes != Interval) return false;
             }
             return true;
         }
@@ -172,8 +172,8 @@ namespace BusinessObjects {
                 var high = currentCandlestick.High;
                 var low = currentCandlestick.Low;
                 var candlestickToAdd = (CandlestickBO)currentCandlestick.Clone();
-                candlestickToAdd.Open = open;   
-                candlestickToAdd.Close = close; 
+                candlestickToAdd.Open = open;
+                candlestickToAdd.Close = close;
                 candlestickToAdd.Low = low;
                 candlestickToAdd.High = high;
                 heikenAshiCandles.Add(candlestickToAdd);

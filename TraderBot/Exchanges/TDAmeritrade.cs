@@ -41,6 +41,11 @@ namespace Trader.Exchanges {
             AuthBO = anAuthBO;
         }
 
+        public override async Task<CandlestickChartBO> GetCandleStickData(string aSymbol, DateTime? aStartTime, int anIntervalInMinutes, int aPrecision) {
+            var candlesticks = await GetCandleSticks(aSymbol, aStartTime, anIntervalInMinutes, aPrecision);
+            return CandlestickChartBO.New(aSymbol, candlesticks, aPrecision, anIntervalInMinutes);
+        }
+
         public override async Task<List<CandlestickBO>> GetCandleSticks(string aSymbol, DateTime? aStartTime, int anIntervalInMinutes, int aPrecision) {
             WebRequest request = null;
             try {
@@ -94,6 +99,7 @@ namespace Trader.Exchanges {
             var response = await Request.Post(url, content);
             var accessToken = JObject.Parse(response).SelectToken("access_token").ToString();
             AuthBO.UpdateAccessToken(accessToken);
+            AuthBO.AccessToken = accessToken;
         }
 
         public override async Task<bool> Convert(string aFromCurrency, string aToCurrency, decimal anAmount, Guid anActionId, bool isBuy, bool isTestMode, int aPrecision, int retryAttempt = 0) {
@@ -104,7 +110,36 @@ namespace Trader.Exchanges {
             return 20000;
         }
 
-        public override async Task<decimal> GetSymbolPrice(string aSymbol) {
+        public override async Task<List<Models.Stock>> GetSymbolPrices(List<string> someSymbols, DateTime aDateTime) {
+            var stocks = new List<Models.Stock>();
+            var urlEncodedSymbols = HttpUtility.UrlEncode(string.Join(",", someSymbols));
+            var url = $"{BASE_URL}/v1/marketdata/quotes?symbol={urlEncodedSymbols}";
+            var request = Request.CreateHeaderLessRequest(url, RequestMethods.GET);
+            Request.AddHeader(request, HeaderNames.AUTHORIZATION, $"Bearer {AuthBO.AccessToken}");
+            var response = await Request.Get(request);
+            if (response == null) {
+                await RefreshAccessToken();
+                Request.AddHeader(request, HeaderNames.AUTHORIZATION, $"Bearer {AuthBO.AccessToken}");
+                response = await Request.Get(request);
+            }
+            var jObj = JObject.Parse(response);
+            foreach (var x in jObj) {
+                var name = x.Key;
+                var value = x.Value;
+                var lastPrice = value.SelectToken($".lastPrice");
+                if (lastPrice == null) continue;
+                var openPrice = value.SelectToken($".openPrice").ToString().ToDecimal();
+                var closePrice = value.SelectToken($".closePrice").ToString().ToDecimal();
+                var high = value.SelectToken($".highPrice").ToString().ToDecimal();
+                var low = value.SelectToken($".lowPrice").ToString().ToDecimal();
+                var bid = value.SelectToken($".bidPrice").ToString().ToDecimal();
+                var ask = value.SelectToken($".askPrice").ToString().ToDecimal();
+                var volume = value.SelectToken($".totalVolume").ToString().ToDecimal();
+                stocks.Add(Models.Stock.New(aDateTime, name, openPrice, closePrice, high, low, bid, ask, volume));
+            }
+            return stocks;
+        }
+        public override async Task<decimal> GetSymbolPrice(string aSymbol, int anInterval) {
             var url = $"{BASE_URL}/v1/marketdata/{aSymbol}/quotes";
             var request = Request.CreateHeaderLessRequest(url, RequestMethods.GET);
             Request.AddHeader(request, HeaderNames.AUTHORIZATION, $"Bearer {AuthBO.AccessToken}");
@@ -114,7 +149,9 @@ namespace Trader.Exchanges {
                 Request.AddHeader(request, HeaderNames.AUTHORIZATION, $"Bearer {AuthBO.AccessToken}");
                 response = await Request.Get(request);
             }
-            return JObject.Parse(response).SelectToken($"{aSymbol}.regularMarketLastPrice").ToString().ToDecimal();
+            var token = JObject.Parse(response).SelectToken($".*.regularMarketLastPrice");
+            if (token == null) return 0;
+            return token.ToString().ToDecimal();
         }
     }
 }

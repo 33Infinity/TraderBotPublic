@@ -33,7 +33,7 @@ namespace Trader.Exchanges {
             return account?.data.balance.amount.ToDecimal() ?? 0;
         }
 
-        public override Task<decimal> GetSymbolPrice(string aSymbol) => throw new NotImplementedException();
+        public override Task<decimal> GetSymbolPrice(string aSymbol, int anInterval) => throw new NotImplementedException();
 
         public override Task<bool> Convert(string aFromCurrency, string aToCurrency, decimal anAmount, Guid anActionId, bool isBuy, bool isTestMode, int aPrecision, int retryAttempt = 0) => throw new NotImplementedException();
 
