@@ -93,7 +93,7 @@ namespace Trader.Strategies {
             //}
             foreach (var candlestickChart in someCandleStickCharts) {
                 var openTrade = someOpenTrades.Find(eachOpenTrade => eachOpenTrade.Symbol == candlestickChart.Symbol);
-                if (openTrade != null) continue;
+                if (openTrade != null || candlestickChart.Symbol == null) continue;
                 var currentPrice = await anExchange.GetSymbolPrice(candlestickChart.Symbol, GetCandlestickInterval());
                 if (currentPrice == 0) continue;
                 if (!Buy(candlestickChart)) continue;

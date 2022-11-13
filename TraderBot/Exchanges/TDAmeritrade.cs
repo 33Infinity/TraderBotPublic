@@ -129,7 +129,8 @@ namespace Trader.Exchanges {
                 var lastPrice = value.SelectToken($".lastPrice");
                 if (lastPrice == null) continue;
                 var openPrice = value.SelectToken($".openPrice").ToString().ToDecimal();
-                var closePrice = value.SelectToken($".closePrice").ToString().ToDecimal();
+                //var closePrice = value.SelectToken($".closePrice").ToString().ToDecimal();
+                var closePrice = value.SelectToken($".regularMarketLastPrice").ToString().ToDecimal();
                 var high = value.SelectToken($".highPrice").ToString().ToDecimal();
                 var low = value.SelectToken($".lowPrice").ToString().ToDecimal();
                 var bid = value.SelectToken($".bidPrice").ToString().ToDecimal();
@@ -140,18 +141,19 @@ namespace Trader.Exchanges {
             return stocks;
         }
         public override async Task<decimal> GetSymbolPrice(string aSymbol, int anInterval) {
-            var url = $"{BASE_URL}/v1/marketdata/{aSymbol}/quotes";
-            var request = Request.CreateHeaderLessRequest(url, RequestMethods.GET);
-            Request.AddHeader(request, HeaderNames.AUTHORIZATION, $"Bearer {AuthBO.AccessToken}");
-            var response = await Request.Get(request);
-            if (response == null) {
-                await RefreshAccessToken();
-                Request.AddHeader(request, HeaderNames.AUTHORIZATION, $"Bearer {AuthBO.AccessToken}");
-                response = await Request.Get(request);
-            }
-            var token = JObject.Parse(response).SelectToken($".*.regularMarketLastPrice");
-            if (token == null) return 0;
-            return token.ToString().ToDecimal();
+            //var url = $"{BASE_URL}/v1/marketdata/{aSymbol}/quotes";
+            //var request = Request.CreateHeaderLessRequest(url, RequestMethods.GET);
+            //Request.AddHeader(request, HeaderNames.AUTHORIZATION, $"Bearer {AuthBO.AccessToken}");
+            //var response = await Request.Get(request);
+            //if (response == null) {
+            //    await RefreshAccessToken();
+            //    Request.AddHeader(request, HeaderNames.AUTHORIZATION, $"Bearer {AuthBO.AccessToken}");
+            //    response = await Request.Get(request);
+            //}
+            //var token = JObject.Parse(response).SelectToken($".*.regularMarketLastPrice");
+            //if (token == null) return 0;
+            //return token.ToString().ToDecimal();
+            return CandlestickBO.GetLatestByExchangeSymbol(Name, aSymbol).Close.ToDecimal();
         }
     }
 }
