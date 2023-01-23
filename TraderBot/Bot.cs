@@ -1,20 +1,23 @@
-﻿using System;
+﻿using BusinessObjects;
+using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Net;
 using System.Threading.Tasks;
 using Trader.Exchanges;
 using Trader.Strategies; //***REMOVED***
+using Trader.Utils;
 
 namespace Trader {
     public class Bot {
         private const string ADMINUSERNAME = "ADMIN";
         private static void Main(string[] args) {
+
             //Console.ReadLine();
             //ProcessTriangleStrategy("BTC");
             //TODO: Get following from db
             //ProcessBottomReversalStrategy("USD");
-
-           
+            
             //ProcessArbitrageStrategy();
 
             ProcessMovingAverageStrategy("USD");

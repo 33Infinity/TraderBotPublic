@@ -33,19 +33,19 @@ namespace BusinessObjects {
 
         public override void Save() {
             var candlestickDAO = new CandlestickDAO();
-            var candlestickTO = candlestickDAO.GetByExchangeSymbolDateTimeOpen(Exchange, Symbol, DateTimeOpen.ToString());
-            if(candlestickTO == null) {
-                candlestickTO = CandlestickTO.New(Exchange, Symbol, DateTimeOpen, DateTimeClose, Open, Close, Low, High, Volume, Bid, Ask, NumberOfTrades, TakerBuyBaseAssetVolume);
-                candlestickDAO.Insert(candlestickTO);
-            } else {
-                candlestickTO.Opening = Open;
-                candlestickTO.Closing = Close;
-                candlestickTO.Low = Low;
-                candlestickTO.High = High;
-                candlestickTO.Bid = Bid;
-                candlestickTO.Ask = Ask;
-                candlestickDAO.Update(candlestickTO);
-            }
+            //var candlestickTO = null; //candlestickDAO.GetByExchangeSymbolDateTimeOpen(Exchange, Symbol, DateTimeOpen.ToString());
+            
+            var candlestickTO = CandlestickTO.New(Exchange, Symbol, DateTimeOpen, DateTimeClose, Open, Close, Low, High, Volume, Bid, Ask, NumberOfTrades, TakerBuyBaseAssetVolume);
+            candlestickDAO.Insert(candlestickTO);
+            //} else {
+            //    candlestickTO.Opening = Open;
+            //    candlestickTO.Closing = Close;
+            //    candlestickTO.Low = Low;
+            //    candlestickTO.High = High;
+            //    candlestickTO.Bid = Bid;
+            //    candlestickTO.Ask = Ask;
+            //    candlestickDAO.Update(candlestickTO);
+            //}
         }
 
         public override void Update() {
