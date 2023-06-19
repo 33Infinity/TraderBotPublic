@@ -4,9 +4,9 @@ using System.Threading.Tasks;
 
 namespace ServiceManager {
     public static class ServiceManager {
-        private const string DATA_MANAGER_FILE_PATH = "C:\\Projects\\Crypto\\TraderBot\\DataManager\\bin\\Release\\net6.0\\DataManager.exe";
-        private const string WEB_SOCKET_CLIENT_FILE_PATH = "C:\\Projects\\Crypto\\Websockets\\WebsocketClient\\bin\\Release\\net6.0\\WebsocketClient.exe";
-        private const string BOT_FILE_PATH = "C:\\Projects\\Crypto\\TraderBot\\TraderBot\\bin\\Release\\net6.0\\Trader.exe";
+        private const string DATA_MANAGER_FILE_PATH = "C:\\Projects\\TraderBot\\DataManager\\bin\\Release\\net6.0\\DataManager.exe";
+        //private const string WEB_SOCKET_CLIENT_FILE_PATH = "C:\\Projects\\TraderBot\\ServiceManager\\bin\\Release\\net6.0\\WebsocketClient.exe";
+        private const string BOT_FILE_PATH = "C:\\Projects\\TraderBot\\TraderBot\\bin\\Release\\net6.0\\Trader.exe";
         static void Main() {
             var task1 = Task.Run(() => Proc(DATA_MANAGER_FILE_PATH));
             //var task2 = Task.Run(() => Proc(WEB_SOCKET_CLIENT_FILE_PATH));
