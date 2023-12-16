@@ -21,6 +21,8 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "DataManager", "..\DataManag
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "ServiceManager", "..\ServiceManager\ServiceManager.csproj", "{E9D756A1-F610-4623-A903-EA524692AFE3}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Flashloan", "..\Flashloan\Flashloan.csproj", "{2C02B52C-A8D8-49A0-85EE-8FEBBE28D827}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -59,6 +61,10 @@ Global
 		{E9D756A1-F610-4623-A903-EA524692AFE3}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{E9D756A1-F610-4623-A903-EA524692AFE3}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{E9D756A1-F610-4623-A903-EA524692AFE3}.Release|Any CPU.Build.0 = Release|Any CPU
+		{2C02B52C-A8D8-49A0-85EE-8FEBBE28D827}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{2C02B52C-A8D8-49A0-85EE-8FEBBE28D827}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{2C02B52C-A8D8-49A0-85EE-8FEBBE28D827}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{2C02B52C-A8D8-49A0-85EE-8FEBBE28D827}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
