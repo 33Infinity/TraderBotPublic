@@ -1,4 +1,7 @@
-﻿namespace Utilities {
+﻿using Newtonsoft.Json;
+using System.Text.Json.Serialization;
+
+namespace Utilities {
     public static class StringUtils {
         public static string RemoveLastX(this string aStr, int anAmountToRemove) {
             if (aStr.Length == 0) return "";
@@ -29,5 +32,7 @@
             if (aStr == null || aStr.Length == 0) return aDefaultValue;
             return aStr;
         }
+
+        public static T DeserializeObjectFromString<T>(this string aString) => JsonConvert.DeserializeObject<T>(aString);
     }
 }

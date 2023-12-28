@@ -21,7 +21,7 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "DataManager", "..\DataManag
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "ServiceManager", "..\ServiceManager\ServiceManager.csproj", "{E9D756A1-F610-4623-A903-EA524692AFE3}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Flashloan", "..\Flashloan\Flashloan.csproj", "{2C02B52C-A8D8-49A0-85EE-8FEBBE28D827}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "SmartContracts", "..\SmartContracts\SmartContracts.csproj", "{2C02B52C-A8D8-49A0-85EE-8FEBBE28D827}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
