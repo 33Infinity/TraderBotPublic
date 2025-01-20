@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Linq;
 using System.Threading.Tasks;
 using BusinessObjects;
 using Newtonsoft.Json;
@@ -86,46 +87,19 @@ namespace DataManager {
         }
 
         private static async Task GetData() {
-            //while (true) {
-            //    var exchanges = new List<Exchange>();
-            //    await InitializeExchanges(exchanges, BASESYMBOL);
-            //    Stopwatch sw = new Stopwatch();
-            //    sw.Start();
-            //    var count = 0;
-            //    List<string> symbols = new List<string>();
-            //    List<Trader.Models.Stock> stocks = new List<Trader.Models.Stock>();
-            //    List<Trader.Models.Stock> currentStocks = null;
-            //    foreach (var exchange in exchanges) {
-            //        var tradingPairBOs = TradingPairBO.GetByExchange(exchange.Name);
-            //        foreach (var tradingPairBO in tradingPairBOs) {
-            //            symbols.Add(tradingPairBO.Symbol);
-            //            count++;
-            //            if (count == 2) {
-            //                currentStocks = await exchange.GetSymbolPrices(symbols);
-            //                stocks.AddRange(currentStocks);
-            //                count = 0;
-            //                symbols.Clear();
-            //            }
-            //        }
-            //        currentStocks = await exchange.GetSymbolPrices(symbols);
-            //        stocks.AddRange(currentStocks);
-            //    }
-            //    sw.Stop();
-            //    Console.Write($"total seconds = {sw.Elapsed.TotalSeconds}");
-            //    ThreadingUtil.WaitXMinutes(1);
-            //Crypto implementation
             var exchanges = new List<Exchange>();
             await InitializeExchanges(exchanges, BASESYMBOL);
             while (true) {
                 var currDate = DateTime.Now;
-                if(currDate.Second != 0) {
-                    ThreadingUtil.WaitXSeconds(1);
-                    continue;
-                }
+                //if (currDate.Second != 0) {
+                //    ThreadingUtil.WaitXMinutes(5);
+                //    continue;
+                //}
                 Console.WriteLine("Starting Getting Data");
                 try {
                     foreach (var exchange in exchanges) {
                         var tradingPairBOs = TradingPairBO.GetByExchange(exchange.Name);
+                        //tradingPairBOs = tradingPairBOs.Take(10).ToList();
                         List<Trader.Models.Stock> stocks = new List<Trader.Models.Stock>();
                         List<Trader.Models.Stock> currentStocks = null;
                         Stopwatch sw = new Stopwatch();
@@ -133,7 +107,6 @@ namespace DataManager {
                         var count = 0;
                         List<string> symbols = new List<string>();
                         foreach (var tradingPairBO in tradingPairBOs) {
-                            //var startTime = DateTime.Now.AddMinutes(-5).ToUniversalTime();
                             symbols.Add(tradingPairBO.Symbol);
                             count++;
                             if (count == 200) {
@@ -142,16 +115,12 @@ namespace DataManager {
                                 count = 0;
                                 symbols.Clear();
                             }
-                            //var candlesticks = await exchange.GetCandleSticks(tradingPairBO.Symbol, startTime, 1, tradingPairBO.Precision);
-                            //foreach (var candlestick in candlesticks) {
-                            //    candlestick.Save();
-                            //}
                         }
                         currentStocks = await exchange.GetSymbolPrices(symbols, currDate);
                         stocks.AddRange(currentStocks);
 
                         var candlesticks = new List<CandlestickBO>();
-                        for (int i = 0; i < stocks.Count - 1; i++) { 
+                        for (int i = 0; i < stocks.Count - 1; i++) {
                             candlesticks.Add(CandlestickBO.New(exchange.Name, stocks[i].Symbol, stocks[i].Time, stocks[i].Time.AddMinutes(1), stocks[i].OpenPrice.ToDouble(), stocks[i].ClosePrice.ToDouble(),
                                 stocks[i].Low.ToDouble(), stocks[i].High.ToDouble(), stocks[i].Volume.ToDouble(), stocks[i].Bid.ToDouble(), stocks[i].Ask.ToDouble(), 0, 0));
                         }
@@ -162,20 +131,16 @@ namespace DataManager {
                         sw.Stop();
                         Console.WriteLine($"total seconds = {sw.Elapsed.TotalSeconds}");
                     }
-                    //    Console.Write($"total seconds = {sw.Elapsed.TotalSeconds}");
-                    //    ThreadingUtil.WaitXMinutes(1);
                     Console.WriteLine("Ending Getting Data");
-                    //ThreadingUtil.WaitXMinutes(3);
+                    ThreadingUtil.WaitXMinutes(5);
                 }
                 catch (Exception ex) {
                     Console.WriteLine($"{ex.Message} + {ex.StackTrace}");
                 }
             }
-
-            //}
         }
 
-        private static async Task InitializeExchanges(List<Exchange> someExchanges, string aSymbol) => someExchanges.Add(await Trader.Exchanges.TDAmeritrade.AuthenticateNew(ADMINUSERNAME));
+        private static async Task InitializeExchanges(List<Exchange> someExchanges, string aSymbol) => someExchanges.Add(await Trader.Exchanges.CharlesSchwab.AuthenticateNew(ADMINUSERNAME));
 
         private class MissingCandlestickData {
             public string Exchange { get; set; }

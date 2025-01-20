@@ -23,6 +23,18 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "ServiceManager", "..\Servic
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "SmartContracts", "..\SmartContracts\SmartContracts.csproj", "{2C02B52C-A8D8-49A0-85EE-8FEBBE28D827}"
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "CharlesSchwab", "CharlesSchwab", "{B4E780B4-A4B2-4925-8EC1-81E969A3F16E}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "SchwabApiAuthorize", "..\ThirdPartyDepends\CharlesSchwab\SchwabApiAuthorize\SchwabApiAuthorize.csproj", "{14148BEB-71F3-4D8F-951E-FCACEEDCEE75}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "SchwabApiCS", "..\ThirdPartyDepends\CharlesSchwab\SchwabApiCS\SchwabApiCS.csproj", "{47041347-B61F-4093-8778-0D6BD1B3E0DA}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "SchwabApiCS_Test", "..\ThirdPartyDepends\CharlesSchwab\SchwabApiTest\SchwabApiCS_Test.csproj", "{3F9686A6-5D79-4E21-B906-D4D0A1477FB6}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "SchwabApiCS_WPF", "..\ThirdPartyDepends\CharlesSchwab\SchwabApiCS_WPF\SchwabApiCS_WPF.csproj", "{2DE92ED8-4543-41BA-9516-48AC2011CCAF}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "ZpmPriceCharts", "..\ThirdPartyDepends\CharlesSchwab\ZpmStockCharts\ZpmPriceCharts.csproj", "{9018AD34-D128-4609-8123-A63639EFDF64}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -65,12 +77,38 @@ Global
 		{2C02B52C-A8D8-49A0-85EE-8FEBBE28D827}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{2C02B52C-A8D8-49A0-85EE-8FEBBE28D827}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{2C02B52C-A8D8-49A0-85EE-8FEBBE28D827}.Release|Any CPU.Build.0 = Release|Any CPU
+		{14148BEB-71F3-4D8F-951E-FCACEEDCEE75}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{14148BEB-71F3-4D8F-951E-FCACEEDCEE75}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{14148BEB-71F3-4D8F-951E-FCACEEDCEE75}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{14148BEB-71F3-4D8F-951E-FCACEEDCEE75}.Release|Any CPU.Build.0 = Release|Any CPU
+		{47041347-B61F-4093-8778-0D6BD1B3E0DA}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{47041347-B61F-4093-8778-0D6BD1B3E0DA}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{47041347-B61F-4093-8778-0D6BD1B3E0DA}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{47041347-B61F-4093-8778-0D6BD1B3E0DA}.Release|Any CPU.Build.0 = Release|Any CPU
+		{3F9686A6-5D79-4E21-B906-D4D0A1477FB6}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{3F9686A6-5D79-4E21-B906-D4D0A1477FB6}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{3F9686A6-5D79-4E21-B906-D4D0A1477FB6}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{3F9686A6-5D79-4E21-B906-D4D0A1477FB6}.Release|Any CPU.Build.0 = Release|Any CPU
+		{2DE92ED8-4543-41BA-9516-48AC2011CCAF}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{2DE92ED8-4543-41BA-9516-48AC2011CCAF}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{2DE92ED8-4543-41BA-9516-48AC2011CCAF}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{2DE92ED8-4543-41BA-9516-48AC2011CCAF}.Release|Any CPU.Build.0 = Release|Any CPU
+		{9018AD34-D128-4609-8123-A63639EFDF64}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{9018AD34-D128-4609-8123-A63639EFDF64}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{9018AD34-D128-4609-8123-A63639EFDF64}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{9018AD34-D128-4609-8123-A63639EFDF64}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
 		{BDBE0FEB-490B-430C-9EEB-A202AD5A740E} = {6AF26D18-3D0E-43C0-8D52-35D6E451E1B2}
+		{B4E780B4-A4B2-4925-8EC1-81E969A3F16E} = {6AF26D18-3D0E-43C0-8D52-35D6E451E1B2}
+		{14148BEB-71F3-4D8F-951E-FCACEEDCEE75} = {B4E780B4-A4B2-4925-8EC1-81E969A3F16E}
+		{47041347-B61F-4093-8778-0D6BD1B3E0DA} = {B4E780B4-A4B2-4925-8EC1-81E969A3F16E}
+		{3F9686A6-5D79-4E21-B906-D4D0A1477FB6} = {B4E780B4-A4B2-4925-8EC1-81E969A3F16E}
+		{2DE92ED8-4543-41BA-9516-48AC2011CCAF} = {B4E780B4-A4B2-4925-8EC1-81E969A3F16E}
+		{9018AD34-D128-4609-8123-A63639EFDF64} = {B4E780B4-A4B2-4925-8EC1-81E969A3F16E}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {851799EF-5353-49AE-8BEB-090E72B5316B}

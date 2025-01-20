@@ -44,6 +44,7 @@ namespace Trader.Exchanges {
         public virtual Task<Transfer> Transfer(Transfer aTransfer, Exchange anExchange) => Task.FromResult<Transfer>(null);
 
         public virtual async Task<List<TriangularPair>> GetTriangularPairs() => new List<TriangularPair>();
+        public virtual async Task Stream() { }
 
         protected void StoreConversion(long aConversionId, string aFromCurrency, string aToCurrency, decimal anAmount, Guid anActionId, string aRequest, string aResponse) {
             var conversion = new Conversion {

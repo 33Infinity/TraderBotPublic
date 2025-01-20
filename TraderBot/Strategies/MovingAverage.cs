@@ -14,7 +14,7 @@ namespace Trader.Strategies {
         protected override double TAKE_PROFIT_PERCENT { get; set; } = 1;
         protected override double STOP_LOSS_PERCENT { get; set; } = .5;
         private const string MOVING_AVERAGE_TYPE = MovingAverageType.SIMPLE;
-        private const int CANDLESTICK_INTERVAL = Static.CandlestickInterval.ONEMINUTE;
+        private const int CANDLESTICK_INTERVAL = Static.CandlestickInterval.FIVEMINUTE;
         protected override string GetClassName() => "Moving Average";
 
         public override Task Start(string aUsername, string aSymbol) {
@@ -32,7 +32,7 @@ namespace Trader.Strategies {
             }
         }
 
-        protected override double GetTradeAmount() => (double)400;//await exchange.GetCurrentBalance(aSymbol)/40;
+        protected override double GetTradeAmount() => (double)100;//await exchange.GetCurrentBalance(aSymbol)/40;
         protected override int GetCandlestickInterval() => CANDLESTICK_INTERVAL;
 
         protected override bool Buy(CandlestickChartBO aCandlestickChart) {
@@ -52,6 +52,8 @@ namespace Trader.Strategies {
         }
 
         private bool MeetsMovingAverageCriteria(CandlestickBO aCurrentCandlestick, CandlestickBO aPreviousCandlestick, List<CandlestickBO> someCandlesticks) {
+            //if(aCurrentCandlestick.Volume < 10000 && aCurrentCandlestick.Close <= 10) return false;
+            //if (aCurrentCandlestick.Volume < 5000 && aCurrentCandlestick.Close <= 50) return false;
             if (aCurrentCandlestick.MovingAverageByPeriodAndType(5, MOVING_AVERAGE_TYPE).Value <= aCurrentCandlestick.MovingAverageByPeriodAndType(8, MOVING_AVERAGE_TYPE).Value) return false;
             if (aCurrentCandlestick.MovingAverageByPeriodAndType(5, MOVING_AVERAGE_TYPE).Value <= aCurrentCandlestick.MovingAverageByPeriodAndType(13, MOVING_AVERAGE_TYPE).Value) return false;
             if (aCurrentCandlestick.MovingAverageByPeriodAndType(8, MOVING_AVERAGE_TYPE).Value <= aCurrentCandlestick.MovingAverageByPeriodAndType(13, MOVING_AVERAGE_TYPE).Value) return false;
@@ -60,10 +62,14 @@ namespace Trader.Strategies {
             if (aCurrentCandlestick.MovingAverageByPeriodAndType(8, MOVING_AVERAGE_TYPE).Value <= aPreviousCandlestick.MovingAverageByPeriodAndType(8, MOVING_AVERAGE_TYPE).Value) return false;
             if (aCurrentCandlestick.MovingAverageByPeriodAndType(13, MOVING_AVERAGE_TYPE).Value <= aPreviousCandlestick.MovingAverageByPeriodAndType(13, MOVING_AVERAGE_TYPE).Value) return false;
 
-            if (aCurrentCandlestick.Close < aCurrentCandlestick.MovingAverageByPeriodAndType(5, MOVING_AVERAGE_TYPE).Value) return false;
+            if (aCurrentCandlestick.MovingAverageByPeriodAndType(5, MOVING_AVERAGE_TYPE).Value > aCurrentCandlestick.MovingAverageByPeriodAndType(8, MOVING_AVERAGE_TYPE).Value &&
+                    aCurrentCandlestick.MovingAverageByPeriodAndType(5, MOVING_AVERAGE_TYPE).Value > aCurrentCandlestick.MovingAverageByPeriodAndType(13, MOVING_AVERAGE_TYPE).Value) return true;
+
+            return false;
+            //if (aCurrentCandlestick.Close < aCurrentCandlestick.MovingAverageByPeriodAndType(5, MOVING_AVERAGE_TYPE).Value) return false;
             //if (aCurrentCandlestick.Close < aCurrentCandlestick.MovingAverageByPeriodAndType(200, MOVING_AVERAGE_TYPE).Value) return false;
 
-            return CurrentFMALessThanAllSMA(someCandlesticks);
+                //return CurrentFMALessThanAllSMA(someCandlesticks);
         }
 
         private bool CurrentFMALessThanAllSMA(List<CandlestickBO> someCandlesticks) {
@@ -78,6 +84,6 @@ namespace Trader.Strategies {
             return false;
         }
 
-        protected override async Task InitializeExchanges(List<Exchange> someExchanges, string aUsername, string aSymbol) => someExchanges.Add(await Exchanges.TDAmeritrade.AuthenticateNew(aUsername));
+        protected override async Task InitializeExchanges(List<Exchange> someExchanges, string aUsername, string aSymbol) => someExchanges.Add(await Exchanges.CharlesSchwab.AuthenticateNew(aUsername));
     }
 }

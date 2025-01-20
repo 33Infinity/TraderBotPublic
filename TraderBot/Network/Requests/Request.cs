@@ -6,7 +6,6 @@ using System.Net;
 using System.Net.Http;
 using System.Text.Json;
 using System.Threading.Tasks;
-using TDAmeritrade.Services;
 
 namespace Trader.Network.Requests {
     public static class Request {
@@ -74,6 +73,35 @@ namespace Trader.Network.Requests {
             return default;
         }
 
+        public static async Task<string> Get(string url, Dictionary<string, string> headers = null) {
+            using (var httpClient = new HttpClient()) {
+                try {
+                    // Add headers if provided
+                    if (headers != null) {
+                        foreach (var header in headers) {
+                            httpClient.DefaultRequestHeaders.Add(header.Key, header.Value);
+                        }
+                    }
+
+                    // Send the GET request
+                    var response = await httpClient.GetAsync(url);
+
+                    // Ensure the response was successful
+                    response.EnsureSuccessStatusCode();
+
+                    // Read and return the response content
+                    return await response.Content.ReadAsStringAsync();
+                }
+                catch (HttpRequestException ex) {
+                    return default;
+                }
+                catch (Exception ex) {
+                    return default;
+                }
+            }
+        }
+
+
         public static async Task<T> Post<T>(WebRequest aRequest, string aBody) {
             try {
                 await using (var streamWriter = new StreamWriter(await aRequest.GetRequestStreamAsync())) {
@@ -104,7 +132,20 @@ namespace Trader.Network.Requests {
             }
         }
 
-        public static async Task<T> Get<T>(WebRequest aRequest, string aStringToRemove) {
+        public static async Task<string> PostWithBasic(string aUrl, FormUrlEncodedContent someContent, string aBasicHeaderString) {
+            try {
+                var client = new HttpClient();
+                client.DefaultRequestHeaders.Add("Authorization", "Basic " + aBasicHeaderString);
+                var response = client.PostAsync(aUrl, someContent).GetAwaiter().GetResult();
+                return await response.Content.ReadAsStringAsync();
+            }
+            catch (Exception ex) {
+                Console.WriteLine(ex.Message);
+                throw;
+            }
+        }
+
+            public static async Task<T> Get<T>(WebRequest aRequest, string aStringToRemove) {
             try {
                 string respbody;
                 await using (var resp = (await aRequest.GetResponseAsync()).GetResponseStream()) {

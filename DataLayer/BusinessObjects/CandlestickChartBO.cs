@@ -55,7 +55,7 @@ namespace BusinessObjects {
                 if (candleStick.Open > candleStick.Close) gainCounter++;
                 if (candleStick.Open < candleStick.Close) lossCounter++;
             }
-            if(lossCounter == 0 || gainCounter == 0) return new CandlestickChartBO(aSymbol, someCandleSticks, aPrecision, double.MaxValue, 0, 0, 0, 1, 0, 0, 0);
+            if(lossCounter == 0 || gainCounter == 0) return new CandlestickChartBO(aSymbol, someCandleSticks, aPrecision, double.MaxValue, 0, 0, 0, anInterval, 0, 0, 0);
             var vwap = totalPriceAndVolume / totalVolume;
             var pivot = (high + low + close) / 3;
             var supportLine = pivot * 2 - high;
@@ -68,30 +68,30 @@ namespace BusinessObjects {
             var candlestickBOs = new List<CandlestickBO>();
             var candlestickDAO = new CandlestickDAO();
             var dateTimeOpen = DateTime.Now.AddMinutes(aDuration * -1).ToUniversalTime();
-            var candlestickTOs = candlestickDAO.GetByExchangeSymbolGetByExchangeSymbol(anExchange, aSymbol, dateTimeOpen.ToString());
+            var candlestickTOs = candlestickDAO.GetByExchangeSymbol(anExchange, aSymbol, dateTimeOpen.ToString());
             CandlestickBO lastCandlestickBO = null;
-            for (int i=0; i<candlestickTOs.Count; i+= anInterval) {
-                if (i + anInterval >= candlestickTOs.Count) continue;
+            for (int i=0; i<candlestickTOs.Count - 1; i++) {
+                //if (i + anInterval >= candlestickTOs.Count) continue;
                 var beginningIndex = i;
-                var endingIndex = i + anInterval - 1;
+                var endingIndex = i + 1;
                 var symbol = candlestickTOs[i].Symbol;
                 var openDate = candlestickTOs[beginningIndex].DateTimeOpen;
                 var closeDate = candlestickTOs[endingIndex].DateTimeClose;
                 var openPrice = candlestickTOs[i].Opening;
                 var closePrice = candlestickTOs[endingIndex].Closing;
-                var low = double.MaxValue;
-                var high = (double)0;
-                var volume = (double)0;
+                var low = candlestickTOs[endingIndex].Low;
+                var high = candlestickTOs[endingIndex].High;
+                var volume = candlestickTOs[endingIndex].Volume;
                 var bid = candlestickTOs[beginningIndex].Bid;
                 var ask = candlestickTOs[beginningIndex].Ask;
                 var numberOfTrades = candlestickTOs[beginningIndex].NumberOfTrades;
                 var takerBuyBaseAssetVolume = candlestickTOs[beginningIndex].TakerBuyBaseAssetVolume;
-                for (int j=0; j<anInterval; j++) {
-                    var localTO = candlestickTOs[i + j];
-                    if (localTO.Low < low) low = localTO.Low; 
-                    if(localTO.High > high) high = localTO.High;
-                    volume += localTO.Volume;
-                }
+                //for (int j=0; j<anInterval; j++) {
+                //    var localTO = candlestickTOs[i + j];
+                //    if (localTO.Low < low) low = localTO.Low; 
+                //    if(localTO.High > high) high = localTO.High;
+                //    volume += localTO.Volume;
+                //}
                 double rsiTotalGain = 0;
                 double rsiTotalLoss = 0;
                 var index = candlestickBOs.Count - 1;
@@ -124,13 +124,16 @@ namespace BusinessObjects {
 
         private static List<MovingAverage> CalculateMovingAverages(List<CandlestickBO> someCandlestickBOs, CandlestickBO aLastCandlestickBO) {
             var simpleMovingAverages = new List<MovingAverage>();
-            for (int j = 3; j <= 200; j++) {
-                simpleMovingAverages.Add(MovingAverage.New(j, CalculateSimpleMovingAverageForPreviousXPeriods(someCandlestickBOs, j), MovingAverageType.SIMPLE));
-            }
+            var periods = new List<int> { 5, 8, 13 };
+            //for (int j = 3; j <= 200; j++) {
+            foreach(var period in periods)
+                simpleMovingAverages.Add(MovingAverage.New(period, CalculateSimpleMovingAverageForPreviousXPeriods(someCandlestickBOs, period), MovingAverageType.SIMPLE));
+            //}
             var exponentialMovingAverages = new List<MovingAverage>();
-            for (int j = 3; j <= 200; j++) {
-                exponentialMovingAverages.Add(MovingAverage.New(j, CalculateExponentialMovingAverageForPreviousXPeriods(someCandlestickBOs, j, aLastCandlestickBO), MovingAverageType.EXPONENTIAL));
-            }
+            //for (int j = 3; j <= 200; j++) {
+            foreach (var period in periods)
+                exponentialMovingAverages.Add(MovingAverage.New(period, CalculateExponentialMovingAverageForPreviousXPeriods(someCandlestickBOs, period, aLastCandlestickBO), MovingAverageType.EXPONENTIAL));
+            //}
             return exponentialMovingAverages.Concat(simpleMovingAverages).ToList();
         }
 
@@ -154,9 +157,10 @@ namespace BusinessObjects {
 
         public bool ValidChart() {
             var currentDateTime = DateTime.Now.ToUniversalTime();
-            if ((currentDateTime - Candlesticks[Candlesticks.Count - 1].DateTimeClose).TotalMinutes > Interval) return false;
+            var totalMinutes = (currentDateTime - Candlesticks[Candlesticks.Count - 1].DateTimeClose.ToUniversalTime()).TotalMinutes;
+            if (!totalMinutes.ToInteger().Between(0 , Interval + 1)) return false;
             for (var i = 0; i < Candlesticks.Count-1; i++) {
-                if ((Candlesticks[i + 1].DateTimeOpen - Candlesticks[i].DateTimeOpen).TotalMinutes != Interval) return false;
+                if (!(Candlesticks[i + 1].DateTimeOpen - Candlesticks[i].DateTimeOpen).TotalMinutes.ToInteger().Between(Interval - 1, Interval + 1)) return false;
             }
             return true;
         }

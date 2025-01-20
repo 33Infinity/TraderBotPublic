@@ -62,6 +62,6 @@ namespace Trader {
             await bandwagonStrategy.Start(ADMINUSERNAME, aSymbol);
         }
 
-        private static async Task InitializeExchanges(List<Exchange> someExchanges, string aSymbol) => someExchanges.Add(await Trader.Exchanges.TDAmeritrade.AuthenticateNew(ADMINUSERNAME));
+        private static async Task InitializeExchanges(List<Exchange> someExchanges, string aSymbol) => someExchanges.Add(await Trader.Exchanges.CharlesSchwab.AuthenticateNew(ADMINUSERNAME));
     }
 }
