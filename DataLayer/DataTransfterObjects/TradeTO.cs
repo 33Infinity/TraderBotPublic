@@ -81,6 +81,36 @@
             Params.Add(Parameter.New(nameof(DateClosed), DateClosed));
         }
 
+        public override void UpdateParams() {
+            Params = new List<Parameter>
+            {
+                Parameter.New(nameof(Exchange), Exchange),
+                Parameter.New(nameof(Symbol), Symbol),
+                Parameter.New(nameof(StopLoss), StopLoss),
+                Parameter.New(nameof(TakeProfit), TakeProfit),
+                Parameter.New(nameof(PurchasePrice), PurchasePrice),
+                Parameter.New(nameof(SellPrice), SellPrice),
+                Parameter.New(nameof(Status), Status),
+                Parameter.New(nameof(CoreSymbol), CoreSymbol),
+                Parameter.New(nameof(Profit), Profit),
+                Parameter.New(nameof(Balance), Balance),
+                Parameter.New(nameof(Volume), Volume),
+                Parameter.New(nameof(TotalVolume), TotalVolume),
+                Parameter.New(nameof(High), High),
+                Parameter.New(nameof(TotalHigh), TotalHigh),
+                Parameter.New(nameof(Low), Low),
+                Parameter.New(nameof(TotalLow), TotalLow),
+                Parameter.New(nameof(Bid), Bid),
+                Parameter.New(nameof(Ask), Ask),
+                Parameter.New(nameof(PercentRange), PercentRange),
+                Parameter.New(nameof(TakerBuyBaseAssetVolume), TakerBuyBaseAssetVolume),
+                Parameter.New(nameof(Rsi), Rsi),
+                Parameter.New(nameof(Shares), Shares),
+                Parameter.New(nameof(DateClosed), DateClosed)
+            };
+        }
+
+
         public static TradeTO New(string anExchange, string aSymbol, double aStopLoss, double aTakeProfit, double aPurchasePrice, double aSellPrice, string aStatus, double aProfit, string aCoreSymbol,
             double aVolume, double aTotalVolume, double aHigh, double aTotalHigh, double aLow, double aTotalLow, double aBid, double anAsk, double aPercentRange, double aTakerBuyBaseAssetVolume,
             double anRsi, int aNumberOfShares)

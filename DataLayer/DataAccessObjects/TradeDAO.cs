@@ -70,8 +70,9 @@ namespace DataAccessObjects {
                 var takerBuyBaseAssetVolume = result.ColumnValuePairs.Find(eachPair => eachPair.Key == nameof(TradeTO.TakerBuyBaseAssetVolume)).Value.ToDouble(); ;
                 var rsi = result.ColumnValuePairs.Find(eachPair => eachPair.Key == nameof(TradeTO.Rsi)).Value.ToDouble(); ;
                 var shares = result.ColumnValuePairs.Find(eachPair => eachPair.Key == nameof(TradeTO.Shares)).Value.ToInteger();
+                var dateTimeClosed = result.ColumnValuePairs.Find(eachPair => eachPair.Key == nameof(TradeTO.DateClosed)).Value.ToDatetime();
                 tradeTOs.Add(TradeTO.New(rowId, dateTimeInsert, anExchange, symbol, stopLoss, takeProfit, purchasePrice, sellPrice, aStatus, profit, coreSymbol,
-                    volume, totalVolume, high, totalHigh, low, totalLow, bid, ask, percentRange, takerBuyBaseAssetVolume, rsi, shares));
+                    volume, totalVolume, high, totalHigh, low, totalLow, bid, ask, percentRange, takerBuyBaseAssetVolume, rsi, shares, dateTimeClosed));
             }
             return tradeTOs.Count > 0 ? tradeTOs[0] : null;
         }

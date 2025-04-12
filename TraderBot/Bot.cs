@@ -20,7 +20,7 @@ namespace Trader {
             
             //ProcessArbitrageStrategy();
 
-            ProcessMovingAverageStrategy("USD");
+            ProcessScalpingStrategy("USD");
             //ProcessBandwagonStrategy("USD");
 
             //while (!Console.KeyAvailable)
@@ -55,6 +55,11 @@ namespace Trader {
         private static async void ProcessMovingAverageStrategy(string aSymbol) {
             var movingAverageStrategy = new MovingAverage();
             await movingAverageStrategy.Start(ADMINUSERNAME, aSymbol);
+        }
+
+        private static async void ProcessScalpingStrategy(string aSymbol) {
+            var strategy = new Scalping();
+            await strategy.Start(ADMINUSERNAME, aSymbol);
         }
 
         private static async void ProcessBandwagonStrategy(string aSymbol) {

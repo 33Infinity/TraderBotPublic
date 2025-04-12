@@ -2,6 +2,75 @@
 
 namespace DataAccessObjects {
     public class CandlestickDAO : DataAccessObject {
+
+        public List<CandlestickTO> GetTopX(int anX) {
+            string query = @"
+                WITH RankedCandles AS (
+                    SELECT 
+                        [RowId],
+                        [DateTimeInsert],
+                        [Exchange],
+                        [Symbol],
+                        [DateTimeOpen],
+                        [DateTimeClose],
+                        [Opening],
+                        [Closing],
+                        [Low],
+                        [High],
+                        [Volume],
+                        [Bid],
+                        [Ask],
+                        [NumberOfTrades],
+                        [TakerBuyBaseAssetVolume],
+                        ROW_NUMBER() OVER (PARTITION BY Symbol ORDER BY DateTimeOpen desc) AS RowNum
+                    FROM [Trader].[dbo].[Candlestick]
+                )
+                SELECT *
+                FROM RankedCandles " +
+                $"WHERE RowNum <= {anX} ORDER BY Symbol, DateTimeOpen desc;";
+
+            var candlestickTOs = new List<CandlestickTO>();
+            var queryResults = Select(query, new List<Parameter>());
+            foreach (var result in queryResults) {
+                candlestickTOs.Add(CandlestickTO.New(result.ColumnValuePairs));
+            }
+            return candlestickTOs;
+        }
+
+        public List<CandlestickTO> GetTopX(int anX, string aSymbol) {
+            var where = string.IsNullOrEmpty(aSymbol) ? $"WHERE RowNum <= {anX} ORDER BY Symbol, DateTimeOpen desc;" : $"WHERE RowNum <= {anX} and symbol = '{aSymbol}' ORDER BY DateTimeOpen desc;";
+            string query = @"
+                WITH RankedCandles AS (
+                    SELECT 
+                        [RowId],
+                        [DateTimeInsert],
+                        [Exchange],
+                        [Symbol],
+                        [DateTimeOpen],
+                        [DateTimeClose],
+                        [Opening],
+                        [Closing],
+                        [Low],
+                        [High],
+                        [Volume],
+                        [Bid],
+                        [Ask],
+                        [NumberOfTrades],
+                        [TakerBuyBaseAssetVolume],
+                        ROW_NUMBER() OVER (PARTITION BY Symbol ORDER BY DateTimeOpen desc) AS RowNum
+                    FROM [Trader].[dbo].[Candlestick]
+                )
+                SELECT *
+                FROM RankedCandles " +
+                where;
+
+            var candlestickTOs = new List<CandlestickTO>();
+            var queryResults = Select(query, new List<Parameter>());
+            foreach (var result in queryResults) {
+                candlestickTOs.Add(CandlestickTO.New(result.ColumnValuePairs));
+            }
+            return candlestickTOs;
+        }
         public List<CandlestickTO> GetByExchangeSymbol(string anExchange, string aSymbol, string aDateTimeOpen) {
             var candlestickTOs = new List<CandlestickTO>();
             var parameters = new List<Parameter>();

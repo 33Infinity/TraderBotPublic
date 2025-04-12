@@ -5,6 +5,7 @@ using System.Diagnostics;
 using System.Linq;
 using System.Threading.Tasks;
 using BusinessObjects;
+using DataAccessObjects;
 using Newtonsoft.Json;
 using Trader.Exchanges;
 using Trader.Models.BTCAlpha;
@@ -88,6 +89,7 @@ namespace DataManager {
 
         private static async Task GetData() {
             var exchanges = new List<Exchange>();
+            var candlestickDao = new CandlestickDAO();
             await InitializeExchanges(exchanges, BASESYMBOL);
             while (true) {
                 var currDate = DateTime.Now;
@@ -99,7 +101,7 @@ namespace DataManager {
                 try {
                     foreach (var exchange in exchanges) {
                         var tradingPairBOs = TradingPairBO.GetByExchange(exchange.Name);
-                        //tradingPairBOs = tradingPairBOs.Take(10).ToList();
+                        tradingPairBOs = tradingPairBOs.Take(10).ToList();
                         List<Trader.Models.Stock> stocks = new List<Trader.Models.Stock>();
                         List<Trader.Models.Stock> currentStocks = null;
                         Stopwatch sw = new Stopwatch();
@@ -120,11 +122,21 @@ namespace DataManager {
                         stocks.AddRange(currentStocks);
 
                         var candlesticks = new List<CandlestickBO>();
-                        for (int i = 0; i < stocks.Count - 1; i++) {
+                        for (int i = 0; i < stocks.Count; i++) {
                             candlesticks.Add(CandlestickBO.New(exchange.Name, stocks[i].Symbol, stocks[i].Time, stocks[i].Time.AddMinutes(1), stocks[i].OpenPrice.ToDouble(), stocks[i].ClosePrice.ToDouble(),
                                 stocks[i].Low.ToDouble(), stocks[i].High.ToDouble(), stocks[i].Volume.ToDouble(), stocks[i].Bid.ToDouble(), stocks[i].Ask.ToDouble(), 0, 0));
                         }
                         foreach (var candlestickBO in candlesticks) {
+                            var candlesticksToUpdate = candlestickDao.GetTopX(1, candlestickBO.Symbol);
+                            if (candlesticksToUpdate.Count > 0) {
+                                var candlestickToToUpdate = candlesticksToUpdate[0];
+                                candlestickToToUpdate.Closing = candlestickBO.Open;
+                                candlestickDao.Update(candlestickToToUpdate);
+                                //var candlestickToUpdate = CandlestickBO.New(exchange.Name, candlestickToToUpdate.Symbol, candlestickToToUpdate.DateTimeOpen, candlestickToToUpdate.DateTimeClose, candlestickToToUpdate.Opening, candlestickToToUpdate.Closing,
+                                //    candlestickToToUpdate.Low, candlestickToToUpdate.High, candlestickToToUpdate.Volume, candlestickToToUpdate.Bid, candlestickToToUpdate.Ask, 0, 0);
+                                //candlestickToUpdate.Close = candlestickBO.Open;
+                                //candlestickToUpdate.Update();
+                            }
                             candlestickBO.Save();
                         }
 
@@ -132,7 +144,7 @@ namespace DataManager {
                         Console.WriteLine($"total seconds = {sw.Elapsed.TotalSeconds}");
                     }
                     Console.WriteLine("Ending Getting Data");
-                    ThreadingUtil.WaitXMinutes(5);
+                    ThreadingUtil.WaitXMinutes(1);
                 }
                 catch (Exception ex) {
                     Console.WriteLine($"{ex.Message} + {ex.StackTrace}");

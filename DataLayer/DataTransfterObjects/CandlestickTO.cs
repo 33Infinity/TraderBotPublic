@@ -73,5 +73,25 @@ namespace DataTransfterObjects {
             Params.Add(Parameter.New(nameof(NumberOfTrades), NumberOfTrades));
             Params.Add(Parameter.New(nameof(TakerBuyBaseAssetVolume), TakerBuyBaseAssetVolume));
         }
+
+        public override void UpdateParams() {
+            Params = new List<Parameter>
+            {
+                Parameter.New(nameof(Exchange), Exchange),
+                Parameter.New(nameof(Symbol), Symbol),
+                Parameter.New(nameof(DateTimeOpen), DateTimeOpen),
+                Parameter.New(nameof(DateTimeClose), DateTimeClose),
+                Parameter.New(nameof(Opening), Opening),
+                Parameter.New(nameof(Closing), Closing),
+                Parameter.New(nameof(Low), Low),
+                Parameter.New(nameof(High), High),
+                Parameter.New(nameof(Volume), Volume),
+                Parameter.New(nameof(Bid), Bid),
+                Parameter.New(nameof(Ask), Ask),
+                Parameter.New(nameof(NumberOfTrades), NumberOfTrades),
+                Parameter.New(nameof(TakerBuyBaseAssetVolume), TakerBuyBaseAssetVolume)
+            };
+        }
+
     }
 }

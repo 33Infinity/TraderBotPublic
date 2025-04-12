@@ -25,6 +25,7 @@ namespace DataAccessObjects {
             DoTransaction(sql, new List<Parameter>());
         }
         public virtual void Update(DataTransferObject aTransferObject) {
+            aTransferObject.UpdateParams();
             var valuesToUpdate = " SET ";
             foreach (var param in aTransferObject.Params) {
                 valuesToUpdate += $"{param.Name}=@{param.Name},";
@@ -33,6 +34,30 @@ namespace DataAccessObjects {
             var sql = $"UPDATE {aTransferObject.TableName} {valuesToUpdate} {nameof(aTransferObject.RowId)}={aTransferObject.RowId}";
             DoTransaction(sql, aTransferObject.Params);
         }
+
+        private void LogSqlWithParameters(SqlCommand command) {
+            var sql = command.CommandText;
+            foreach (SqlParameter param in command.Parameters) {
+                var value = param.Value is DBNull ? "NULL" : param.Value.ToString();
+                sql = sql.Replace(param.ParameterName, FormatSqlValue(param.Value));
+            }
+            Console.WriteLine("Executing SQL:");
+            Console.WriteLine(sql);
+        }
+
+        private string FormatSqlValue(object value) {
+            if (value == null || value == DBNull.Value)
+                return "NULL";
+
+            if (value is string || value is DateTime)
+                return $"'{value.ToString().Replace("'", "''")}'";
+
+            if (value is bool b)
+                return b ? "1" : "0";
+
+            return value.ToString();
+        }
+
         protected void DoTransaction(string aSqlStatement, List<Parameter> someParameters) {
             using (SqlConnection connection = new SqlConnection(_connectionString)) {
                 connection.Open();
@@ -43,6 +68,7 @@ namespace DataAccessObjects {
                         }
                     }
                     cmd.CommandType = CommandType.Text;
+                    //LogSqlWithParameters(cmd);
                     cmd.ExecuteNonQuery();
                 }
             }

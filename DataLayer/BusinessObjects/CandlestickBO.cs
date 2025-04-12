@@ -49,12 +49,14 @@ namespace BusinessObjects {
         }
 
         public override void Update() {
-            throw new NotImplementedException();
+            var candlestickDAO = new CandlestickDAO();
+            var candlestickTO = CandlestickTO.New(Exchange, Symbol, DateTimeOpen, DateTimeClose, Open, Close, Low, High, Volume, Bid, Ask, NumberOfTrades, TakerBuyBaseAssetVolume);
+            candlestickDAO.Update(candlestickTO);
         }
 
         public static CandlestickBO New(string anExchange, string aSymbol, DateTime anOpenTime, DateTime aCloseTime, double anOpen,
             double aClose, double aLow, double aHigh, double aVolume, double aBid, double anAsk, double aNumberOfTrades, double aTakerBuyBaseAssetVolume) 
-            => new CandlestickBO(anExchange, aSymbol, anOpenTime, aCloseTime, anOpen, aClose, aHigh, aLow, aVolume, aBid, anAsk, aNumberOfTrades, aTakerBuyBaseAssetVolume);
+            => new CandlestickBO(anExchange, aSymbol, anOpenTime, aCloseTime, anOpen, aClose, aLow, aHigh, aVolume, aBid, anAsk, aNumberOfTrades, aTakerBuyBaseAssetVolume);
 
         public static CandlestickBO New(string anExchange, string aSymbol, DateTime anOpenTime, DateTime aCloseTime, double anOpen, double aClose,
             double aLow, double aHigh, double aVolume, double aBid, double anAsk, double aNumberOfTrades, double aTakerBuyBaseAssetVolume, double anRsi, List<MovingAverage> someMovingAverages)

@@ -125,8 +125,8 @@ namespace Trader.Exchanges {
             }
             foreach (var kvp in quotes) {
                 var name = kvp.Key;
-                var openPrice = kvp.Value["openPrice"].ToString().ToDecimal();
-                var closePrice = kvp.Value["closePrice"].ToString().ToDecimal();
+                var openPrice = kvp.Value["lastPrice"].ToString().ToDecimal();
+                var closePrice = 0;
                 var high = kvp.Value["highPrice"].ToString().ToDecimal();
                 var low = kvp.Value["lowPrice"].ToString().ToDecimal();
                 var bid = kvp.Value["bidPrice"].ToString().ToDecimal();
