@@ -61,10 +61,12 @@ namespace Trader {
             //var strategy = new Scalping();
             //await strategy.Start(ADMINUSERNAME, aSymbol);
 
-            //var candlestickDao = new DataAccessObjects.CandlestickDAO();
-            //var candles = candlestickDao.GetAllOrderedByInsert();
-            //var simulator = new ScalpingSimulator(candles);
-            //simulator.Run();
+            var candlestickDao = new DataAccessObjects.CandlestickDAO();
+            var candles = candlestickDao.GetAllOrderedByInsert();
+            var simulator = new ScalpingSimulator(candles);
+            simulator.Run();
+
+            //HistoricalSimulator.Run();
         }
 
         private static async void ProcessBandwagonStrategy(string aSymbol) {

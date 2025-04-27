@@ -78,49 +78,32 @@ namespace Trader {
         }
 
         private bool ShouldBuy(List<CandlestickTO> candles, string symbol) {
-            if (candles.Count < 30) return false;
+            const int fastPeriod = 8;
+            const int slowPeriod = 20;
+
+            if (candles.Count < slowPeriod + 2) return false; // Need at least slow MA + 2 candles
 
             var now = candles[0];
+            var prev1 = candles[1];
 
-            if (now.Ask < 10) return false;
+            // --- Calculate Fast MA ---
+            double fastMA_now = candles.Skip(0).Take(fastPeriod).Average(c => c.Opening);
+            double fastMA_prev = candles.Skip(1).Take(fastPeriod).Average(c => c.Opening);
 
-            var spread = now.Ask - now.Bid;
-            var mid = (now.Ask + now.Bid) / 2;
-            if (mid == 0 || (spread / mid) > 0.0035) return false; // Tighter spread
+            // --- Calculate Slow MA ---
+            double slowMA_now = candles.Skip(0).Take(slowPeriod).Average(c => c.Opening);
+            double slowMA_prev = candles.Skip(1).Take(slowPeriod).Average(c => c.Opening);
 
-            // --- VWAP ---
-            double cumulativePV = 0;
-            double cumulativeVolume = 0;
+            // --- Entry Condition: Crossover ---
+            bool prevFastBelowSlow = fastMA_prev < slowMA_prev;
+            bool nowFastAboveSlow = fastMA_now > slowMA_now;
 
-            for (int i = 1; i < 30; i++) {
-                var candle = candles[i];
-                double price = candle.Opening; // Use Opening
-                cumulativePV += price * candle.Volume;
-                cumulativeVolume += candle.Volume;
+            if (prevFastBelowSlow && nowFastAboveSlow) {
+                return true;
             }
 
-            if (cumulativeVolume == 0) return false;
-
-            double vwap = cumulativePV / cumulativeVolume;
-
-            // --- Pullback Check ---
-            var pullbackPercent = (vwap - now.Opening) / vwap;
-            if (pullbackPercent < 0.0035 || pullbackPercent > 0.005) return false; // Stricter pullback window
-
-            // --- Volume Check ---
-            var avgVol = candles.Skip(2).Take(5).Average(c => c.Volume);
-            if (now.Volume < avgVol * 0.8) return false;
-
-            // --- Green Candle Confirmation ---
-            var prev1 = candles[1];
-            if (prev1.Closing <= prev1.Opening) return false;
-
-            // --- Momentum Bounce Confirmation ---
-            if (now.Bid <= now.Opening) return false; // Bid is moving up from Open
-
-            return true;
+            return false;
         }
-
 
 
 

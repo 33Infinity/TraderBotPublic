@@ -42,15 +42,39 @@ namespace Trader.Exchanges {
             WebRequest request = null;
             try {
                 var bos = new List<CandlestickBO>();
-                var startDate = new DateTimeOffset(TimeZoneInfo.ConvertTimeToUtc(new DateTime(DateTime.Now.Year, DateTime.Now.Month, DateTime.Now.Day, 6, 30, 0, DateTimeKind.Local))).ToUnixTimeMilliseconds();
-                var endDate = startDate + 25200000 + 1800000;
-                var url = $"{BASE_URL}/v1/marketdata/{aSymbol}/pricehistory?apikey={AuthBO.ApiKey}&periodType=day&frequencyType=minute&frequency=1&endDate={endDate}&startDate={startDate}&needExtendedHoursData=false";
-                request = Request.CreateHeaderLessRequest(url, RequestMethods.GET);
-                Request.AddHeader(request, HeaderNames.AUTHORIZATION, $"Bearer {AuthBO.AccessToken}");
+                long? epochMilliseconds = aStartTime.HasValue
+                    ? new DateTimeOffset(aStartTime.Value).ToUnixTimeMilliseconds()
+                    : (long?)null;
+                //var endDate = startDate + 25200000 + 1800000;
+                //var url = $"{BASE_URL}/marketdata/v1/quotes?symbols={urlEncodedSymbols}";
+                var url = $"{BASE_URL}/marketdata/v1/pricehistory?symbol={aSymbol}&period=1&periodType=day&frequencyType=minute&frequency=1&endDate={epochMilliseconds}&needExtendedHoursData=false";
+                //request = Request.CreateHeaderLessRequest(url, RequestMethods.GET);
+                //Request.AddHeader(request, HeaderNames.AUTHORIZATION, $"Bearer {AuthBO.AccessToken}");
                 try {
-                    var response = await Request.Get<PriceHistory>(request);
-                    foreach (var candle in response.candles) {
-                        bos.Add(CandlestickBO.New(Name, aSymbol, candle.datetime.ToEpoch(), ((candle.datetime + anIntervalInMinutes * 60000).ToEpoch()), candle.open, candle.close, candle.low, candle.high, candle.volume, 0, 0, 0, 0));
+
+                    var headers = new Dictionary<string, string>
+                    {
+                        { "Authorization", $"Bearer {AuthBO.AccessToken}" },
+                    };
+                    var response = await Request.Get(url, headers);
+                    if (response == null) {
+                        await RefreshAccessToken();
+                        headers = new Dictionary<string, string>
+                        {
+                            { "Authorization", $"Bearer {AuthBO.AccessToken}" },
+                        };
+                        response = await Request.Get(url, headers);
+                    }
+                    var priceHistory = response.DeserializeObjectFromString<PriceHistory>();
+
+                    //var response = await Request.Get<PriceHistory>(request);
+                    foreach (var candle in priceHistory.candles) {
+                        var utcTime = DateTimeOffset.FromUnixTimeMilliseconds(candle.datetime).UtcDateTime;
+                        var localTime = utcTime.ToLocalTime();
+                        if (localTime.TimeOfDay > new TimeSpan(13, 30, 0)) {
+                            break;
+                        }
+                        bos.Add(CandlestickBO.New(Name, aSymbol, localTime, localTime.AddMinutes(1), candle.open, candle.close, candle.low, candle.high, candle.volume, 0, 0, 0, 0));
                     }
                 }
                 catch (Exception ex) {
