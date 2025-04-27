@@ -101,7 +101,7 @@ namespace DataManager {
                 try {
                     foreach (var exchange in exchanges) {
                         var tradingPairBOs = TradingPairBO.GetByExchange(exchange.Name);
-                        tradingPairBOs = tradingPairBOs.Take(10).ToList();
+                        tradingPairBOs = tradingPairBOs.Take(25).ToList();
                         List<Trader.Models.Stock> stocks = new List<Trader.Models.Stock>();
                         List<Trader.Models.Stock> currentStocks = null;
                         Stopwatch sw = new Stopwatch();

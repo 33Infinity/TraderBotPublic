@@ -39,7 +39,7 @@ namespace Trader.Strategies {
         private void Run() {
             var candlestickDao = new CandlestickDAO();
             var tradeDao = new TradeDAO();
-            var allData = candlestickDao.GetTopX(5); // Assumes ordered descending by time
+            var allData = candlestickDao.GetTopX(6); // Assumes ordered descending by time
 
             foreach (var symbolGroup in allData.GroupBy(s => s.Symbol)) {
                 var symbol = symbolGroup.Key;
@@ -75,39 +75,43 @@ namespace Trader.Strategies {
         public bool ShouldBuy(List<CandlestickTO> data, TradeDAO dao) {
             if (data.Count < 6) return false;
 
-            var now = data[0];       // Most recent candle (closing always 0 — ignore it)
+            var now = data[0];   // Most recent candle (closing 0)
             var prev1 = data[1];
             var prev2 = data[2];
             var prev3 = data[3];
             var prev4 = data[4];
             var prev5 = data[5];
 
-            // Price filter
+            // Price filter (only high quality stocks)
             if (now.Ask < 10) return false;
 
-            // Spread filter
+            // Spread filter (allow a bit wider)
             var spread = now.Ask - now.Bid;
             var mid = (now.Ask + now.Bid) / 2;
-            if (mid == 0 || (spread / mid) >= 0.003) return false;
+            if (mid == 0 || (spread / mid) > 0.005) return false;  // Allow up to 0.5% spread
 
-            // Momentum filter: Open price rising (or staying strong)
-            if (!(now.Opening > prev1.Opening &&
-                  prev1.Opening > prev2.Opening)) return false;
+            // Relaxed momentum filter: any 2 of last 3 candles up
+            int upMoves = 0;
+            if (prev1.Opening > prev2.Opening) upMoves++;
+            if (prev2.Opening > prev3.Opening) upMoves++;
+            if (prev3.Opening > prev4.Opening) upMoves++;
+            if (upMoves < 2) return false;  // Require at least 2 out of 3 up
 
-            // Optional: Breakout condition - current Open above recent closes
-            if (now.Opening <= prev1.Closing || now.Opening <= prev2.Closing) return false;
+            // No strict breakout needed — just current opening near prev1 close
+            if (now.Opening < prev1.Closing * 0.995) return false; // Allow tiny dip (<0.5%)
 
-            // Volume spike: use previous candles only
+            // Volume condition: only require moderate increase
             var volumeDeltaNow = prev1.Volume - prev2.Volume;
             var avgVolDelta = ((prev2.Volume - prev3.Volume) + (prev3.Volume - prev4.Volume) + (prev4.Volume - prev5.Volume)) / 3;
-            if (volumeDeltaNow < avgVolDelta * 1.5) return false;
+            if (volumeDeltaNow < avgVolDelta * 1.2) return false;  // Only 20% higher, not 50%
 
+            // Execute trade
             var tradeTO = TradeTO.New(
                 EXCHANGE_NAME,
                 now.Symbol,
-                now.Ask * 0.995,    // Stop loss
-                now.Ask * 1.01,     // Take profit
-                now.Ask,            // Entry at ask
+                now.Ask * 0.996,    // Tighter stop loss (-0.4%)
+                now.Ask * 1.006,    // Tighter take profit (+0.6%)
+                now.Ask,
                 0,
                 "OPEN",
                 0,
@@ -127,6 +131,7 @@ namespace Trader.Strategies {
 
             return true;
         }
+
 
 
 

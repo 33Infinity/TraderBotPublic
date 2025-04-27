@@ -11,10 +11,6 @@ using Utilities;
 using Trader.Utils;
 using System.Net.Http;
 using System.Text;
-using System.Text.Json.Nodes;
-using Serilog;
-using static SQLite.TableMapping;
-using System.Security.Cryptography;
 
 namespace Trader.Exchanges {
     public class CharlesSchwab : Exchange {

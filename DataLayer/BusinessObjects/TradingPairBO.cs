@@ -7,6 +7,7 @@ namespace BusinessObjects {
     public class TradingPairBO : BusinessObject<TradingPairBO> {
         public string Exchange { get; set; }
         public string Symbol { get; set; }
+        public decimal LastTradePrice { get; set; }
         public int Precision { get; set; }
         public override void Delete() {
             throw new NotImplementedException();
@@ -14,7 +15,7 @@ namespace BusinessObjects {
 
         public override void Save() {
             var tradingPairDAO = new TradingPairDAO();
-            var tradeTO = TradingPairTO.New(Exchange, Symbol);
+            var tradeTO = TradingPairTO.New(null, Exchange, Symbol, LastTradePrice);
             tradingPairDAO.Insert(tradeTO);
         }
         public override void Update() {
@@ -26,7 +27,7 @@ namespace BusinessObjects {
             var tradingPairDAO = new TradingPairDAO();
             var tradingPairTOs = tradingPairDAO.Get();
             foreach (var tradingPairTO in tradingPairTOs) {
-                tradingPairBOs.Add(new TradingPairBO(tradingPairTO.Exchange, tradingPairTO.Symbol));
+                tradingPairBOs.Add(new TradingPairBO(tradingPairTO.Exchange, tradingPairTO.Symbol, tradingPairTO.LastTradePrice));
             }
             return tradingPairBOs;
         }
@@ -36,16 +37,17 @@ namespace BusinessObjects {
             var tradingPairDAO = new TradingPairDAO();
             var tradingPairTOs = tradingPairDAO.GetByExchange(anExchange);
             foreach (var tradingPairTO in tradingPairTOs) {
-                tradingPairBOs.Add(new TradingPairBO(anExchange, tradingPairTO.Symbol));
+                tradingPairBOs.Add(new TradingPairBO(anExchange, tradingPairTO.Symbol, tradingPairTO.LastTradePrice));
             }
             return tradingPairBOs;
         }
 
-        public static TradingPairBO New(string anExchange, string aSymbol) => new TradingPairBO(anExchange, aSymbol);
+        public static TradingPairBO New(string anExchange, string aSymbol, decimal aLastTradePrice) => new TradingPairBO(anExchange, aSymbol, aLastTradePrice);
 
-        private TradingPairBO(string anExchange, string aSymbol) {
+        private TradingPairBO(string anExchange, string aSymbol, decimal aLastTradePrice) {
             Exchange = anExchange;
             Symbol = aSymbol;
+            LastTradePrice = aLastTradePrice;
         }
     }
 }
