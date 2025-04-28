@@ -7,13 +7,16 @@ using System.Linq;
 using Utilities;
 
 namespace Trader {
-    public class ScalpingSimulator {
+    public class ReversalFadeSimulator {
         private const string EXCHANGE_NAME = "SIMULATOR";
-        private const int TRADING_PRICE = 100;
+        private const int TRADING_PRICE = 1000;
         private readonly Dictionary<string, TradeTO> _activeTrades = new();
         private readonly List<CandlestickTO> _allCandles;
+        Dictionary<string, int> _entryCounts = new();
 
-        public ScalpingSimulator(List<CandlestickTO> allCandles) {
+
+
+        public ReversalFadeSimulator(List<CandlestickTO> allCandles) {
             // Assume candles sorted ascending by DateTime (oldest first)
             _allCandles = allCandles.OrderBy(c => c.DateTimeOpen).ToList();
         }
@@ -31,12 +34,12 @@ namespace Trader {
                     var candles = grouped[symbol].Where(c => c.DateTimeOpen <= timestamp)
                                                  .OrderByDescending(c => c.DateTimeOpen)
                                                  .ToList();
-
+                    //Console.Write($"Total candles for {symbol} is {candles.Count}");
                     var now = candles[0];
 
                     if (!_activeTrades.ContainsKey(symbol)) {
                         if (ShouldBuy(candles, symbol)) {
-                            var shares = (TRADING_PRICE / now.Ask).ToInteger();
+                            var shares = (TRADING_PRICE / now.Ask);
                             var trade = TradeTO.New(
                                 EXCHANGE_NAME,
                                 symbol,
@@ -50,10 +53,8 @@ namespace Trader {
                                 0, now.Volume,
                                 0, 0, 0, 0,
                                 now.Bid, now.Ask,
-                                0, 0, 0, shares
+                                0, 0, 0, shares, now.DateTimeOpen
                             );
-
-                            trade.DateTimeInsert = now.DateTimeInsert;
                             _activeTrades[symbol] = trade;
                             dao.Insert(trade);
 
@@ -69,36 +70,43 @@ namespace Trader {
                             openTrade.SellPrice = currentBid;
                             openTrade.Status = "CLOSED";
                             openTrade.Profit = (currentBid - openTrade.PurchasePrice) * openTrade.Shares;
-                            openTrade.DateClosed = DateTime.Now;
+                            openTrade.DateClosed = trade.DateTimeInsert;
                             dao.Update(openTrade);
                         }
                     }
+
                 }
             }
         }
 
         private bool ShouldBuy(List<CandlestickTO> candles, string symbol) {
-            const int fastPeriod = 8;
-            const int slowPeriod = 20;
+            const int lookbackPeriod = 5;
+            const double requiredDropPercent = 0.01; // -1.0% drop in Openings
+            const double smallBodyPercent = 0.0015; // 0.15% body size to detect slowing
 
-            if (candles.Count < slowPeriod + 2) return false; // Need at least slow MA + 2 candles
+            if (candles.Count < lookbackPeriod + 1)
+                return false;
 
-            var now = candles[0];
-            var prev1 = candles[1];
+            // Lookback range (previous candles only, skip now)
+            var lookbackCandles = candles.Skip(1).Take(lookbackPeriod).ToList();
 
-            // --- Calculate Fast MA ---
-            double fastMA_now = candles.Skip(0).Take(fastPeriod).Average(c => c.Opening);
-            double fastMA_prev = candles.Skip(1).Take(fastPeriod).Average(c => c.Opening);
+            var highestOpen = lookbackCandles.Max(c => c.Opening);
+            var lowestOpen = lookbackCandles.Min(c => c.Opening);
 
-            // --- Calculate Slow MA ---
-            double slowMA_now = candles.Skip(0).Take(slowPeriod).Average(c => c.Opening);
-            double slowMA_prev = candles.Skip(1).Take(slowPeriod).Average(c => c.Opening);
+            double dropPercent = (highestOpen - lowestOpen) / highestOpen;
 
-            // --- Entry Condition: Crossover ---
-            bool prevFastBelowSlow = fastMA_prev < slowMA_prev;
-            bool nowFastAboveSlow = fastMA_now > slowMA_now;
+            if (dropPercent < requiredDropPercent)
+                return false;
 
-            if (prevFastBelowSlow && nowFastAboveSlow) {
+            // Confirm slowing by checking previous candle (NOT now)
+            var prevCandle = candles[1];
+
+            double bodySize = Math.Abs(prevCandle.Closing - prevCandle.Opening) / prevCandle.Opening;
+            bool smallBody = bodySize < smallBodyPercent;
+            bool greenCandle = prevCandle.Closing > prevCandle.Opening;
+
+            if (smallBody && greenCandle) {
+                Console.WriteLine($"[BUY] {symbol} slowing after drop. Prev Open={prevCandle.Opening:F2} Close={prevCandle.Closing:F2}");
                 return true;
             }
 
@@ -107,23 +115,31 @@ namespace Trader {
 
 
 
+        private bool ShouldSell(TradeTO trade, double currentPrice, DateTime now) {
+            var takeProfit = trade.PurchasePrice * 1.006; // +0.6% TP
+            var stopLoss = trade.PurchasePrice * 0.997;   // -0.3% SL
+            var timeoutMinutes = 20; // Max hold time
 
-        private bool ShouldSell(TradeTO trade, double currentBid, DateTime now) {
-            var dynamicTakeProfit = trade.PurchasePrice * 1.0035; // +0.35%
-            var dynamicStopLoss = trade.PurchasePrice * 0.997;    // -0.3%
-
-            bool hitProfit = currentBid >= dynamicTakeProfit;
-            bool hitStop = currentBid <= dynamicStopLoss;
-            bool timeout = (now - trade.DateTimeInsert)?.TotalMinutes > 5;
+            bool hitProfit = currentPrice >= takeProfit;
+            bool hitStop = currentPrice <= stopLoss;
+            bool timeout = (now - trade.PurchaseDate)?.TotalMinutes > timeoutMinutes;
 
             if (hitProfit || hitStop || timeout) {
-                var profit = currentBid - trade.PurchasePrice;
-                Console.WriteLine($"[SELL] {trade.Symbol} at {currentBid:F2} (Profit: {profit:F2}) @ {now:t}");
+                var profit = currentPrice - trade.PurchasePrice;
+                Console.WriteLine($"[SELL] {trade.Symbol} at {currentPrice:F2} (Profit: {profit:F2}) @ {now:t}");
                 return true;
             }
 
             return false;
         }
+
+
+
+
+
+
+
+
 
 
 

@@ -30,7 +30,7 @@ namespace Trader {
 
         private static void GetData() {
             var dao = new DataAccessObjects.CandlestickDAO();
-            var startDate = new DateTime(2025, 4, 23, 0, 0, 0);
+            var startDate = new DateTime(2025, 4, 22, 0, 0, 0);
             var exchanges = new List<Exchange>();
             var candlestickDao = new CandlestickDAO();
             InitializeExchanges(exchanges, "");
@@ -39,7 +39,7 @@ namespace Trader {
                     var candlesticks = exchange.GetCandleSticks(symbol, startDate, 1, 1).Result;
                     foreach (var candlestick in candlesticks) {
                         var candleStickTO = DataTransfterObjects.CandlestickTO.New(exchange.Name, symbol, candlestick.DateTimeOpen, candlestick.DateTimeClose, candlestick.Open, candlestick.Close,
-                            candlestick.Low, candlestick.High, candlestick.Volume, candlestick.Bid, candlestick.Ask, 0, 0);
+                            candlestick.Low, candlestick.High, candlestick.Volume, candlestick.Open, candlestick.Open, 0, 0);
                         dao.Insert(candleStickTO);
                     }
                 }

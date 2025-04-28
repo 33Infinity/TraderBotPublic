@@ -28,6 +28,7 @@ namespace DataAccessObjects {
             aTransferObject.UpdateParams();
             var valuesToUpdate = " SET ";
             foreach (var param in aTransferObject.Params) {
+                if (param.Value == null) continue; 
                 valuesToUpdate += $"{param.Name}=@{param.Name},";
             }
             valuesToUpdate = valuesToUpdate.RemoveLastX(1) + " WHERE ";

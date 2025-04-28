@@ -63,7 +63,7 @@ namespace Trader {
 
             var candlestickDao = new DataAccessObjects.CandlestickDAO();
             var candles = candlestickDao.GetAllOrderedByInsert();
-            var simulator = new ScalpingSimulator(candles);
+            var simulator = new ReversalFadeSimulator(candles);
             simulator.Run();
 
             //HistoricalSimulator.Run();

@@ -18,6 +18,7 @@ using Trader.Models.Bitmart.Public;
 
 namespace Trader.Strategies {
     public class Scalping : Strategy {
+        private const int TRADING_PRICE = 100;
         private const string EXCHANGE_NAME = "SCHWAB";
         private List<string> _activeTrades;
         public override Task Start(string aUsername, string aSymbol) {
@@ -46,7 +47,7 @@ namespace Trader.Strategies {
                 var list = symbolGroup.ToList();
 
                 if (!_activeTrades.Contains(symbol)) {
-                    if (ShouldBuy(list, tradeDao)) {
+                    if (ShouldBuy(list, symbol, tradeDao)) {
                         _activeTrades.Add(symbol);
                     }
                 }
@@ -72,91 +73,90 @@ namespace Trader.Strategies {
             }
         }
 
-        public bool ShouldBuy(List<CandlestickTO> data, TradeDAO dao) {
-            if (data.Count < 6) return false;
+        private bool ShouldBuy(List<CandlestickTO> candles, string symbol, TradeDAO dao) {
+            var now = candles[0];
+            const int lookbackPeriod = 5;
+            const double requiredDropPercent = 0.01; // -1.0% drop in Openings
+            const double smallBodyPercent = 0.0015; // 0.15% body size to detect slowing
 
-            var now = data[0];   // Most recent candle (closing 0)
-            var prev1 = data[1];
-            var prev2 = data[2];
-            var prev3 = data[3];
-            var prev4 = data[4];
-            var prev5 = data[5];
+            if (candles.Count < lookbackPeriod + 1)
+                return false;
 
-            // Price filter (only high quality stocks)
-            if (now.Ask < 10) return false;
+            // Lookback range (previous candles only, skip now)
+            var lookbackCandles = candles.Skip(1).Take(lookbackPeriod).ToList();
 
-            // Spread filter (allow a bit wider)
-            var spread = now.Ask - now.Bid;
-            var mid = (now.Ask + now.Bid) / 2;
-            if (mid == 0 || (spread / mid) > 0.005) return false;  // Allow up to 0.5% spread
+            var highestOpen = lookbackCandles.Max(c => c.Opening);
+            var lowestOpen = lookbackCandles.Min(c => c.Opening);
 
-            // Relaxed momentum filter: any 2 of last 3 candles up
-            int upMoves = 0;
-            if (prev1.Opening > prev2.Opening) upMoves++;
-            if (prev2.Opening > prev3.Opening) upMoves++;
-            if (prev3.Opening > prev4.Opening) upMoves++;
-            if (upMoves < 2) return false;  // Require at least 2 out of 3 up
+            double dropPercent = (highestOpen - lowestOpen) / highestOpen;
 
-            // No strict breakout needed — just current opening near prev1 close
-            if (now.Opening < prev1.Closing * 0.995) return false; // Allow tiny dip (<0.5%)
+            if (dropPercent < requiredDropPercent)
+                return false;
 
-            // Volume condition: only require moderate increase
-            var volumeDeltaNow = prev1.Volume - prev2.Volume;
-            var avgVolDelta = ((prev2.Volume - prev3.Volume) + (prev3.Volume - prev4.Volume) + (prev4.Volume - prev5.Volume)) / 3;
-            if (volumeDeltaNow < avgVolDelta * 1.2) return false;  // Only 20% higher, not 50%
+            // Confirm slowing by checking previous candle (NOT now)
+            var prevCandle = candles[1];
 
-            // Execute trade
-            var tradeTO = TradeTO.New(
-                EXCHANGE_NAME,
-                now.Symbol,
-                now.Ask * 0.996,    // Tighter stop loss (-0.4%)
-                now.Ask * 1.006,    // Tighter take profit (+0.6%)
-                now.Ask,
-                0,
-                "OPEN",
-                0,
-                now.Symbol,
-                volumeDeltaNow,
-                now.Volume,
-                0, 0, 0, 0,
-                now.Bid,
-                now.Ask,
-                0, 0, 0, 0
-            );
+            double bodySize = Math.Abs(prevCandle.Closing - prevCandle.Opening) / prevCandle.Opening;
+            bool smallBody = bodySize < smallBodyPercent;
+            bool greenCandle = prevCandle.Closing > prevCandle.Opening;
+            var shares = (TRADING_PRICE / now.Ask);
+            var volumeDeltaNow = candles.Sum(each => each.Volume);
 
-            tradeTO.DateTimeInsert = DateTime.Now;
+            if (smallBody && greenCandle) {
+                var tradeTO = TradeTO.New(
+                        EXCHANGE_NAME,
+                        symbol,
+                        now.Ask * 0.996,    // Tighter stop loss (-0.4%)
+                        now.Ask * 1.006,    // Tighter take profit (+0.6%)
+                        now.Ask,
+                        0,
+                        "OPEN",
+                        0,
+                        now.Symbol,
+                        now.Volume,
+                        volumeDeltaNow,
+                        0, 0, 0, 0,
+                        now.Bid,
+                        now.Ask,
+                        0, 0, 0, shares, DateTime.Now
+                    );
 
-            Console.WriteLine($"BUY: {now.Symbol} @ {now.Ask}, Open={now.Opening}, VolDelta={volumeDeltaNow}");
-            dao.Insert(tradeTO);
+                tradeTO.DateTimeInsert = DateTime.Now;
 
-            return true;
-        }
-
-
-
-
-
-        public static bool ShouldSell(TradeTO trade, double currentBid, TradeDAO dao) {
-            var profitTarget = trade.TakeProfit;
-            var stopLoss = trade.StopLoss;
-
-            bool shouldSell = currentBid >= profitTarget || currentBid <= stopLoss;
-
-            if (shouldSell) {
-                trade.SellPrice = currentBid;
-                trade.Status = "CLOSED";
-                trade.Profit = currentBid - trade.PurchasePrice;
-                trade.DateClosed = DateTime.Now;
-
-                Console.WriteLine($"Selling {trade.Symbol} at {currentBid} (Profit: {trade.Profit:F2})");
-                dao.Update(trade);
+                Console.WriteLine($"BUY: {now.Symbol} @ {now.Ask}, Open={now.Opening}, VolDelta={volumeDeltaNow}");
+                dao.Insert(tradeTO);
+                return true;
             }
 
-            return shouldSell;
+            return false;
         }
 
 
 
+        private bool ShouldSell(TradeTO trade, double currentPrice, TradeDAO dao) {
+            var takeProfit = trade.PurchasePrice * 1.006; // +0.6% TP
+            var stopLoss = trade.PurchasePrice * 0.997;   // -0.3% SL
+            var timeoutMinutes = 20; // Max hold time
+
+            bool hitProfit = currentPrice >= takeProfit;
+            bool hitStop = currentPrice <= stopLoss;
+            bool timeout = (DateTime.Now - trade.PurchaseDate)?.TotalMinutes > timeoutMinutes;
+
+            if (hitProfit || hitStop || timeout) {
+                var profit = currentPrice - trade.PurchasePrice;
+                Console.WriteLine($"[SELL] {trade.Symbol} at {currentPrice:F2} (Profit: {profit:F2}) @ {DateTime.Now:t}");
+                trade.SellPrice = currentPrice;
+                trade.Status = "CLOSED";
+                trade.Profit = currentPrice - trade.PurchasePrice;
+                trade.DateClosed = DateTime.Now;
+
+                Console.WriteLine($"Selling {trade.Symbol} at {currentPrice} (Profit: {trade.Profit:F2})");
+                dao.Update(trade);
+                return true;
+            }
+
+            return false;
+        }
 
         protected override async Task InitializeExchanges(List<Exchanges.Exchange> someExchanges, string aUsername, string aSymbol) {
             someExchanges.Add(await Exchanges.CharlesSchwab.AuthenticateNew(aUsername));
