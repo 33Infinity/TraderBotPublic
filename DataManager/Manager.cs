@@ -87,6 +87,15 @@ namespace DataManager {
             Console.WriteLine("Ending Cleaning up historical data");
         }
 
+        private static readonly List<string> _symbols = new List<string>
+        {
+            "AAPL", "ABNB", "ADBE", "AMD", "AMZN", "BABA", "BAC", "BA", "CMCSA", "COIN",
+            "CRM", "CSCO", "DIS", "ETSY", "F", "FISV", "GE", "GILD", "GM", "GOOGL",
+            "HOOD", "IBM", "INTC", "JPM", "KO", "MA", "MRK", "MRNA", "MSFT", "MU",
+            "NFLX", "NVDA", "ORCL", "PEP", "PFE", "PINS", "PLTR", "PYPL", "QCOM", "ROKU",
+            "SBUX", "SHOP", "SQ", "T", "TGT", "TXN", "UBER", "VRT", "VZ", "WFC", "WMT", "ZM"
+        };
+
         private static async Task GetData() {
             var exchanges = new List<Exchange>();
             var candlestickDao = new CandlestickDAO();
@@ -101,7 +110,7 @@ namespace DataManager {
                 try {
                     foreach (var exchange in exchanges) {
                         var tradingPairBOs = TradingPairBO.GetByExchange(exchange.Name);
-                        tradingPairBOs = tradingPairBOs.Take(25).ToList();
+                        tradingPairBOs = tradingPairBOs.FindAll(each=>_symbols.Contains(each.Symbol));
                         List<Trader.Models.Stock> stocks = new List<Trader.Models.Stock>();
                         List<Trader.Models.Stock> currentStocks = null;
                         Stopwatch sw = new Stopwatch();

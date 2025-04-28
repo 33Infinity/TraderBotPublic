@@ -40,7 +40,7 @@ namespace Trader.Strategies {
         private void Run() {
             var candlestickDao = new CandlestickDAO();
             var tradeDao = new TradeDAO();
-            var allData = candlestickDao.GetTopX(6); // Assumes ordered descending by time
+            var allData = candlestickDao.GetAllOrderedByInsert("DESC"); // Assumes ordered descending by time
 
             foreach (var symbolGroup in allData.GroupBy(s => s.Symbol)) {
                 var symbol = symbolGroup.Key;
@@ -58,7 +58,7 @@ namespace Trader.Strategies {
                     if (ShouldSell(openTrade, current.Bid, tradeDao)) {
                         _activeTrades.Remove(symbol);
                     }
-                    else if ((DateTime.Now - openTrade.DateTimeInsert)?.TotalMinutes > 10) {
+                    else if ((DateTime.Now - openTrade.DateTimeInsert)?.TotalMinutes > 20) {
                         // Force close stale position
                         openTrade.SellPrice = current.Bid;
                         openTrade.Profit = current.Bid - openTrade.PurchasePrice;
@@ -74,6 +74,7 @@ namespace Trader.Strategies {
         }
 
         private bool ShouldBuy(List<CandlestickTO> candles, string symbol, TradeDAO dao) {
+            if (candles.Count < 6) return false;
             var now = candles[0];
             const int lookbackPeriod = 5;
             const double requiredDropPercent = 0.01; // -1.0% drop in Openings
@@ -121,8 +122,6 @@ namespace Trader.Strategies {
                         0, 0, 0, shares, DateTime.Now
                     );
 
-                tradeTO.DateTimeInsert = DateTime.Now;
-
                 Console.WriteLine($"BUY: {now.Symbol} @ {now.Ask}, Open={now.Opening}, VolDelta={volumeDeltaNow}");
                 dao.Insert(tradeTO);
                 return true;
@@ -134,8 +133,8 @@ namespace Trader.Strategies {
 
 
         private bool ShouldSell(TradeTO trade, double currentPrice, TradeDAO dao) {
-            var takeProfit = trade.PurchasePrice * 1.006; // +0.6% TP
-            var stopLoss = trade.PurchasePrice * 0.997;   // -0.3% SL
+            var takeProfit = trade.TakeProfit;
+            var stopLoss = trade.StopLoss;
             var timeoutMinutes = 20; // Max hold time
 
             bool hitProfit = currentPrice >= takeProfit;
