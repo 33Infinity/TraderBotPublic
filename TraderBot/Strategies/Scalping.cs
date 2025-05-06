@@ -15,12 +15,14 @@ using static SQLite.TableMapping;
 using System.Security.Cryptography;
 using BusinessObjects;
 using Trader.Models.Bitmart.Public;
+using System.Reactive;
 
 namespace Trader.Strategies {
     public class Scalping : Strategy {
         private const int TRADING_PRICE = 100;
         private const string EXCHANGE_NAME = "SCHWAB";
         private List<string> _activeTrades;
+        private readonly Dictionary<string, DateTime> _entryTimestamps = new();
         public override Task Start(string aUsername, string aSymbol) {
             _activeTrades = new List<string>();
             while (true) {
@@ -41,6 +43,8 @@ namespace Trader.Strategies {
             var candlestickDao = new CandlestickDAO();
             var tradeDao = new TradeDAO();
             var allData = candlestickDao.GetAllOrderedByInsert("DESC"); // Assumes ordered descending by time
+            var grouped = allData.GroupBy(c => c.Symbol)
+                                     .ToDictionary(g => g.Key, g => g.OrderBy(c => c.DateTimeOpen).ToList());
 
             foreach (var symbolGroup in allData.GroupBy(s => s.Symbol)) {
                 var symbol = symbolGroup.Key;
@@ -52,10 +56,16 @@ namespace Trader.Strategies {
                     }
                 }
                 else {
+                    var timestamp = DateTime.Now;
                     var openTrade = tradeDao.GetByExchangeStatusSymbol(EXCHANGE_NAME, "OPEN", symbol);
+                    var entryTime = _entryTimestamps[symbol];
+                    var candlesSinceEntry = grouped[symbol]
+                        .Where(c => c.DateTimeOpen >= entryTime && c.DateTimeOpen <= timestamp)
+                        .OrderByDescending(c => c.DateTimeOpen)
+                        .ToList();
                     var current = list[0];
 
-                    if (ShouldSell(openTrade, current.Bid, tradeDao)) {
+                    if (ShouldSell(openTrade, current.Bid, tradeDao, candlesSinceEntry)) {
                         _activeTrades.Remove(symbol);
                     }
                     else if ((DateTime.Now - openTrade.DateTimeInsert)?.TotalMinutes > 20) {
@@ -74,41 +84,37 @@ namespace Trader.Strategies {
         }
 
         private bool ShouldBuy(List<CandlestickTO> candles, string symbol, TradeDAO dao) {
-            if (candles.Count < 6) return false;
+            if (candles.Count < 22) return false;
+
             var now = candles[0];
-            const int lookbackPeriod = 5;
-            const double requiredDropPercent = 0.01; // -1.0% drop in Openings
-            const double smallBodyPercent = 0.0015; // 0.15% body size to detect slowing
+            var prev1 = candles[1];
+            var prev2 = candles[2];
 
-            if (candles.Count < lookbackPeriod + 1)
-                return false;
+            double cumulativePV = candles.Skip(1).Take(20).Sum(c => c.Opening * c.Volume);
+            double cumulativeVol = candles.Skip(1).Take(20).Sum(c => c.Volume);
+            if (cumulativeVol == 0) return false;
 
-            // Lookback range (previous candles only, skip now)
-            var lookbackCandles = candles.Skip(1).Take(lookbackPeriod).ToList();
+            double vwap = cumulativePV / cumulativeVol;
 
-            var highestOpen = lookbackCandles.Max(c => c.Opening);
-            var lowestOpen = lookbackCandles.Min(c => c.Opening);
+            bool prevBelow = prev2.Opening < vwap;
+            bool prevAbove = prev1.Opening > vwap;
+            bool nowStillAbove = now.Opening > vwap;
+            bool confirmedCross = prevBelow && prevAbove && nowStillAbove;
 
-            double dropPercent = (highestOpen - lowestOpen) / highestOpen;
+            bool prev1Green = prev1.Closing > prev1.Opening;
+            bool nowGreen = now.Opening > prev1.Opening;
+            var avgVol = candles.Skip(3).Take(5).Average(c => c.Volume);
+            bool volumeSpike = now.Volume >= avgVol * 2.0;
 
-            if (dropPercent < requiredDropPercent)
-                return false;
-
-            // Confirm slowing by checking previous candle (NOT now)
-            var prevCandle = candles[1];
-
-            double bodySize = Math.Abs(prevCandle.Closing - prevCandle.Opening) / prevCandle.Opening;
-            bool smallBody = bodySize < smallBodyPercent;
-            bool greenCandle = prevCandle.Closing > prevCandle.Opening;
-            var shares = (TRADING_PRICE / now.Ask);
-            var volumeDeltaNow = candles.Sum(each => each.Volume);
-
-            if (smallBody && greenCandle) {
+            if (confirmedCross && prev1Green && nowGreen && volumeSpike) {
+                var shares = (TRADING_PRICE / now.Ask);
+                var volumeDeltaNow = candles.Sum(each => each.Volume);
+                Console.WriteLine($"[BUY] {symbol} VWAP Confirmed Reclaim. VWAP={vwap:F2}, NowOpen={now.Opening:F2}");
                 var tradeTO = TradeTO.New(
                         EXCHANGE_NAME,
                         symbol,
                         now.Ask * 0.996,    // Tighter stop loss (-0.4%)
-                        now.Ask * 1.006,    // Tighter take profit (+0.6%)
+                        now.Ask * 1.008,    // Tighter take profit (+0.6%)
                         now.Ask,
                         0,
                         "OPEN",
@@ -124,6 +130,7 @@ namespace Trader.Strategies {
 
                 Console.WriteLine($"BUY: {now.Symbol} @ {now.Ask}, Open={now.Opening}, VolDelta={volumeDeltaNow}");
                 dao.Insert(tradeTO);
+                _entryTimestamps[symbol] = DateTime.Now;
                 return true;
             }
 
@@ -132,18 +139,22 @@ namespace Trader.Strategies {
 
 
 
-        private bool ShouldSell(TradeTO trade, double currentPrice, TradeDAO dao) {
+        private bool ShouldSell(TradeTO trade, double currentPrice, TradeDAO dao, List<CandlestickTO> candlesSinceEntry) {
             var takeProfit = trade.TakeProfit;
             var stopLoss = trade.StopLoss;
-            var timeoutMinutes = 20; // Max hold time
+            var timeoutMinutes = 15; // Max hold time
 
             bool hitProfit = currentPrice >= takeProfit;
             bool hitStop = currentPrice <= stopLoss;
             bool timeout = (DateTime.Now - trade.PurchaseDate)?.TotalMinutes > timeoutMinutes;
+            bool trailingExit = false;
+            if (candlesSinceEntry.Count >= 2) {
+                var last = candlesSinceEntry[0];
+                trailingExit = last.Opening > last.Closing;
+            }
 
-            if (hitProfit || hitStop || timeout) {
+            if (hitProfit || hitStop || timeout || trailingExit) {
                 var profit = currentPrice - trade.PurchasePrice;
-                Console.WriteLine($"[SELL] {trade.Symbol} at {currentPrice:F2} (Profit: {profit:F2}) @ {DateTime.Now:t}");
                 trade.SellPrice = currentPrice;
                 trade.Status = "CLOSED";
                 trade.Profit = currentPrice - trade.PurchasePrice;

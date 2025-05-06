@@ -80,28 +80,24 @@ namespace Trader {
         }
 
         private bool ShouldBuy(List<CandlestickTO> candles, string symbol) {
-            const int lookbackPeriod = 5;
-            const double volumeSpikeMultiplier = 2.5;
+            if (candles.Count < 18) return false; // Need 15 ORB + now + prev1 + prev2
 
-            if (candles.Count < lookbackPeriod + 1)
-                return false;
+            var orbCandles = candles.Skip(3).Take(15).ToList(); // [3] to [17]
+            var now = candles[0];
+            var prev1 = candles[1];
+            var prev2 = candles[2];
 
-            var nowCandle = candles[0];
-            var lookbackCandles = candles.Skip(1).Take(lookbackPeriod).ToList();
+            var openingHigh = orbCandles.Max(c => c.Opening);
+            var avgVolume = orbCandles.Average(c => c.Volume);
+            var lastOrbCandle = orbCandles.First();
 
-            var highestOpen = lookbackCandles.Max(c => c.Opening);
-            var avgVolume = lookbackCandles.Average(c => c.Volume);
+            bool breakoutConfirmed = now.Opening > openingHigh && prev1.Opening > openingHigh;
+            bool strongMomentum = prev1.Closing > prev1.Opening && prev2.Closing > prev2.Opening;
+            bool lastOrbWasGreen = lastOrbCandle.Closing > lastOrbCandle.Opening;
+            bool volumeSpike = now.Volume >= avgVolume * 2.0; // 🔹 STRONG breakout only
 
-            bool breakout = nowCandle.Opening > highestOpen;
-            bool volumeSpike = nowCandle.Volume > avgVolume * volumeSpikeMultiplier;
-
-            // New: Check for gentle uptrend
-            double avgEarlier = lookbackCandles.Take(lookbackPeriod / 2).Average(c => c.Opening);
-            double avgLater = lookbackCandles.Skip(lookbackPeriod / 2).Average(c => c.Opening);
-            bool trendUp = avgLater > avgEarlier; // Stock trending up slightly
-
-            if (breakout && volumeSpike && trendUp) {
-                Console.WriteLine($"[BUY] {symbol} breakout with volume and trend. Open={nowCandle.Opening:F2}");
+            if (breakoutConfirmed && strongMomentum && lastOrbWasGreen && volumeSpike) {
+                Console.WriteLine($"[BUY] {symbol} ORB breakout confirmed. Open={now.Opening:F2}, Vol={now.Volume}");
                 return true;
             }
 
@@ -111,12 +107,10 @@ namespace Trader {
 
 
 
-
-
         private bool ShouldSell(TradeTO trade, double currentPrice, DateTime now) {
-            var takeProfit = trade.PurchasePrice * 1.007; // +0.7% Take Profit
-            var stopLoss = trade.PurchasePrice * 0.996;   // -0.4% Stop Loss
-            var timeoutMinutes = 10; // Tighter timeout (10 minutes)
+            var takeProfit = trade.PurchasePrice * 1.014; // 🔹 +1.4% to cover spread
+            var stopLoss = trade.PurchasePrice * 0.996;   // -0.4%
+            var timeoutMinutes = 15;
 
             bool hitProfit = currentPrice >= takeProfit;
             bool hitStop = currentPrice <= stopLoss;
@@ -130,6 +124,9 @@ namespace Trader {
 
             return false;
         }
+
+
+
 
 
 

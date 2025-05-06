@@ -58,13 +58,13 @@ namespace Trader {
         }
 
         private static async void ProcessScalpingStrategy(string aSymbol) {
-            var strategy = new Scalping();
-            await strategy.Start(ADMINUSERNAME, aSymbol);
+            //var strategy = new Scalping();
+            //await strategy.Start(ADMINUSERNAME, aSymbol);
 
-            //var candlestickDao = new DataAccessObjects.CandlestickDAO();
-            //var candles = candlestickDao.GetAllOrderedByInsert("ASC");
-            //var simulator = new BreakoutSimulator(candles);
-            //simulator.Run();
+            var candlestickDao = new DataAccessObjects.CandlestickDAO();
+            var candles = candlestickDao.GetAllOrderedByInsert("ASC");
+            var simulator = new VWAPCrossbackSimulator(candles);
+            simulator.Run();
 
             //HistoricalSimulator.Run();
         }

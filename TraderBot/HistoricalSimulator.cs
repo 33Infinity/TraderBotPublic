@@ -30,7 +30,7 @@ namespace Trader {
 
         private static void GetData() {
             var dao = new DataAccessObjects.CandlestickDAO();
-            var startDate = new DateTime(2025, 4, 23, 0, 0, 0);
+            var startDate = new DateTime(2025, 5, 6, 0, 0, 0);
             var exchanges = new List<Exchange>();
             var candlestickDao = new CandlestickDAO();
             InitializeExchanges(exchanges, "");
