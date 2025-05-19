@@ -10,23 +10,73 @@ using System.Threading;
 
 namespace Trader.Exchanges
 {
-    public class Alpaca : Exchange
+    public class AlpacaExchange : Exchange
     {
         private const string API_KEY = "***REMOVED***";
         private const string API_SECRET = "***REMOVED***";
         private const string EXCHANGE_NAME = "Alpaca";
         private static readonly string WebSocketUrl = "wss://stream.data.alpaca.markets/v2/iex";
+        private readonly IAlpacaTradingClient _tradingClient;
+        private const bool usePaper = true;
 
         private AuthBO AuthBO { get; }
 
         public override string Name => EXCHANGE_NAME;
 
-        public static async Task<Alpaca> AuthenticateNew(string aUsername)
+        public static async Task<AlpacaExchange> AuthenticateNew(string aUsername)
         {
             var auth = AuthBO.GetByExchangeUsername(EXCHANGE_NAME, aUsername);
-            if (auth != null) return new Alpaca(auth);
+            if (auth != null) return new AlpacaExchange(auth);
             return null;
         }
+
+        public AlpacaExchange() {
+            var environment = usePaper ? Environments.Paper : Environments.Live;
+            _tradingClient = Alpaca.Markets.Environments.Paper.GetAlpacaTradingClient(new SecretKey(API_KEY, API_SECRET));
+        }
+
+        public async Task<IOrder> ExecuteTradeAsync(string symbol, decimal quantity, bool isBuy) {
+            try {
+                var orderSide = isBuy ? OrderSide.Buy : OrderSide.Sell;
+                var orderQuantity = OrderQuantity.Fractional(quantity);
+                var order = await _tradingClient.PostOrderAsync(
+                    OrderSide.Buy.Equals(orderSide)
+                        ? MarketOrder.Buy(symbol, orderQuantity)
+                        : MarketOrder.Sell(symbol, orderQuantity)
+                );
+
+                Console.WriteLine($"[{order.OrderType}] {orderSide} {quantity} {symbol} @ market – Order ID: {order.ClientOrderId}");
+
+                // Polling until the order is filled
+                IOrder finalOrder = null;
+                var orderId = order.OrderId;
+                int maxAttempts = 20;
+                int delayMs = 1000;
+
+                for (int attempt = 0; attempt < maxAttempts; attempt++) {
+                    finalOrder = await _tradingClient.GetOrderAsync(orderId);
+                    if (finalOrder.OrderStatus == OrderStatus.Filled) {
+                        Console.WriteLine($"[FILLED] {symbol} - Filled Quantity: {finalOrder.FilledQuantity}");
+                        return finalOrder;
+                    }
+
+                    if (finalOrder.OrderStatus == OrderStatus.Canceled || finalOrder.OrderStatus == OrderStatus.Rejected) {
+                        Console.WriteLine($"[FAILED] {symbol} - Status: {finalOrder.OrderStatus}");
+                        return finalOrder;
+                    }
+
+                    await Task.Delay(delayMs);
+                }
+
+                Console.WriteLine($"[TIMEOUT] Order for {symbol} not filled after {maxAttempts} seconds.");
+                return finalOrder;
+            }
+            catch (Exception ex) {
+                Console.WriteLine($"[ERROR] Failed to execute trade for {symbol}: {ex.Message}");
+                return null;
+            }
+        }
+
 
         public override async Task Stream()
         {
@@ -121,7 +171,7 @@ namespace Trader.Exchanges
             throw new NotImplementedException();
         }
 
-        private Alpaca(AuthBO anAuthBO)
+        private AlpacaExchange(AuthBO anAuthBO)
         {
             AuthBO = anAuthBO;
         }

@@ -16,15 +16,18 @@ using System.Security.Cryptography;
 using BusinessObjects;
 using Trader.Models.Bitmart.Public;
 using System.Reactive;
+using System.Diagnostics;
 
 namespace Trader.Strategies {
     public class Scalping : Strategy {
         private const int TRADING_PRICE = 100;
-        private const string EXCHANGE_NAME = "SCHWAB";
+        private const string EXCHANGE_NAME = "ALPACA";
         private List<string> _activeTrades;
         private readonly Dictionary<string, DateTime> _entryTimestamps = new();
+        private Trader.Exchanges.AlpacaExchange _alpacaTrader;
         public override Task Start(string aUsername, string aSymbol) {
             _activeTrades = new List<string>();
+            _alpacaTrader = new Trader.Exchanges.AlpacaExchange();
             while (true) {
                 try {
                     Run();
@@ -74,7 +77,7 @@ namespace Trader.Strategies {
                         openTrade.Profit = current.Bid - openTrade.PurchasePrice;
                         openTrade.Status = "CLOSED";
                         openTrade.DateClosed = DateTime.Now;
-
+                        var alpacaTrade = _alpacaTrader.ExecuteTradeAsync(symbol, openTrade.Shares.ToDecimal(), false).Result;
                         Console.WriteLine($"Auto-closing {symbol} (timeout) at {current.Bid}");
                         tradeDao.Update(openTrade);
                         _activeTrades.Remove(symbol);
@@ -102,36 +105,40 @@ namespace Trader.Strategies {
             bool confirmedCross = prevBelow && prevAbove && nowStillAbove;
 
             bool prev1Green = prev1.Closing > prev1.Opening;
-            bool nowGreen = now.Opening > prev1.Opening;
+            bool nowGreen = now.Closing > now.Opening;
             var avgVol = candles.Skip(3).Take(5).Average(c => c.Volume);
             bool volumeSpike = now.Volume >= avgVol * 2.0;
 
             if (confirmedCross && prev1Green && nowGreen && volumeSpike) {
                 var shares = (TRADING_PRICE / now.Ask);
                 var volumeDeltaNow = candles.Sum(each => each.Volume);
-                Console.WriteLine($"[BUY] {symbol} VWAP Confirmed Reclaim. VWAP={vwap:F2}, NowOpen={now.Opening:F2}");
-                var tradeTO = TradeTO.New(
-                        EXCHANGE_NAME,
-                        symbol,
-                        now.Ask * 0.996,    // Tighter stop loss (-0.4%)
-                        now.Ask * 1.008,    // Tighter take profit (+0.6%)
-                        now.Ask,
-                        0,
-                        "OPEN",
-                        0,
-                        now.Symbol,
-                        now.Volume,
-                        volumeDeltaNow,
-                        0, 0, 0, 0,
-                        now.Bid,
-                        now.Ask,
-                        0, 0, 0, shares, DateTime.Now
-                    );
+                var alpacaTrade = _alpacaTrader.ExecuteTradeAsync(symbol, shares.ToDecimal(), true).Result;
+                var filledQuantity = alpacaTrade.FilledQuantity;
+                if (alpacaTrade != null) {
+                    Console.WriteLine($"[BUY] {symbol} VWAP Confirmed Reclaim. VWAP={vwap:F2}, NowOpen={now.Opening:F2}");
+                    var tradeTO = TradeTO.New(
+                            EXCHANGE_NAME,
+                            symbol,
+                            now.Ask * 0.996,    // Tighter stop loss (-0.4%)
+                            now.Ask * 1.008,    // Tighter take profit (+0.6%)
+                            now.Ask,
+                            0,
+                            "OPEN",
+                            0,
+                            now.Symbol,
+                            now.Volume,
+                            volumeDeltaNow,
+                            0, 0, 0, 0,
+                            now.Bid,
+                            now.Ask,
+                            0, 0, 0, filledQuantity.ToDouble(), DateTime.Now
+                        );
 
-                Console.WriteLine($"BUY: {now.Symbol} @ {now.Ask}, Open={now.Opening}, VolDelta={volumeDeltaNow}");
-                dao.Insert(tradeTO);
-                _entryTimestamps[symbol] = DateTime.Now;
-                return true;
+                    Console.WriteLine($"BUY: {now.Symbol} @ {now.Ask}, Open={now.Opening}, VolDelta={volumeDeltaNow}");
+                    dao.Insert(tradeTO);
+                    _entryTimestamps[symbol] = DateTime.Now;
+                    return true;
+                }
             }
 
             return false;
@@ -161,8 +168,11 @@ namespace Trader.Strategies {
                 trade.DateClosed = DateTime.Now;
 
                 Console.WriteLine($"Selling {trade.Symbol} at {currentPrice} (Profit: {trade.Profit:F2})");
-                dao.Update(trade);
-                return true;
+                var alpacaTrade = _alpacaTrader.ExecuteTradeAsync(trade.Symbol, trade.Shares.ToDecimal(), false).Result;
+                if (alpacaTrade != null) {
+                    dao.Update(trade);
+                    return true;
+                }
             }
 
             return false;

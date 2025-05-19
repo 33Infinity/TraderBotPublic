@@ -96,67 +96,82 @@ namespace DataManager {
             "SBUX", "SHOP", "SQ", "T", "TGT", "TXN", "UBER", "VRT", "VZ", "WFC", "WMT", "ZM"
         };
 
+        private static Dictionary<string, double> _lastVolume = new();
+        private static Dictionary<string, double> _lastClose = new();
+
         private static async Task GetData() {
             var exchanges = new List<Exchange>();
             var candlestickDao = new CandlestickDAO();
             await InitializeExchanges(exchanges, BASESYMBOL);
+
             while (true) {
                 var currDate = DateTime.Now;
-                //if (currDate.Second != 0) {
-                //    ThreadingUtil.WaitXMinutes(5);
-                //    continue;
-                //}
                 Console.WriteLine("Starting Getting Data");
+
                 try {
                     foreach (var exchange in exchanges) {
-                        var tradingPairBOs = TradingPairBO.GetByExchange(exchange.Name);
-                        tradingPairBOs = tradingPairBOs.FindAll(each=>_symbols.Contains(each.Symbol));
-                        List<Trader.Models.Stock> stocks = new List<Trader.Models.Stock>();
-                        List<Trader.Models.Stock> currentStocks = null;
-                        Stopwatch sw = new Stopwatch();
-                        sw.Start();
+                        var tradingPairBOs = TradingPairBO.GetByExchange(exchange.Name)
+                                                          .FindAll(each => _symbols.Contains(each.Symbol));
+
+                        var stocks = new List<Trader.Models.Stock>();
+                        var symbols = new List<string>();
                         var count = 0;
-                        List<string> symbols = new List<string>();
-                        foreach (var tradingPairBO in tradingPairBOs) {
-                            symbols.Add(tradingPairBO.Symbol);
+
+                        foreach (var tradingPair in tradingPairBOs) {
+                            symbols.Add(tradingPair.Symbol);
                             count++;
                             if (count == 200) {
-                                currentStocks = await exchange.GetSymbolPrices(symbols, currDate);
-                                stocks.AddRange(currentStocks);
+                                stocks.AddRange(await exchange.GetSymbolPrices(symbols, currDate));
                                 count = 0;
                                 symbols.Clear();
                             }
                         }
-                        currentStocks = await exchange.GetSymbolPrices(symbols, currDate);
-                        stocks.AddRange(currentStocks);
+                        if (symbols.Any()) {
+                            stocks.AddRange(await exchange.GetSymbolPrices(symbols, currDate));
+                        }
 
                         var candlesticks = new List<CandlestickBO>();
-                        for (int i = 0; i < stocks.Count; i++) {
-                            candlesticks.Add(CandlestickBO.New(exchange.Name, stocks[i].Symbol, stocks[i].Time, stocks[i].Time.AddMinutes(1), stocks[i].OpenPrice.ToDouble(), stocks[i].ClosePrice.ToDouble(),
-                                stocks[i].Low.ToDouble(), stocks[i].High.ToDouble(), stocks[i].Volume.ToDouble(), stocks[i].Bid.ToDouble(), stocks[i].Ask.ToDouble(), 0, 0));
-                        }
-                        foreach (var candlestickBO in candlesticks) {
-                            var candlesticksToUpdate = candlestickDao.GetTopX(1, candlestickBO.Symbol);
-                            if (candlesticksToUpdate.Count > 0) {
-                                var candlestickToToUpdate = candlesticksToUpdate[0];
-                                candlestickToToUpdate.Closing = candlestickBO.Open;
-                                candlestickDao.Update(candlestickToToUpdate);
-                                //var candlestickToUpdate = CandlestickBO.New(exchange.Name, candlestickToToUpdate.Symbol, candlestickToToUpdate.DateTimeOpen, candlestickToToUpdate.DateTimeClose, candlestickToToUpdate.Opening, candlestickToToUpdate.Closing,
-                                //    candlestickToToUpdate.Low, candlestickToToUpdate.High, candlestickToToUpdate.Volume, candlestickToToUpdate.Bid, candlestickToToUpdate.Ask, 0, 0);
-                                //candlestickToUpdate.Close = candlestickBO.Open;
-                                //candlestickToUpdate.Update();
-                            }
-                            candlestickBO.Save();
+                        foreach (var stock in stocks) {
+                            double open = _lastClose.TryGetValue(stock.Symbol, out var prevClose) ? prevClose : stock.OpenPrice.ToDouble();
+                            double close = stock.OpenPrice.ToDouble();
+                            _lastClose[stock.Symbol] = close;
+
+                            double currentTotalVolume = stock.Volume.ToDouble();
+                            double lastTotalVolume = _lastVolume.TryGetValue(stock.Symbol, out var v) ? v : currentTotalVolume;
+                            double minuteVolume = Math.Max(currentTotalVolume - lastTotalVolume, 0); // prevent negatives
+                            _lastVolume[stock.Symbol] = currentTotalVolume;
+
+                            var candle = CandlestickBO.New(
+                                exchange.Name,
+                                stock.Symbol,
+                                stock.Time,
+                                stock.Time.AddMinutes(1),
+                                open,
+                                close,
+                                stock.Low.ToDouble(),
+                                stock.High.ToDouble(),
+                                minuteVolume,
+                                stock.Bid.ToDouble(),
+                                stock.Ask.ToDouble(),
+                                0,
+                                0
+                            );
+
+                            candlesticks.Add(candle);
                         }
 
-                        sw.Stop();
-                        Console.WriteLine($"total seconds = {sw.Elapsed.TotalSeconds}");
+                        foreach (var candle in candlesticks) {
+                            candle.Save(); // Only inserts, no updates
+                        }
+
+                        Console.WriteLine($"Collected {candlesticks.Count} candles at {currDate:t}");
                     }
+
                     Console.WriteLine("Ending Getting Data");
                     ThreadingUtil.WaitXMinutes(1);
                 }
                 catch (Exception ex) {
-                    Console.WriteLine($"{ex.Message} + {ex.StackTrace}");
+                    Console.WriteLine($"[ERROR] {ex.Message} + {ex.StackTrace}");
                 }
             }
         }

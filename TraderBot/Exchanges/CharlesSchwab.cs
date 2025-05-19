@@ -45,11 +45,7 @@ namespace Trader.Exchanges {
                 long? epochMilliseconds = aStartTime.HasValue
                     ? new DateTimeOffset(aStartTime.Value).ToUnixTimeMilliseconds()
                     : (long?)null;
-                //var endDate = startDate + 25200000 + 1800000;
-                //var url = $"{BASE_URL}/marketdata/v1/quotes?symbols={urlEncodedSymbols}";
                 var url = $"{BASE_URL}/marketdata/v1/pricehistory?symbol={aSymbol}&period=1&periodType=day&frequencyType=minute&frequency=1&endDate={epochMilliseconds}&needExtendedHoursData=false";
-                //request = Request.CreateHeaderLessRequest(url, RequestMethods.GET);
-                //Request.AddHeader(request, HeaderNames.AUTHORIZATION, $"Bearer {AuthBO.AccessToken}");
                 try {
 
                     var headers = new Dictionary<string, string>
