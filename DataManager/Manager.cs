@@ -110,61 +110,62 @@ namespace DataManager {
 
                 try {
                     foreach (var exchange in exchanges) {
-                        var tradingPairBOs = TradingPairBO.GetByExchange(exchange.Name)
-                                                          .FindAll(each => _symbols.Contains(each.Symbol));
+                        await exchange.Stream();
+                        //var tradingPairBOs = TradingPairBO.GetByExchange(exchange.Name)
+                        //                                  .FindAll(each => _symbols.Contains(each.Symbol));
 
-                        var stocks = new List<Trader.Models.Stock>();
-                        var symbols = new List<string>();
-                        var count = 0;
+                        //var stocks = new List<Trader.Models.Stock>();
+                        //var symbols = new List<string>();
+                        //var count = 0;
 
-                        foreach (var tradingPair in tradingPairBOs) {
-                            symbols.Add(tradingPair.Symbol);
-                            count++;
-                            if (count == 200) {
-                                stocks.AddRange(await exchange.GetSymbolPrices(symbols, currDate));
-                                count = 0;
-                                symbols.Clear();
-                            }
-                        }
-                        if (symbols.Any()) {
-                            stocks.AddRange(await exchange.GetSymbolPrices(symbols, currDate));
-                        }
+                        //foreach (var tradingPair in tradingPairBOs) {
+                        //    symbols.Add(tradingPair.Symbol);
+                        //    count++;
+                        //    if (count == 200) {
+                        //        stocks.AddRange(await exchange.GetSymbolPrices(symbols, currDate));
+                        //        count = 0;
+                        //        symbols.Clear();
+                        //    }
+                        //}
+                        //if (symbols.Any()) {
+                        //    stocks.AddRange(await exchange.GetSymbolPrices(symbols, currDate));
+                        //}
 
-                        var candlesticks = new List<CandlestickBO>();
-                        foreach (var stock in stocks) {
-                            double open = _lastClose.TryGetValue(stock.Symbol, out var prevClose) ? prevClose : stock.OpenPrice.ToDouble();
-                            double close = stock.OpenPrice.ToDouble();
-                            _lastClose[stock.Symbol] = close;
+                        //var candlesticks = new List<CandlestickBO>();
+                        //foreach (var stock in stocks) {
+                        //    double open = _lastClose.TryGetValue(stock.Symbol, out var prevClose) ? prevClose : stock.OpenPrice.ToDouble();
+                        //    double close = stock.OpenPrice.ToDouble();
+                        //    _lastClose[stock.Symbol] = close;
 
-                            double currentTotalVolume = stock.Volume.ToDouble();
-                            double lastTotalVolume = _lastVolume.TryGetValue(stock.Symbol, out var v) ? v : currentTotalVolume;
-                            double minuteVolume = Math.Max(currentTotalVolume - lastTotalVolume, 0); // prevent negatives
-                            _lastVolume[stock.Symbol] = currentTotalVolume;
+                        //    double currentTotalVolume = stock.Volume.ToDouble();
+                        //    double lastTotalVolume = _lastVolume.TryGetValue(stock.Symbol, out var v) ? v : currentTotalVolume;
+                        //    double minuteVolume = Math.Max(currentTotalVolume - lastTotalVolume, 0); // prevent negatives
+                        //    _lastVolume[stock.Symbol] = currentTotalVolume;
 
-                            var candle = CandlestickBO.New(
-                                exchange.Name,
-                                stock.Symbol,
-                                stock.Time,
-                                stock.Time.AddMinutes(1),
-                                open,
-                                close,
-                                stock.Low.ToDouble(),
-                                stock.High.ToDouble(),
-                                minuteVolume,
-                                stock.Bid.ToDouble(),
-                                stock.Ask.ToDouble(),
-                                0,
-                                0
-                            );
+                        //    var candle = CandlestickBO.New(
+                        //        exchange.Name,
+                        //        stock.Symbol,
+                        //        stock.Time,
+                        //        stock.Time.AddMinutes(1),
+                        //        open,
+                        //        close,
+                        //        stock.Low.ToDouble(),
+                        //        stock.High.ToDouble(),
+                        //        minuteVolume,
+                        //        stock.Bid.ToDouble(),
+                        //        stock.Ask.ToDouble(),
+                        //        0,
+                        //        0
+                        //    );
 
-                            candlesticks.Add(candle);
-                        }
+                        //    candlesticks.Add(candle);
+                        //}
 
-                        foreach (var candle in candlesticks) {
-                            candle.Save(); // Only inserts, no updates
-                        }
+                        //foreach (var candle in candlesticks) {
+                        //    candle.Save(); // Only inserts, no updates
+                        //}
 
-                        Console.WriteLine($"Collected {candlesticks.Count} candles at {currDate:t}");
+                        //Console.WriteLine($"Collected {candlesticks.Count} candles at {currDate:t}");
                     }
 
                     Console.WriteLine("Ending Getting Data");
@@ -176,7 +177,8 @@ namespace DataManager {
             }
         }
 
-        private static async Task InitializeExchanges(List<Exchange> someExchanges, string aSymbol) => someExchanges.Add(await Trader.Exchanges.CharlesSchwab.AuthenticateNew(ADMINUSERNAME));
+        //private static async Task InitializeExchanges(List<Exchange> someExchanges, string aSymbol) => someExchanges.Add(await Trader.Exchanges.CharlesSchwab.AuthenticateNew(ADMINUSERNAME));
+        private static async Task InitializeExchanges(List<Exchange> someExchanges, string aSymbol) => someExchanges.Add(await Trader.Exchanges.AlpacaExchange.AuthenticateNew(ADMINUSERNAME));
 
         private class MissingCandlestickData {
             public string Exchange { get; set; }

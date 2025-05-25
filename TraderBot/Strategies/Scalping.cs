@@ -73,12 +73,15 @@ namespace Trader.Strategies {
                     }
                     else if ((DateTime.Now - openTrade.DateTimeInsert)?.TotalMinutes > 20) {
                         // Force close stale position
-                        openTrade.SellPrice = current.Bid;
-                        openTrade.Profit = current.Bid - openTrade.PurchasePrice;
+                        double ask, bid;
+                        var validQuote = ValidateQuote(symbol, out ask, out bid);
+                        var alpacaTrade = _alpacaTrader.ExecuteTradeAsync(symbol, openTrade.Shares.ToDecimal(), false).Result;
+                        var sellPrice = alpacaTrade.AverageFillPrice?.ToDouble() ?? 0;
+                        openTrade.SellPrice = sellPrice;
+                        openTrade.Profit = sellPrice - openTrade.PurchasePrice;
                         openTrade.Status = "CLOSED";
                         openTrade.DateClosed = DateTime.Now;
-                        var alpacaTrade = _alpacaTrader.ExecuteTradeAsync(symbol, openTrade.Shares.ToDecimal(), false).Result;
-                        Console.WriteLine($"Auto-closing {symbol} (timeout) at {current.Bid}");
+                        Console.WriteLine($"Auto-closing {symbol} (timeout) at {sellPrice}");
                         tradeDao.Update(openTrade);
                         _activeTrades.Remove(symbol);
                     }
@@ -87,6 +90,7 @@ namespace Trader.Strategies {
         }
 
         private bool ShouldBuy(List<CandlestickTO> candles, string symbol, TradeDAO dao) {
+            if (DateTime.Now.TimeOfDay >= new TimeSpan(12, 0, 0)) return false;
             if (candles.Count < 22) return false;
 
             var now = candles[0];
@@ -101,7 +105,7 @@ namespace Trader.Strategies {
 
             bool prevBelow = prev2.Opening < vwap;
             bool prevAbove = prev1.Opening > vwap;
-            bool nowStillAbove = now.Opening > vwap;
+            bool nowStillAbove = now.Low > vwap;
             bool confirmedCross = prevBelow && prevAbove && nowStillAbove;
 
             bool prev1Green = prev1.Closing > prev1.Opening;
@@ -110,18 +114,22 @@ namespace Trader.Strategies {
             bool volumeSpike = now.Volume >= avgVol * 2.0;
 
             if (confirmedCross && prev1Green && nowGreen && volumeSpike) {
-                var shares = (TRADING_PRICE / now.Ask);
+                double ask, bid, quotedPrice;
+                var validQuote = ValidateQuote(symbol, out ask, out bid);
+                if (!validQuote) return false;
+                var shares = (TRADING_PRICE / ask);
                 var volumeDeltaNow = candles.Sum(each => each.Volume);
                 var alpacaTrade = _alpacaTrader.ExecuteTradeAsync(symbol, shares.ToDecimal(), true).Result;
+                var purchasedPrice = alpacaTrade.AverageFillPrice?.ToDouble() ?? 0;
                 var filledQuantity = alpacaTrade.FilledQuantity;
                 if (alpacaTrade != null) {
-                    Console.WriteLine($"[BUY] {symbol} VWAP Confirmed Reclaim. VWAP={vwap:F2}, NowOpen={now.Opening:F2}");
+                    Console.WriteLine($"[BUY] {symbol} VWAP Confirmed Reclaim. VWAP={vwap:F2}, NowOpen={now.Opening:F2} NowClose={now.Closing:F2} CurrentPrice={ask:F2} PurchasedPrice={purchasedPrice:F2}");
                     var tradeTO = TradeTO.New(
                             EXCHANGE_NAME,
                             symbol,
-                            now.Ask * 0.996,    // Tighter stop loss (-0.4%)
-                            now.Ask * 1.008,    // Tighter take profit (+0.6%)
-                            now.Ask,
+                            purchasedPrice * 0.996,    // Tighter stop loss (-0.4%)
+                            purchasedPrice * 1.008,    // Tighter take profit (+0.6%)
+                            purchasedPrice,
                             0,
                             "OPEN",
                             0,
@@ -129,12 +137,10 @@ namespace Trader.Strategies {
                             now.Volume,
                             volumeDeltaNow,
                             0, 0, 0, 0,
-                            now.Bid,
-                            now.Ask,
+                            bid,
+                            ask,
                             0, 0, 0, filledQuantity.ToDouble(), DateTime.Now
                         );
-
-                    Console.WriteLine($"BUY: {now.Symbol} @ {now.Ask}, Open={now.Opening}, VolDelta={volumeDeltaNow}");
                     dao.Insert(tradeTO);
                     _entryTimestamps[symbol] = DateTime.Now;
                     return true;
@@ -144,32 +150,58 @@ namespace Trader.Strategies {
             return false;
         }
 
-
+        private bool ValidateQuote(string symbol, out double ask, out double bid) {
+            var quote = _alpacaTrader.GetLatestQuoteAsync(symbol).Result;
+            ask = quote.AskPrice.ToDouble();
+            bid = quote.BidPrice.ToDouble();
+            double spread = ask - bid;
+            if (ask == 0 || bid == 0 || spread / ask > 0.01) // skip wide spreads
+            {
+                Console.WriteLine($"[SKIP] Spread too wide or invalid quote for {symbol} on buy");
+                return false;
+            }
+            return true;
+        }
 
         private bool ShouldSell(TradeTO trade, double currentPrice, TradeDAO dao, List<CandlestickTO> candlesSinceEntry) {
             var takeProfit = trade.TakeProfit;
             var stopLoss = trade.StopLoss;
-            var timeoutMinutes = 15; // Max hold time
+            var timeoutMinutes = 15;
 
             bool hitProfit = currentPrice >= takeProfit;
             bool hitStop = currentPrice <= stopLoss;
             bool timeout = (DateTime.Now - trade.PurchaseDate)?.TotalMinutes > timeoutMinutes;
+
             bool trailingExit = false;
             if (candlesSinceEntry.Count >= 2) {
                 var last = candlesSinceEntry[0];
-                trailingExit = last.Opening > last.Closing;
+                trailingExit = last.Opening > last.Closing && last.Closing < trade.PurchasePrice;
             }
 
-            if (hitProfit || hitStop || timeout || trailingExit) {
-                var profit = currentPrice - trade.PurchasePrice;
-                trade.SellPrice = currentPrice;
-                trade.Status = "CLOSED";
-                trade.Profit = currentPrice - trade.PurchasePrice;
-                trade.DateClosed = DateTime.Now;
+            bool sellTriggered = hitProfit || hitStop || timeout || trailingExit;
 
-                Console.WriteLine($"Selling {trade.Symbol} at {currentPrice} (Profit: {trade.Profit:F2})");
+            if (!sellTriggered) return false;
+
+            // Enhancement: Wait for red candle before selling
+            var latestCandle = candlesSinceEntry[0];
+            bool isRedCandle = latestCandle.Closing < latestCandle.Opening;
+            if (!isRedCandle) {
+                Console.WriteLine($"[DELAY] {trade.Symbol} sell triggered, but waiting for red candle...");
+                return false;
+            }
+
+            // Proceed with sell if red candle is confirmed
+            if (ValidateQuote(trade.Symbol, out double ask, out double bid)) {
                 var alpacaTrade = _alpacaTrader.ExecuteTradeAsync(trade.Symbol, trade.Shares.ToDecimal(), false).Result;
                 if (alpacaTrade != null) {
+                    var sellPrice = alpacaTrade.AverageFillPrice?.ToDouble() ?? 0;
+                    var profit = sellPrice - trade.PurchasePrice;
+                    trade.SellPrice = sellPrice;
+                    trade.Status = "CLOSED";
+                    trade.Profit = profit;
+                    trade.DateClosed = DateTime.Now;
+
+                    Console.WriteLine($"[SELL] {trade.Symbol} at {sellPrice:F2} (Profit: {profit:F2})");
                     dao.Update(trade);
                     return true;
                 }
@@ -177,6 +209,7 @@ namespace Trader.Strategies {
 
             return false;
         }
+
 
         protected override async Task InitializeExchanges(List<Exchanges.Exchange> someExchanges, string aUsername, string aSymbol) {
             someExchanges.Add(await Exchanges.CharlesSchwab.AuthenticateNew(aUsername));

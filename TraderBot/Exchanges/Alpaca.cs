@@ -7,6 +7,10 @@ using TDAmeritradeApi.Client.Models.AccountsAndTrading;
 using System.Net.WebSockets;
 using System.Text;
 using System.Threading;
+using System.Text.Json;
+using System.Collections.Generic;
+using DataAccessObjects;
+using DataTransfterObjects;
 
 namespace Trader.Exchanges
 {
@@ -15,9 +19,18 @@ namespace Trader.Exchanges
         private const string API_KEY = "***REMOVED***";
         private const string API_SECRET = "***REMOVED***";
         private const string EXCHANGE_NAME = "Alpaca";
-        private static readonly string WebSocketUrl = "wss://stream.data.alpaca.markets/v2/iex";
+        private static readonly string WebSocketUrl = "wss://stream.data.alpaca.markets/v2/sip";
         private readonly IAlpacaTradingClient _tradingClient;
+        private readonly IAlpacaDataClient _dataClient;
         private const bool usePaper = true;
+        private static readonly List<string> _subscribedSymbols = new() {
+            "AAPL", "ABNB", "ADBE", "AMD", "AMZN", "BABA", "BAC", "BA", "CMCSA", "COIN",
+            "CRM", "CSCO", "DIS", "ETSY", "F", "FISV", "GE", "GILD", "GM", "GOOGL",
+            "HOOD", "IBM", "INTC", "JPM", "KO", "MA", "MRK", "MRNA", "MSFT", "MU",
+            "NFLX", "NVDA", "ORCL", "PEP", "PFE", "PINS", "PLTR", "PYPL", "QCOM", "ROKU",
+            "SBUX", "SHOP", "SQ", "T", "TGT", "TXN", "UBER", "VRT", "VZ", "WFC", "WMT", "ZM"
+        };
+        private readonly Dictionary<string, DateTime> _latestCandleTimestamps = new();
 
         private AuthBO AuthBO { get; }
 
@@ -26,13 +39,19 @@ namespace Trader.Exchanges
         public static async Task<AlpacaExchange> AuthenticateNew(string aUsername)
         {
             var auth = AuthBO.GetByExchangeUsername(EXCHANGE_NAME, aUsername);
+            return new AlpacaExchange(auth);
             if (auth != null) return new AlpacaExchange(auth);
             return null;
         }
 
         public AlpacaExchange() {
             var environment = usePaper ? Environments.Paper : Environments.Live;
-            _tradingClient = Alpaca.Markets.Environments.Paper.GetAlpacaTradingClient(new SecretKey(API_KEY, API_SECRET));
+            _tradingClient = environment.GetAlpacaTradingClient(new SecretKey(API_KEY, API_SECRET));
+            _dataClient = environment.GetAlpacaDataClient(new SecretKey(API_KEY, API_SECRET));
+        }
+
+        public async Task<IQuote> GetLatestQuoteAsync(string symbol) {
+            return await _dataClient.GetLatestQuoteAsync(new LatestMarketDataRequest(symbol));
         }
 
         public async Task<IOrder> ExecuteTradeAsync(string symbol, decimal quantity, bool isBuy) {
@@ -80,63 +99,13 @@ namespace Trader.Exchanges
 
         public override async Task Stream()
         {
-            //var alpacaDataStreamingClient = Environments.Paper.GetAlpacaDataStreamingClient(new SecretKey(API_KEY, API_SECRET));
-            //var alpacaDataStreamingClientLive = Environments.Live.GetAlpacaDataStreamingClient(new SecretKey(API_KEY, API_SECRET));
-
-
-
-            //await alpacaDataStreamingClient.ConnectAndAuthenticateAsync();
-            //Console.WriteLine("Alpaca streaming client opened.");
-            //var subscription = alpacaDataStreamingClient.GetMinuteBarSubscription("AAPL");
-            //subscription.Received += async bar =>
-            //{
-            //    Console.WriteLine($"Trade received for the {bar.Symbol} contract");
-            //};
-
-            //await alpacaDataStreamingClient.SubscribeAsync(subscription);
 
             using (var client = new ClientWebSocket())
             {
-                // Set up headers for authentication
-                //client.Options.SetRequestHeader("APCA-API-KEY-ID", API_KEY);
-                //client.Options.SetRequestHeader("APCA-API-SECRET-KEY", API_SECRET);
-
-                // Connect to the WebSocket server
                 await client.ConnectAsync(new Uri(WebSocketUrl), CancellationToken.None);
-
-                // Authenticate by sending the authentication JSON
                 await SendAuthentication(client);
-
-                // Subscribe to specific channels
-                await SubscribeChannels(client);
-
-                // Receive and process WebSocket messages
-                await ReceiveAndProcessMessages(client);
-            }
-        }
-
-        private static async Task ReceiveAndProcessMessages(ClientWebSocket client)
-        {
-            var buffer = new byte[1024];
-            var messageBuffer = new StringBuilder();
-
-            while (client.State == WebSocketState.Open)
-            {
-                WebSocketReceiveResult result;
-                do
-                {
-                    result = await client.ReceiveAsync(new ArraySegment<byte>(buffer), CancellationToken.None);
-                    messageBuffer.Append(Encoding.UTF8.GetString(buffer, 0, result.Count));
-                } while (!result.EndOfMessage);
-
-                if (result.MessageType == WebSocketMessageType.Text)
-                {
-                    // Process and display the received message
-                    Console.WriteLine("Received message: " + messageBuffer.ToString());
-                }
-
-                // Clear the message buffer for the next message
-                messageBuffer.Clear();
+                await SubscribeToBars(client);
+                await ReceiveAndStoreBars(client);
             }
         }
 
@@ -144,16 +113,69 @@ namespace Trader.Exchanges
         {
             var authJson = "{\"action\": \"auth\", \"key\": \"" + API_KEY + "\", \"secret\": \"" + API_SECRET + "\"}";
             var buffer = new ArraySegment<byte>(Encoding.UTF8.GetBytes(authJson));
-
             await client.SendAsync(buffer, WebSocketMessageType.Text, true, CancellationToken.None);
         }
 
-        private static async Task SubscribeChannels(ClientWebSocket client)
-        {
-            var subscribeJson = "{\"action\":\"subscribe\",\"trades\":[\"AAPL\"],\"quotes\":[\"AMD\",\"CLDR\"],\"bars\":[\"*\"]}";
+        private async Task SubscribeToBars(ClientWebSocket client) {
+            var subscribeJson = JsonSerializer.Serialize(new {
+                action = "subscribe",
+                bars = _subscribedSymbols
+            });
             var buffer = new ArraySegment<byte>(Encoding.UTF8.GetBytes(subscribeJson));
-
             await client.SendAsync(buffer, WebSocketMessageType.Text, true, CancellationToken.None);
+        }
+
+        private async Task ReceiveAndStoreBars(ClientWebSocket client) {
+            var buffer = new byte[4096];
+            var messageBuffer = new StringBuilder();
+
+            while (client.State == WebSocketState.Open) {
+                WebSocketReceiveResult result;
+                do {
+                    result = await client.ReceiveAsync(new ArraySegment<byte>(buffer), CancellationToken.None);
+                    messageBuffer.Append(Encoding.UTF8.GetString(buffer, 0, result.Count));
+                } while (!result.EndOfMessage);
+
+                if (result.MessageType == WebSocketMessageType.Text) {
+                    try {
+                        var json = messageBuffer.ToString();
+                        var barEvents = JsonSerializer.Deserialize<List<JsonElement>>(json);
+
+                        foreach (var evt in barEvents) {
+                            if (evt.GetProperty("T").GetString() == "b") {
+                                var symbol = evt.GetProperty("S").GetString();
+                                var startTimeRaw = DateTime.Parse(evt.GetProperty("t").GetString()).ToLocalTime();
+                                var startTime = new DateTime(startTimeRaw.Year, startTimeRaw.Month, startTimeRaw.Day, startTimeRaw.Hour, startTimeRaw.Minute, 0);
+
+                                if (_latestCandleTimestamps.TryGetValue(symbol, out var lastTime) && lastTime >= startTime)
+                                    continue;
+
+                                var candle = CandlestickBO.New(
+                                    EXCHANGE_NAME,
+                                    symbol,
+                                    startTime,
+                                    startTime.AddMinutes(1),
+                                    evt.GetProperty("o").GetDouble(),
+                                    evt.GetProperty("c").GetDouble(),
+                                    evt.GetProperty("l").GetDouble(),
+                                    evt.GetProperty("h").GetDouble(),
+                                    evt.GetProperty("v").GetInt64(),
+                                    0, 0, 0, 0
+                                );
+
+                                candle.Save();
+                                _latestCandleTimestamps[symbol] = startTime;
+                            }
+                        }
+
+                    }
+                    catch (Exception ex) {
+                        Console.WriteLine($"[ERROR] Failed to parse bar: {ex.Message}");
+                    }
+                }
+
+                messageBuffer.Clear();
+            }
         }
 
         public override Task<decimal> GetCurrentBalance(string aCurrency)
