@@ -139,7 +139,7 @@ namespace Trader.Strategies {
                             0, 0, 0, 0,
                             bid,
                             ask,
-                            0, 0, 0, filledQuantity.ToDouble(), DateTime.Now
+                            0, 0, 0, filledQuantity.ToDouble(), DateTime.Now, ask
                         );
                     dao.Insert(tradeTO);
                     _entryTimestamps[symbol] = DateTime.Now;
