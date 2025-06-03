@@ -1,22 +1,11 @@
 ﻿using System.Threading.Tasks;
 using System;
 using Utilities;
-using System.Runtime.CompilerServices;
 using System.Collections.Generic;
-using Trader.Models;
 using System.Linq;
-using TDAmeritradeApi.Client.Models.Streamer;
 using DataTransfterObjects;
 using Trader.Utils;
-using Alpaca.Markets;
 using DataAccessObjects;
-using Serilog;
-using static SQLite.TableMapping;
-using System.Security.Cryptography;
-using BusinessObjects;
-using Trader.Models.Bitmart.Public;
-using System.Reactive;
-using System.Diagnostics;
 
 namespace Trader.Strategies {
     public class Scalping : Strategy {
@@ -78,6 +67,7 @@ namespace Trader.Strategies {
                         var alpacaTrade = _alpacaTrader.ExecuteTradeAsync(symbol, openTrade.Shares.ToDecimal(), false).Result;
                         var sellPrice = alpacaTrade.AverageFillPrice?.ToDouble() ?? 0;
                         openTrade.SellPrice = sellPrice;
+                        openTrade.QuoteSellPrice = bid;
                         openTrade.Profit = sellPrice - openTrade.PurchasePrice;
                         openTrade.Status = "CLOSED";
                         openTrade.DateClosed = DateTime.Now;
@@ -139,7 +129,7 @@ namespace Trader.Strategies {
                             0, 0, 0, 0,
                             bid,
                             ask,
-                            0, 0, 0, filledQuantity.ToDouble(), DateTime.Now, ask
+                            0, 0, 0, filledQuantity.ToDouble(), DateTime.Now, ask, 0
                         );
                     dao.Insert(tradeTO);
                     _entryTimestamps[symbol] = DateTime.Now;
@@ -197,6 +187,7 @@ namespace Trader.Strategies {
                     var sellPrice = alpacaTrade.AverageFillPrice?.ToDouble() ?? 0;
                     var profit = sellPrice - trade.PurchasePrice;
                     trade.SellPrice = sellPrice;
+                    trade.QuoteSellPrice = bid;
                     trade.Status = "CLOSED";
                     trade.Profit = profit;
                     trade.DateClosed = DateTime.Now;

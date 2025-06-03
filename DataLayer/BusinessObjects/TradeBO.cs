@@ -27,13 +27,14 @@ namespace BusinessObjects {
         public double Rsi { get; set; }
         public double Shares { get; set; }
         public DateTime PurchaseDate { get; set; }
-        public double QuotePrice { get; set; }
+        public double QuoteBuyPrice { get; set; }
+        public double QuoteSellPrice { get; set; }
 
         public TradeBO() { }
 
         private TradeBO(string anExchange, string aSymbol, double aStopLoss, double aTakeProfit, double aPurchasePrice, double aSellPrice, string aStatus, string aCoreSymbol,
             double aVolume, double aTotalVolume, double aHigh, double aTotalHigh, double aLow, double aTotalLow, double aBid, double anAsk, double aPercentRange,
-            double aTakerBuyBaseAssetVolume, double anRsi, double aNumberOfShares, DateTime aPurchaseDate, double quotePrice) {
+            double aTakerBuyBaseAssetVolume, double anRsi, double aNumberOfShares, DateTime aPurchaseDate, double aQuoteBuyPrice, double aQuoteSellPrice) {
             Exchange = anExchange;
             Symbol = aSymbol;
             StopLoss = aStopLoss;
@@ -55,14 +56,15 @@ namespace BusinessObjects {
             Rsi = anRsi;
             Shares = aNumberOfShares;
             PurchaseDate = aPurchaseDate;
-            QuotePrice = quotePrice;
+            QuoteBuyPrice = aQuoteBuyPrice;
+            QuoteSellPrice = aQuoteSellPrice;
         }
 
         public static TradeBO New(string anExchange, string aSymbol, double aStopLoss, double aTakeProfit, double aPurchasePrice, double aSellPrice, string aStatus, string aCoreSymbol,
             double aVolume, double aTotalVolume, double aHigh, double aTotalHigh, double aLow, double aTotalLow, double aBid, double anAsk, double aPercentRange,
-            double aTakerBuyBaseAssetVolume, double anRsi, double aNumberOfShares, DateTime aPurchaseDate, double aQuotePrice)
+            double aTakerBuyBaseAssetVolume, double anRsi, double aNumberOfShares, DateTime aPurchaseDate, double aQuoteBuyPrice, double aQuoteSellPrice)
             => new TradeBO(anExchange, aSymbol, aStopLoss, aTakeProfit, aPurchasePrice, aSellPrice, aStatus, aCoreSymbol, aVolume, aTotalVolume, aHigh, aTotalHigh,
-                aLow, aTotalLow, aBid, anAsk, aPercentRange, aTakerBuyBaseAssetVolume, anRsi, aNumberOfShares, aPurchaseDate, aQuotePrice);
+                aLow, aTotalLow, aBid, anAsk, aPercentRange, aTakerBuyBaseAssetVolume, anRsi, aNumberOfShares, aPurchaseDate, aQuoteBuyPrice, aQuoteSellPrice);
 
         public static List<TradeBO> GetByExchangeStatus(string anExchange, string aStatus) {
             var tradeBOs = new List<TradeBO>();
@@ -71,7 +73,7 @@ namespace BusinessObjects {
             foreach (var tradeTO in tradeTOs) {
                 tradeBOs.Add(TradeBO.New(anExchange, tradeTO.Symbol, tradeTO.StopLoss, tradeTO.TakeProfit, tradeTO.PurchasePrice, tradeTO.SellPrice, aStatus, tradeTO.CoreSymbol,
                     tradeTO.Volume, tradeTO.TotalVolume, tradeTO.High, tradeTO.TotalHigh, tradeTO.Low, tradeTO.TotalLow, tradeTO.Bid, tradeTO.Ask, tradeTO.PercentRange,
-                    tradeTO.TakerBuyBaseAssetVolume, tradeTO.Rsi, tradeTO.Shares, tradeTO.PurchaseDate ?? DateTime.Now, tradeTO.QuotePrice));
+                    tradeTO.TakerBuyBaseAssetVolume, tradeTO.Rsi, tradeTO.Shares, tradeTO.PurchaseDate ?? DateTime.Now, tradeTO.QuoteBuyPrice, tradeTO.QuoteSellPrice));
             }
             return tradeBOs;
         }
@@ -80,7 +82,7 @@ namespace BusinessObjects {
             var tradeDAO = new TradeDAO();
             var tradeTO = TradeTO.New(Exchange, Symbol, StopLoss, TakeProfit, PurchasePrice, SellPrice, Status, Profit, CoreSymbol,
                 Volume, TotalVolume, High, TotalHigh, Low, TotalLow, Bid, Ask, PercentRange, TakerBuyBaseAssetVolume, Rsi, Shares, PurchaseDate,
-                QuotePrice);
+                QuoteBuyPrice, QuoteSellPrice);
             tradeDAO.Insert(tradeTO);
         }
 
@@ -93,7 +95,7 @@ namespace BusinessObjects {
             if (tradeTO != null) {
                 var aTradeTOtoUpdate = TradeTO.New(tradeTO.RowId, tradeTO.DateTimeInsert, Exchange, Symbol, StopLoss,
                     TakeProfit, PurchasePrice, SellPrice, aNewStatus, Profit, CoreSymbol, Volume, TotalVolume, High, TotalHigh,
-                    Low, TotalLow, Bid, Ask, PercentRange, TakerBuyBaseAssetVolume, Rsi, Shares, DateClosed, PurchaseDate, QuotePrice);
+                    Low, TotalLow, Bid, Ask, PercentRange, TakerBuyBaseAssetVolume, Rsi, Shares, DateClosed, PurchaseDate, QuoteBuyPrice, QuoteSellPrice);
                 tradeDAO.Update(aTradeTOtoUpdate);
             }
         }
