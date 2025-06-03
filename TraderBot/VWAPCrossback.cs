@@ -50,7 +50,7 @@ namespace Trader {
                                 0, now.Volume,
                                 0, 0, 0, 0,
                                 now.Bid, now.Ask,
-                                0, 0, 0, shares, now.DateTimeOpen, 0
+                                0, 0, 0, shares, now.DateTimeOpen, 0, 0
                             );
                             _activeTrades[symbol] = trade;
                             _entryTimestamps[symbol] = now.DateTimeOpen;

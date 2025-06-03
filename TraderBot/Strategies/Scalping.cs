@@ -87,38 +87,51 @@ namespace Trader.Strategies {
             var prev1 = candles[1];
             var prev2 = candles[2];
 
-            double cumulativePV = candles.Skip(1).Take(20).Sum(c => c.Opening * c.Volume);
-            double cumulativeVol = candles.Skip(1).Take(20).Sum(c => c.Volume);
+            // Improved VWAP Calculation
+            double cumulativePV = candles.Skip(1).Take(20)
+                .Sum(c => ((c.High + c.Low + c.Closing) / 3) * c.Volume);
+            double cumulativeVol = candles.Skip(1).Take(20)
+                .Sum(c => c.Volume);
             if (cumulativeVol == 0) return false;
 
             double vwap = cumulativePV / cumulativeVol;
 
-            bool prevBelow = prev2.Opening < vwap;
-            bool prevAbove = prev1.Opening > vwap;
-            bool nowStillAbove = now.Low > vwap;
-            bool confirmedCross = prevBelow && prevAbove && nowStillAbove;
+            // Enhanced Conditions
+            bool prevBelowVWAP = prev2.Closing < vwap;
+            bool prevCrossedAboveVWAP = prev1.Closing > vwap;
+            bool nowPullbackLowTouchesVWAP = now.Low <= vwap && now.Closing > vwap;
+            bool nowBodyAboveVWAP = now.Opening > vwap && now.Closing > vwap;
+            bool noBodyBreakOfVWAP = now.Low < vwap && now.Opening > vwap && now.Closing > vwap;  // optional tighter filter
+
+            bool confirmedPullback = (nowPullbackLowTouchesVWAP || nowBodyAboveVWAP || noBodyBreakOfVWAP) &&
+                                      prevBelowVWAP && prevCrossedAboveVWAP;
 
             bool prev1Green = prev1.Closing > prev1.Opening;
             bool nowGreen = now.Closing > now.Opening;
+
             var avgVol = candles.Skip(3).Take(5).Average(c => c.Volume);
             bool volumeSpike = now.Volume >= avgVol * 2.0;
 
-            if (confirmedCross && prev1Green && nowGreen && volumeSpike) {
-                double ask, bid, quotedPrice;
+            if (confirmedPullback && prev1Green && nowGreen && volumeSpike) {
+                double ask, bid;
                 var validQuote = ValidateQuote(symbol, out ask, out bid);
                 if (!validQuote) return false;
+
                 var shares = (TRADING_PRICE / ask);
                 var volumeDeltaNow = candles.Sum(each => each.Volume);
+
                 var alpacaTrade = _alpacaTrader.ExecuteTradeAsync(symbol, shares.ToDecimal(), true).Result;
-                var purchasedPrice = alpacaTrade.AverageFillPrice?.ToDouble() ?? 0;
-                var filledQuantity = alpacaTrade.FilledQuantity;
                 if (alpacaTrade != null) {
+                    var purchasedPrice = alpacaTrade.AverageFillPrice?.ToDouble() ?? 0;
+                    var filledQuantity = alpacaTrade.FilledQuantity;
+
                     Console.WriteLine($"[BUY] {symbol} VWAP Confirmed Reclaim. VWAP={vwap:F2}, NowOpen={now.Opening:F2} NowClose={now.Closing:F2} CurrentPrice={ask:F2} PurchasedPrice={purchasedPrice:F2}");
+
                     var tradeTO = TradeTO.New(
                             EXCHANGE_NAME,
                             symbol,
                             purchasedPrice * 0.996,    // Tighter stop loss (-0.4%)
-                            purchasedPrice * 1.008,    // Tighter take profit (+0.6%)
+                            purchasedPrice * 1.008,    // Tighter take profit (+0.8%)
                             purchasedPrice,
                             0,
                             "OPEN",
@@ -139,6 +152,7 @@ namespace Trader.Strategies {
 
             return false;
         }
+
 
         private bool ValidateQuote(string symbol, out double ask, out double bid) {
             var quote = _alpacaTrader.GetLatestQuoteAsync(symbol).Result;
