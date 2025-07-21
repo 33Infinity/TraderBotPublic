@@ -63,7 +63,7 @@ namespace Trader {
 
             //var candlestickDao = new DataAccessObjects.CandlestickDAO();
             //var candles = candlestickDao.GetAllOrderedByInsert("ASC");
-            //var simulator = new VWAPCrossbackSimulator(candles);
+            //var simulator = new MomentumEmaCrossSimulator(candles);
             //simulator.Run();
 
             //HistoricalSimulator.Run();

@@ -36,13 +36,13 @@ namespace Trader {
 
                     if (!_activeTrades.ContainsKey(symbol)) {
                         if (ShouldBuy(candles, symbol)) {
-                            var shares = (TRADING_PRICE / now.Ask);
+                            var shares = (TRADING_PRICE / now.Closing);
                             var trade = TradeTO.New(
                                 EXCHANGE_NAME,
                                 symbol,
-                                now.Ask * 0.996,
-                                now.Ask * 1.008,
-                                now.Ask,
+                                now.Closing * 0.996,
+                                now.Closing * 1.008,
+                                now.Closing,
                                 0,
                                 "OPEN",
                                 0,
@@ -56,7 +56,7 @@ namespace Trader {
                             _entryTimestamps[symbol] = now.DateTimeOpen;
                             dao.Insert(trade);
 
-                            Console.WriteLine($"[BUY] {symbol} at {now.Ask:F2} @ {now.DateTimeInsert:t}");
+                            Console.WriteLine($"[BUY] {symbol} at {now.Closing:F2} @ {now.DateTimeInsert:t}");
                         }
                     }
                     else {
@@ -69,10 +69,10 @@ namespace Trader {
                             .OrderByDescending(c => c.DateTimeOpen)
                             .ToList();
 
-                        if (ShouldSell(trade, now.Bid, now.DateTimeInsert ?? DateTime.Now, candlesSinceEntry)) {
+                        if (ShouldSell(trade, now.Closing, now.DateTimeInsert ?? DateTime.Now, candlesSinceEntry)) {
                             _activeTrades.Remove(symbol);
                             _entryTimestamps.Remove(symbol);
-                            var currentBid = now.Bid;
+                            var currentBid = now.Closing;
                             openTrade.SellPrice = currentBid;
                             openTrade.Status = "CLOSED";
                             openTrade.Profit = (currentBid - openTrade.PurchasePrice) * openTrade.Shares;
