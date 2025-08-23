@@ -20,11 +20,11 @@ namespace DataManager {
 
         private static void Main(string[] args) {
             GetData();
-            GetForexData();
+            //GetForexData();
             while (true) {
-                FillInGaps();
-                CleanUpHistoricalData();
-                ThreadingUtil.WaitXMinutes(30);
+            //    //FillInGaps();
+            //    //CleanUpHistoricalData();
+            //    ThreadingUtil.WaitXMinutes(30);
             }
         }
 
@@ -138,7 +138,7 @@ namespace DataManager {
                     }
 
                     Console.WriteLine("Ending Getting Forex Data");
-                    ThreadingUtil.WaitXMinutes(1);
+                    ThreadingUtil.WaitXSeconds(30);
                 }
                 catch (Exception ex) {
                     Console.WriteLine($"[ERROR] {ex.Message} + {ex.StackTrace}");

@@ -93,5 +93,7 @@ namespace DataTransfterObjects {
             };
         }
 
+        public CandlestickTO() { }
+
     }
 }

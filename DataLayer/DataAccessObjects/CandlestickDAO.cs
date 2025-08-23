@@ -74,7 +74,7 @@ namespace DataAccessObjects {
 
         public List<CandlestickTO> GetAllOrderedByInsert(string aDirection, string anExchange) {
             string query = @"
-                SELECT 
+                SELECT
                     [RowId],
                     [DateTimeInsert],
                     [Exchange],

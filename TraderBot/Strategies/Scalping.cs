@@ -14,10 +14,6 @@ namespace Trader.Strategies {
         private List<string> _activeTrades;
         private readonly Dictionary<string, DateTime> _entryTimestamps = new();
         private Trader.Exchanges.AlpacaExchange _alpacaTrader;
-
-        private readonly Dictionary<string, List<double>> _ema9BySymbol = new();
-        private readonly Dictionary<string, List<double>> _ema21BySymbol = new();
-        private readonly Dictionary<string, List<double>> _avgVol20BySymbol = new();
         private readonly Dictionary<string, bool> _pendingSellSignals = new();
 
         public override Task Start(string aUsername, string aSymbol) {
@@ -32,9 +28,15 @@ namespace Trader.Strategies {
                     Console.WriteLine(ex.Message);
                     ThreadingUtil.WaitXSeconds(5);
                     continue;
-                    //dont give a fuck keep pushing
                 }
             }
+        }
+
+        private class MovingAverages {
+            public double EMA3 { get; set; }
+            public double EMA5 { get; set; }
+            public double EMA8 { get; set; }
+            public double Volume { get; set; }
         }
 
         private void Run() {
@@ -42,40 +44,24 @@ namespace Trader.Strategies {
             var tradeDao = new TradeDAO();
             var allData = candlestickDao.GetAllOrderedByInsert("DESC", EXCHANGE_NAME);
 
-            var grouped = allData.GroupBy(c => c.Symbol)
-                                 .ToDictionary(g => g.Key, g => g.OrderBy(c => c.DateTimeOpen).ToList());
+            var grouped = allData
+                .GroupBy(c => c.Symbol)
+                .ToDictionary(g => g.Key, g => g.OrderByDescending(c => c.DateTimeOpen).ToList()); // Newest → Oldest
 
             foreach (var symbol in grouped.Keys) {
-                var candles = grouped[symbol];
-                List<double> ema9, ema21, avgVol20;
+                var candlesDescending = grouped[symbol].Take(8).ToList();
 
-                if (!_ema9BySymbol.ContainsKey(symbol)) {
-                    BuildEmaAndAvgVol(candles, out ema9, out ema21, out avgVol20);
-                    _ema9BySymbol[symbol] = ema9;
-                    _ema21BySymbol[symbol] = ema21;
-                    _avgVol20BySymbol[symbol] = avgVol20;
-                }
-                else {
-                    ema9 = _ema9BySymbol[symbol];
-                    ema21 = _ema21BySymbol[symbol];
-                    avgVol20 = _avgVol20BySymbol[symbol];
-                }
-
-                var now = candles[0];
+                var movingAverages = BuildEmaAndAvgVol(candlesDescending);
 
                 if (!_activeTrades.Contains(symbol)) {
-                    var reversed = candles.Take(ema9.Count).Reverse().ToList();
-                    if (ShouldBuy(reversed, ema9, ema21, avgVol20, symbol, tradeDao)) {
+                    if (ShouldBuy(candlesDescending, movingAverages.EMA3, movingAverages.EMA5, movingAverages.EMA8, movingAverages.Volume, symbol, tradeDao)) {
                         _activeTrades.Add(symbol);
                     }
                 }
                 else {
                     var openTrade = tradeDao.GetByExchangeStatusSymbol(EXCHANGE_NAME, "OPEN", symbol);
                     var entryTime = _entryTimestamps[symbol];
-                    var candlesSinceEntry = candles
-                        .Where(c => c.DateTimeOpen >= entryTime && c.DateTimeOpen <= now.DateTimeOpen)
-                        .OrderByDescending(c => c.DateTimeOpen)
-                        .ToList();
+                    var now = candlesDescending.First(); 
 
                     if (_pendingSellSignals.ContainsKey(symbol)) {
                         if (now.Closing < now.Opening) {
@@ -89,7 +75,7 @@ namespace Trader.Strategies {
                         }
                     }
                     else {
-                        if (ShouldSell(openTrade, now.Closing, candlesSinceEntry, ema9, ema21)) {
+                        if (ShouldSell(openTrade, now.Closing)) {
                             _pendingSellSignals[symbol] = true;
                             Console.WriteLine($"[SELL TRIGGERED] {symbol} sell signal hit, waiting for red candle...");
                         }
@@ -98,20 +84,15 @@ namespace Trader.Strategies {
             }
         }
 
-
-        private bool ShouldBuy(List<CandlestickTO> candles, List<double> ema9, List<double> ema21, List<double> avgVol20, string symbol, TradeDAO dao) {
+        private bool ShouldBuy(List<CandlestickTO> candles, double ema3, double ema5, double ema8, double avgVol8, string symbol, TradeDAO dao) {
             if (DateTime.Now.TimeOfDay >= new TimeSpan(12, 0, 0)) return false;
-            if (candles.Count < 2) return false;
+            if (candles.Count < 8) return false;
 
-            int i = 0;
-            bool emaCrossUp = ema9[i] > ema21[i] && ema9[i + 1] <= ema21[i + 1];
-            if (!emaCrossUp) return false;
+            if (ema3 < ema5) return false;
+            if (ema5 < ema8) return false;
 
-            var now = candles[i];
-            double top40 = now.Low + 0.6 * (now.High - now.Low);
-            bool strongClose = now.Closing >= top40;
-            bool volSpike = now.Volume >= avgVol20[i] * 1.5;
-            if (!strongClose || !volSpike) return false;
+            var currentVolume = candles.First().Volume;
+            if(currentVolume < (avgVol8 * 1.5)) return false;
 
             if (!ValidateQuote(symbol, out double ask, out double bid)) return false;
 
@@ -128,7 +109,7 @@ namespace Trader.Strategies {
                 EXCHANGE_NAME, symbol,
                 purchasedPrice * 0.994,
                 purchasedPrice * 1.008,
-                purchasedPrice, 0, "OPEN", 0, symbol, now.Volume,
+                purchasedPrice, 0, "OPEN", 0, symbol, currentVolume,
                 candles.Sum(c => c.Volume), 0, 0, 0, 0,
                 bid, ask, 0, 0, 0,
                 filledQuantity.ToDouble(), DateTime.Now, ask, 0
@@ -139,34 +120,25 @@ namespace Trader.Strategies {
             return true;
         }
 
-
-
         private bool ValidateQuote(string symbol, out double ask, out double bid) {
             var quote = _alpacaTrader.GetLatestQuoteAsync(symbol).Result;
             ask = quote.AskPrice.ToDouble();
             bid = quote.BidPrice.ToDouble();
             double spread = ask - bid;
-            if (ask == 0 || bid == 0 || spread / ask > 0.01) // skip wide spreads
-            {
+            if (ask == 0 || bid == 0 || spread / ask > 0.01) {
                 Console.WriteLine($"[SKIP] Spread too wide or invalid quote for {symbol} on buy");
                 return false;
             }
             return true;
         }
 
-        private bool ShouldSell(TradeTO trade, double currentPrice, List<CandlestickTO> candlesSinceEntry, List<double> ema9, List<double> ema21) {
+        private bool ShouldSell(TradeTO trade, double currentPrice) {
             double stopPrice = trade.PurchasePrice * 0.994;
             if (currentPrice <= stopPrice) return true;
 
             if ((DateTime.Now - trade.PurchaseDate)?.TotalMinutes >= 20) return true;
 
-            int i = 0;
-            bool emaCrossDown = ema9[i] < ema21[i] && ema9[i + 1] >= ema21[i + 1];
-            if (emaCrossDown) return true;
-
-            var last = candlesSinceEntry[0];
-            double bottom40 = last.Low + 0.4 * (last.High - last.Low);
-            return last.Closing <= bottom40;
+            return false;
         }
 
         private bool SellConfirmed(TradeTO trade, TradeDAO dao) {
@@ -190,33 +162,20 @@ namespace Trader.Strategies {
             return false;
         }
 
-        private void BuildEmaAndAvgVol(List<CandlestickTO> candles, out List<double> ema9, out List<double> ema21, out List<double> avgVol20) {
-            ema9 = new();
-            ema21 = new();
-            avgVol20 = new();
+        private MovingAverages BuildEmaAndAvgVol(List<CandlestickTO> candles) {
+            var movingAverage = new MovingAverages();
 
-            double ema9Prev = candles[0].Closing;
-            double ema21Prev = candles[0].Closing;
-            double volSum = 0;
-
-            for (int i = 0; i < candles.Count; i++) {
-                var c = candles[i];
-                ema9Prev = Ema(ema9Prev, c.Closing, 9);
-                ema21Prev = Ema(ema21Prev, c.Closing, 21);
-                ema9.Add(ema9Prev);
-                ema21.Add(ema21Prev);
-
-                volSum += c.Volume;
-                if (i >= 20) volSum -= candles[i - 20].Volume;
-                avgVol20.Add(i < 20 ? volSum / (i + 1.0) : volSum / 20.0);
-            }
+            movingAverage.EMA3 = candles.Take(3).Average(c => c.Closing);
+            movingAverage.EMA5 = candles.Take(5).Average(c => c.Closing);
+            movingAverage.EMA8 = candles.Take(8).Average(c => c.Closing);
+            movingAverage.Volume = candles.Take(8).Average(c => c.Volume);
+            return movingAverage;
         }
 
         private double Ema(double prevEma, double price, int period) {
             double k = 2.0 / (period + 1);
             return price * k + prevEma * (1 - k);
         }
-
 
         protected override async Task InitializeExchanges(List<Exchanges.Exchange> someExchanges, string aUsername, string aSymbol) {
             someExchanges.Add(await Exchanges.CharlesSchwab.AuthenticateNew(aUsername));

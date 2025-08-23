@@ -61,6 +61,9 @@ namespace Trader {
             var strategy = new Scalping();
             await strategy.Start(ADMINUSERNAME, aSymbol);
 
+            //var forexStrategy = new ForexScalping();
+            //await forexStrategy.Start(ADMINUSERNAME, aSymbol);
+
             //var candlestickDao = new DataAccessObjects.CandlestickDAO();
             //var candles = candlestickDao.GetAllOrderedByInsert("ASC");
             //var simulator = new MomentumEmaCrossSimulator(candles);

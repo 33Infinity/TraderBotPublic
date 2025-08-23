@@ -1,4 +1,5 @@
 ﻿using BusinessObjects;
+using DataTransfterObjects;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using System;
@@ -33,7 +34,6 @@ namespace Trader.Exchanges {
             "EUR_JPY", // Euro / Japanese Yen
             "GBP_JPY", // British Pound / Japanese Yen
             "USD_MXN", // US Dollar / Mexican Peso
-            "XAU_USD"  // Gold / US Dollar
         };
 
         private AuthBO AuthBO { get; }
@@ -72,51 +72,60 @@ namespace Trader.Exchanges {
         }
 
         public override async Task Stream() {
-
             foreach (var instrument in _subscribedSymbols) {
-                string url = $"v3/instruments/{instrument}/candles?count=2&granularity=M1&price=BAM";
+                string url = $"v3/instruments/{instrument}/candles?count=30&granularity=M1&price=BAM";
                 var response = await _client.GetAsync(url);
                 var jsonResponse = await response.Content.ReadAsStringAsync();
-
                 var jObj = JObject.Parse(jsonResponse);
 
-                var lastComplete = jObj["candles"]
-                    .First(c => c["complete"]?.Value<bool>() == true);
+                var lastSaved = _latestCandleTimestamps.TryGetValue(instrument, out var lastTime)
+                    ? lastTime
+                    : DateTime.MinValue;
 
-                var closingMid = decimal.Parse(lastComplete["mid"]["c"].ToString());
-                var closingAsk = decimal.Parse(lastComplete["ask"]["c"].ToString());
-                var closingBid = decimal.Parse(lastComplete["bid"]["c"].ToString());
+                var candles = jObj["candles"]
+                    .Where(c => c["complete"]?.Value<bool>() == true)
+                    .Select(c => {
+                        var startTimeRaw = DateTime.Parse(c["time"]!.ToString()).ToLocalTime();
+                        var startTime = new DateTime(startTimeRaw.Year, startTimeRaw.Month, startTimeRaw.Day, startTimeRaw.Hour, startTimeRaw.Minute, 0);
 
-                var highMid = decimal.Parse(lastComplete["mid"]["h"].ToString());
-                var lowMid = decimal.Parse(lastComplete["mid"]["l"].ToString());
-                var openMid = decimal.Parse(lastComplete["mid"]["o"].ToString());
+                        return new CandlestickTO {
+                            Symbol = instrument,
+                            DateTimeOpen = startTime,
+                            Opening = double.Parse(c["mid"]["o"].ToString()),
+                            High = double.Parse(c["mid"]["h"].ToString()),
+                            Low = double.Parse(c["mid"]["l"].ToString()),
+                            Closing = double.Parse(c["mid"]["c"].ToString()),
+                            Volume = int.Parse(c["volume"].ToString()),
+                            Bid = double.Parse(c["bid"]["c"].ToString()),
+                            Ask = double.Parse(c["ask"]["c"].ToString()),
+                        };
+                    })
+                    .Where(c => c.DateTimeOpen > lastSaved)
+                    .OrderBy(c => c.DateTimeOpen)
+                    .ToList();
 
-                var volume = int.Parse(lastComplete["volume"].ToString());
+                foreach (var candle in candles) {
+                    var candleBO = CandlestickBO.New(
+                        EXCHANGE_NAME,
+                        candle.Symbol,
+                        candle.DateTimeOpen,
+                        candle.DateTimeOpen.AddMinutes(1),
+                        candle.Opening,
+                        candle.Closing,
+                        candle.Low,
+                        candle.High,
+                        candle.Volume,
+                        candle.Bid,
+                        candle.Ask,
+                        0, 0
+                    );
 
-                var symbol = instrument;
-                var startTimeRaw = DateTime.Parse(lastComplete["time"].ToString()).ToLocalTime();
-                var startTime = new DateTime(startTimeRaw.Year, startTimeRaw.Month, startTimeRaw.Day, startTimeRaw.Hour, startTimeRaw.Minute, 0);
-
-                if (_latestCandleTimestamps.TryGetValue(symbol, out var lastTime) && lastTime >= startTime)
-                    continue;
-
-                var candle = CandlestickBO.New(
-                    EXCHANGE_NAME,
-                    symbol,
-                    startTime,
-                    startTime.AddMinutes(1),
-                    openMid.ToDouble(),
-                    closingMid.ToDouble(),
-                    lowMid.ToDouble(),
-                    highMid.ToDouble(),
-                    volume,
-                    closingBid.ToDouble(), closingAsk.ToDouble(), 0, 0
-                );
-
-                candle.Save();
-                _latestCandleTimestamps[symbol] = startTime;
+                    candleBO.Save();
+                    _latestCandleTimestamps[instrument] = candle.DateTimeOpen;
+                }
             }
         }
+
 
         public async Task<OandaTradeResponse> ExecuteTradeAsync(string instrument, double units, bool isBuy) {
             var url = $"v3/accounts/{_accountId}/orders";

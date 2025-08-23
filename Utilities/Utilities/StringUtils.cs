@@ -9,7 +9,7 @@ namespace Utilities {
         }
 
         public static DateTime ToDatetime(this string aStr) {
-            if (aStr == null) return DateTime.Now;
+            if (string.IsNullOrEmpty(aStr)) return DateTime.MinValue;
             try {
                 return Convert.ToDateTime(aStr);
             } catch {
