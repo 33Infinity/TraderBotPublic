@@ -35,8 +35,10 @@ namespace DataAccessObjects {
                 var purchaseDate = result.ColumnValuePairs.Find(eachPair => eachPair.Key == nameof(TradeTO.PurchaseDate)).Value.ToDatetime();
                 var quoteBuyPrice = result.ColumnValuePairs.Find(eachPair => eachPair.Key == nameof(TradeTO.QuoteBuyPrice)).Value.ToDouble();
                 var quoteSellPrice = result.ColumnValuePairs.Find(eachPair => eachPair.Key == nameof(TradeTO.QuoteSellPrice)).Value.ToDouble();
+                var buyReasaon = result.ColumnValuePairs.Find(eachPair => eachPair.Key == nameof(TradeTO.BuyReason)).Value.ToString();
                 tradeTOs.Add(TradeTO.New(anExchange, symbol, stopLoss, takeProfit, purchasePrice, sellPrice, aStatus, profit, coreSymbol,
-                    volume, totalVolume, high, totalHigh, low, totalLow, bid, ask, percentRange, takerBuyBaseAssetVolume, rsi, shares, purchaseDate, quoteBuyPrice, quoteSellPrice));
+                    volume, totalVolume, high, totalHigh, low, totalLow, bid, ask, percentRange, takerBuyBaseAssetVolume, rsi, shares, 
+                    purchaseDate, quoteBuyPrice, quoteSellPrice, buyReasaon));
             }
             return tradeTOs;
         }
@@ -77,8 +79,10 @@ namespace DataAccessObjects {
                 var purchaseDate = result.ColumnValuePairs.Find(eachPair => eachPair.Key == nameof(TradeTO.PurchaseDate)).Value.ToDatetime();
                 var quoteBuyPrice = result.ColumnValuePairs.Find(eachPair => eachPair.Key == nameof(TradeTO.QuoteBuyPrice)).Value.ToDouble();
                 var quoteSellPrice = result.ColumnValuePairs.Find(eachPair => eachPair.Key == nameof(TradeTO.QuoteSellPrice)).Value.ToDouble();
+                var buyReason = result.ColumnValuePairs.Find(eachPair => eachPair.Key == nameof(TradeTO.BuyReason)).Value.ToString();
                 tradeTOs.Add(TradeTO.New(rowId, dateTimeInsert, anExchange, symbol, stopLoss, takeProfit, purchasePrice, sellPrice, aStatus, profit, coreSymbol,
-                    volume, totalVolume, high, totalHigh, low, totalLow, bid, ask, percentRange, takerBuyBaseAssetVolume, rsi, shares, dateTimeClosed, purchaseDate, quoteBuyPrice, quoteSellPrice));
+                    volume, totalVolume, high, totalHigh, low, totalLow, bid, ask, percentRange, takerBuyBaseAssetVolume, rsi, shares, dateTimeClosed, 
+                    purchaseDate, quoteBuyPrice, quoteSellPrice, buyReason));
             }
             return tradeTOs.Count > 0 ? tradeTOs[0] : null;
         }

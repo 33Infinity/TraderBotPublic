@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Net;
 using System.Net.Http;
+using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
 
@@ -145,7 +146,7 @@ namespace Trader.Network.Requests {
             }
         }
 
-            public static async Task<T> Get<T>(WebRequest aRequest, string aStringToRemove) {
+        public static async Task<T> Get<T>(WebRequest aRequest, string aStringToRemove) {
             try {
                 string respbody;
                 await using (var resp = (await aRequest.GetResponseAsync()).GetResponseStream()) {
@@ -157,6 +158,25 @@ namespace Trader.Network.Requests {
                 Console.Write($"Web request exception occurred in ${typeof(T)} exchange");
             }
             return default;
+        }
+
+        public static async Task<string> PostWithAuth(string aUrl, string aBody, string anApiKey, string aMediaType) {
+            try {
+                using (HttpClient client = new HttpClient()) {
+                    client.Timeout = TimeSpan.FromSeconds(30);
+                    client.DefaultRequestHeaders.Add("Authorization", $"Bearer {anApiKey}");
+                    var content = new StringContent(aBody, Encoding.UTF8, aMediaType);
+
+                    HttpResponseMessage response = await client.PostAsync(aUrl, content);
+                    string responseString = await response.Content.ReadAsStringAsync();
+
+                    return responseString;
+                }
+            }
+            catch (Exception ex) {
+                var test = ex.Message;
+                return "";
+            }
         }
     }
 }

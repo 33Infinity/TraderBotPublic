@@ -47,19 +47,9 @@ namespace Trader {
         //    await triangleStrategy.Start(aSymbol);
         //}
 
-        private static async void ProcessBottomReversalStrategy(string aSymbol) {
-            var bottomReversalStrategy = new BottomReversal();
-            await bottomReversalStrategy.Start(ADMINUSERNAME, aSymbol);
-        }
-
-        private static async void ProcessMovingAverageStrategy(string aSymbol) {
-            var movingAverageStrategy = new MovingAverage();
-            await movingAverageStrategy.Start(ADMINUSERNAME, aSymbol);
-        }
-
         private static async void ProcessScalpingStrategy(string aSymbol) {
-            var strategy = new Scalping();
-            await strategy.Start(ADMINUSERNAME, aSymbol);
+            //var strategy = new Scalping();
+            //await strategy.Start(ADMINUSERNAME, aSymbol);
 
             //var forexStrategy = new ForexScalping();
             //await forexStrategy.Start(ADMINUSERNAME, aSymbol);
