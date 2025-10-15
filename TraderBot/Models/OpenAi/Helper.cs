@@ -3,7 +3,8 @@ using System.Collections.Generic;
 using System.Linq;
 using Newtonsoft.Json;
 using DataTransfterObjects;
-using Newtonsoft.Json.Linq; // CandlestickTO
+using Newtonsoft.Json.Linq;
+using Trader.Utils;
 
 namespace Trader.OpenAi {
     // ---------- Compact DTOs ----------
@@ -126,26 +127,15 @@ namespace Trader.OpenAi {
         /// Treats after-hours as RTH (pm=0). Customize via aIsPreMarket if needed.
         /// </summary>
         private static bool DefaultIsPreMarket(DateTime aBarTime) {
-            // Normalize to UTC
-            DateTime dtUtc = aBarTime.Kind switch {
-                DateTimeKind.Utc => aBarTime,
-                DateTimeKind.Local => aBarTime.ToUniversalTime(),
-                _ => DateTime.SpecifyKind(aBarTime, DateTimeKind.Utc)
-            };
-
-            // Windows vs Linux TZ ids
-            TimeZoneInfo et;
-            try { et = TimeZoneInfo.FindSystemTimeZoneById("Eastern Standard Time"); }
-            catch { et = TimeZoneInfo.FindSystemTimeZoneById("America/New_York"); }
-
-            var etTime = TimeZoneInfo.ConvertTimeFromUtc(dtUtc, et).TimeOfDay;
-            return etTime < new TimeSpan(9, 30, 0);
+            var cutoff = new TimeSpan(6, 30, 0); 
+            return aBarTime.TimeOfDay < cutoff;
         }
 
         [JsonConverter(typeof(BuyDecisionArrayConverter))]
         public sealed class BuyDecision {
             public string Symbol { get; set; } = "";
             public string Reason { get; set; } = "";
+            public double Confidence { get; set; } = 0;
         }
 
         // Converts from ["SYM","REASON"] to BuyDecision
@@ -153,11 +143,12 @@ namespace Trader.OpenAi {
             public override BuyDecision ReadJson(JsonReader reader, Type objectType, BuyDecision existingValue, bool hasExistingValue, JsonSerializer serializer) {
                 var arr = JArray.Load(reader);
                 if (arr.Count < 2 || arr[0].Type != JTokenType.String || arr[1].Type != JTokenType.String)
-                    throw new JsonSerializationException("Expected [\"SYM\",\"REASON\"]");
+                    throw new JsonSerializationException("Expected [\"SYM\",\"REASON\",\"CONFIDENCE\"]");
 
                 return new BuyDecision {
                     Symbol = arr[0]!.ToString(),
-                    Reason = arr[1]!.ToString()
+                    Reason = arr[1]!.ToString(),
+                    Confidence = arr[2]!.ToString().ToDouble()
                 };
             }
 
@@ -166,6 +157,7 @@ namespace Trader.OpenAi {
                 writer.WriteStartArray();
                 writer.WriteValue(value.Symbol);
                 writer.WriteValue(value.Reason);
+                writer.WriteValue(value.Confidence);
                 writer.WriteEndArray();
             }
         }

@@ -60,7 +60,7 @@ namespace Trader.Strategies {
                             0, 0, 0, 0,
                             entryPrice, entryPrice,
                             0, 0, 0,
-                            units, DateTime.Now, entryPrice, 0, ""
+                            units, DateTime.Now, entryPrice, 0, "", 0
                         );
 
                         tradeDao.Insert(trade);

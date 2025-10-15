@@ -6,6 +6,7 @@ using System.Linq;
 using DataTransfterObjects;
 using Trader.Utils;
 using DataAccessObjects;
+using Trader.Models.OpenAi;
 
 namespace Trader.Strategies {
     public class Scalping : Strategy {
@@ -69,15 +70,31 @@ namespace Trader.Strategies {
                 return;
             }
 
-            var minCount = bySym.Min(g => g.Count());
+            var minCount = bySym.Max(g => g.Count());
             if (minCount < LOOKBACK) {
                 Console.WriteLine($"[WAIT] Only have {minCount} bars/symbol; need {LOOKBACK}. Skipping AI call this minute.");
                 return;
             }
 
-            string json = Trader.OpenAi.CandleRequestBuilder.BuildJson(eligibleData, aLookback: LOOKBACK, aPriceDecimals: 4, aRoundVolumeToInt: true);
+            string json = Trader.OpenAi.FeatureRequestBuilder.BuildJson(eligibleData);
+            var featBySym = Newtonsoft.Json.JsonConvert
+                .DeserializeObject<System.Collections.Generic.Dictionary<string, FeatureSnapshot>>(
+                    json
+                ) ?? new System.Collections.Generic.Dictionary<string, FeatureSnapshot>(System.StringComparer.OrdinalIgnoreCase);
             var response = AI.GetBuysAsync(json).Result;
             var decisions = Trader.OpenAi.CandleRequestBuilder.BuyDecisionParser.Parse(response);
+
+            decisions = decisions
+                .Where(d => {
+                    if (d == null || string.IsNullOrWhiteSpace(d.Symbol)) return false;
+                    if (!featBySym.TryGetValue(d.Symbol, out var f) || f == null) return false;
+
+                    return f.BodyRatio <= 0.60
+                        && f.VolZ50 >= 1.00
+                        && d.Confidence >= 0.60;
+                })
+                .ToList();
+
             foreach (var decision in decisions) {
                 if (!ValidateQuote(decision.Symbol, out double ask, out double bid)) continue;
                 var rawShares = TRADING_PRICE / ask;
@@ -102,7 +119,7 @@ namespace Trader.Strategies {
                     purchasedPrice, 0, "OPEN", 0, decision.Symbol, 0,
                     0, 0, 0, 0, 0,
                     bid, ask, 0, 0, 0,
-                    filledQuantity.ToDouble(), DateTime.Now, ask, 0, decision.Reason
+                    filledQuantity.ToDouble(), DateTime.Now, ask, 0, decision.Reason, decision.Confidence
                 );
 
                 dao.Insert(tradeTO);
@@ -114,7 +131,7 @@ namespace Trader.Strategies {
             foreach(var openTrade in openTrades) {
                 var entryTime = _entryTimestamps[openTrade.Symbol];
                 if(!ValidateQuote(openTrade.Symbol, out double ask, out double bid)) continue;
-                if (ShouldSell(openTrade, bid)) {
+                if (ShouldSell(openTrade, bid, allData)) {
                     if (SellConfirmed(openTrade, tradeDao)) {
                         _activeTrades.Remove(openTrade.Symbol);
                     }
@@ -135,23 +152,27 @@ namespace Trader.Strategies {
             return true;
         }
 
-        private bool ShouldSell(TradeTO trade, double currentBid) {
+        private bool ShouldSell(TradeTO trade, double currentBid, List<CandlestickTO> allData) {
             // Prefer persisted SL/TP if available, else derive
             double stop = (trade.StopLoss > 0 ? trade.StopLoss : trade.PurchasePrice * 0.994);
             double take = (trade.TakeProfit > 0 ? trade.TakeProfit : trade.PurchasePrice * 1.008);
+            var last = allData.Where(c => c.Symbol != null && c.Symbol.Equals(trade.Symbol, StringComparison.OrdinalIgnoreCase)).OrderByDescending(c => c.DateTimeClose).FirstOrDefault();
 
-            // 1) Hard stop
+            var isRed = IsRed(last);
+                // 1) Hard stop
             if (currentBid <= stop) return true;
 
             // 2) Take profit
-            if (currentBid >= take) return true;
+            if (currentBid >= take && isRed) return true;
 
             // 3) Time-based exit (failsafe)
             var heldMinutes = (DateTime.Now - (trade.PurchaseDate ?? DateTime.Now)).TotalMinutes;
-            if (heldMinutes >= 10) return true;
+            if (heldMinutes >= 10 && isRed) return true;
 
             return false;
         }
+
+        private static bool IsRed(CandlestickTO c) => c.Closing <= c.Opening;
 
 
         private bool SellConfirmed(TradeTO trade, TradeDAO dao) {

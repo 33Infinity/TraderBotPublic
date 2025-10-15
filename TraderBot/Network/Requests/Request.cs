@@ -6,6 +6,7 @@ using System.Net;
 using System.Net.Http;
 using System.Text;
 using System.Text.Json;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Trader.Network.Requests {
@@ -160,23 +161,49 @@ namespace Trader.Network.Requests {
             return default;
         }
 
-        public static async Task<string> PostWithAuth(string aUrl, string aBody, string anApiKey, string aMediaType) {
+        public static async Task<string> PostWithAuth(
+    string url, string body, string apiKey, string mediaType,
+    TimeSpan? timeout = null, bool throwOnNonSuccess = false) {
+            // Reuse a static HttpClient or IHttpClientFactory in real apps to avoid socket exhaustion.
+            using var client = new HttpClient();
+            if (timeout.HasValue)
+                client.Timeout = timeout.Value; // client-side overall timeout
+
+            using var req = new HttpRequestMessage(HttpMethod.Post, url) {
+                Content = new StringContent(body, Encoding.UTF8, mediaType)
+            };
+            req.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", apiKey);
+
             try {
-                using (HttpClient client = new HttpClient()) {
-                    client.Timeout = TimeSpan.FromSeconds(30);
-                    client.DefaultRequestHeaders.Add("Authorization", $"Bearer {anApiKey}");
-                    var content = new StringContent(aBody, Encoding.UTF8, aMediaType);
+                using var cts = timeout.HasValue
+                    ? new CancellationTokenSource(timeout.Value) // optional: per-call token
+                    : new CancellationTokenSource();
 
-                    HttpResponseMessage response = await client.PostAsync(aUrl, content);
-                    string responseString = await response.Content.ReadAsStringAsync();
+                using var resp = await client.SendAsync(req, cts.Token).ConfigureAwait(false);
 
-                    return responseString;
-                }
+                if (throwOnNonSuccess)
+                    resp.EnsureSuccessStatusCode(); // converts 4xx/5xx to exceptions
+
+                // If you want headers-only first, use ResponseHeadersRead and then ReadAsStringAsync.
+                var payload = await resp.Content.ReadAsStringAsync().ConfigureAwait(false);
+                return payload;
+            }
+            catch (TaskCanceledException ex) when (!string.IsNullOrEmpty(ex.Message)) {
+                // Usually indicates HttpClient timeout or caller cancellation.
+                // You can log/branch on timeout vs external cancel if you pass your own token.
+                Debug.WriteLine($"HTTP timeout or canceled: {ex.Message}");
+                return "";
+            }
+            catch (HttpRequestException ex) {
+                // Network errors, DNS failures, TLS issues, etc.
+                Debug.WriteLine($"HTTP request error: {ex.Message}");
+                return "";
             }
             catch (Exception ex) {
-                var test = ex.Message;
+                Debug.WriteLine($"Unexpected error: {ex.Message}");
                 return "";
             }
         }
+
     }
 }

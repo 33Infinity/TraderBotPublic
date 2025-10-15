@@ -13,6 +13,8 @@ namespace DataAccessObjects {
                 $" AND {nameof(TradeTO.Status)} = @{nameof(TradeTO.Status)}";
             var queryResults = Select(sql, parameters);
             foreach (var result in queryResults) {
+                var rowId = result.ColumnValuePairs.Find(eachPair => eachPair.Key == nameof(TradeTO.RowId)).Value.ToInteger();
+                var dateTimeInsert = result.ColumnValuePairs.Find(eachPair => eachPair.Key == nameof(TradeTO.DateTimeInsert)).Value.ToDatetime();
                 var symbol = result.ColumnValuePairs.Find(eachPair => eachPair.Key == nameof(TradeTO.Symbol)).Value;
                 var stopLoss = result.ColumnValuePairs.Find(eachPair => eachPair.Key == nameof(TradeTO.StopLoss)).Value.ToDouble();
                 var takeProfit = result.ColumnValuePairs.Find(eachPair => eachPair.Key == nameof(TradeTO.TakeProfit)).Value.ToDouble();
@@ -32,13 +34,15 @@ namespace DataAccessObjects {
                 var takerBuyBaseAssetVolume = result.ColumnValuePairs.Find(eachPair => eachPair.Key == nameof(TradeTO.TakerBuyBaseAssetVolume)).Value.ToDouble(); 
                 var rsi = result.ColumnValuePairs.Find(eachPair => eachPair.Key == nameof(TradeTO.Rsi)).Value.ToDouble(); 
                 var shares = result.ColumnValuePairs.Find(eachPair => eachPair.Key == nameof(TradeTO.Shares)).Value.ToDouble();
+                var dateTimeClosed = result.ColumnValuePairs.Find(eachPair => eachPair.Key == nameof(TradeTO.DateClosed)).Value.ToDatetime();
                 var purchaseDate = result.ColumnValuePairs.Find(eachPair => eachPair.Key == nameof(TradeTO.PurchaseDate)).Value.ToDatetime();
                 var quoteBuyPrice = result.ColumnValuePairs.Find(eachPair => eachPair.Key == nameof(TradeTO.QuoteBuyPrice)).Value.ToDouble();
                 var quoteSellPrice = result.ColumnValuePairs.Find(eachPair => eachPair.Key == nameof(TradeTO.QuoteSellPrice)).Value.ToDouble();
-                var buyReasaon = result.ColumnValuePairs.Find(eachPair => eachPair.Key == nameof(TradeTO.BuyReason)).Value.ToString();
-                tradeTOs.Add(TradeTO.New(anExchange, symbol, stopLoss, takeProfit, purchasePrice, sellPrice, aStatus, profit, coreSymbol,
-                    volume, totalVolume, high, totalHigh, low, totalLow, bid, ask, percentRange, takerBuyBaseAssetVolume, rsi, shares, 
-                    purchaseDate, quoteBuyPrice, quoteSellPrice, buyReasaon));
+                var buyReason = result.ColumnValuePairs.Find(eachPair => eachPair.Key == nameof(TradeTO.BuyReason)).Value.ToString();
+                var confidence = result.ColumnValuePairs.Find(eachPair => eachPair.Key == nameof(TradeTO.Confidence)).Value.ToDouble();
+                tradeTOs.Add(TradeTO.New(rowId, dateTimeInsert, anExchange, symbol, stopLoss, takeProfit, purchasePrice, sellPrice, aStatus, profit, coreSymbol,
+                    volume, totalVolume, high, totalHigh, low, totalLow, bid, ask, percentRange, takerBuyBaseAssetVolume, rsi, shares, dateTimeClosed,
+                    purchaseDate, quoteBuyPrice, quoteSellPrice, buyReason, confidence));
             }
             return tradeTOs;
         }
@@ -80,9 +84,10 @@ namespace DataAccessObjects {
                 var quoteBuyPrice = result.ColumnValuePairs.Find(eachPair => eachPair.Key == nameof(TradeTO.QuoteBuyPrice)).Value.ToDouble();
                 var quoteSellPrice = result.ColumnValuePairs.Find(eachPair => eachPair.Key == nameof(TradeTO.QuoteSellPrice)).Value.ToDouble();
                 var buyReason = result.ColumnValuePairs.Find(eachPair => eachPair.Key == nameof(TradeTO.BuyReason)).Value.ToString();
+                var confidence = result.ColumnValuePairs.Find(eachPair => eachPair.Key == nameof(TradeTO.Confidence)).Value.ToDouble();
                 tradeTOs.Add(TradeTO.New(rowId, dateTimeInsert, anExchange, symbol, stopLoss, takeProfit, purchasePrice, sellPrice, aStatus, profit, coreSymbol,
                     volume, totalVolume, high, totalHigh, low, totalLow, bid, ask, percentRange, takerBuyBaseAssetVolume, rsi, shares, dateTimeClosed, 
-                    purchaseDate, quoteBuyPrice, quoteSellPrice, buyReason));
+                    purchaseDate, quoteBuyPrice, quoteSellPrice, buyReason, confidence));
             }
             return tradeTOs.Count > 0 ? tradeTOs[0] : null;
         }

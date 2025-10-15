@@ -28,6 +28,7 @@
         public double QuoteBuyPrice { get; set; }
         public double QuoteSellPrice { get; set; }
         public string BuyReason { get; set; }
+        public double Confidence { get; set; }
         public override string TableName => TABLENAME;
         public override List<Parameter> Params { get; set; }
 
@@ -35,7 +36,7 @@
             double aPurchasePrice, double aSellPrice, string aStatus, double aProfit, string aCoreSymbol,
             double aVolume, double aTotalVolume, double aHigh, double aTotalHigh, double aLow, double aTotalLow, double aBid, double anAsk,
             double aPercentRange, double aTakerBuyBaseAssetVolume, double anRsi, double aNumberOfShares, DateTime? aDatetimeClosed = null,
-            DateTime? aPurchaseDate = null, double aQuoteBuyPrice = 0, double aQuoteSellPrice = 0, string aBuyReason = "") {
+            DateTime? aPurchaseDate = null, double aQuoteBuyPrice = 0, double aQuoteSellPrice = 0, string aBuyReason = "", double aConfidence = 0) {
             Symbol = aSymbol;
             Exchange = anExchange;
             StopLoss = aStopLoss;
@@ -64,6 +65,7 @@
             QuoteBuyPrice = aQuoteBuyPrice;
             QuoteSellPrice = aQuoteSellPrice;
             BuyReason = aBuyReason;
+            Confidence = aConfidence;
             Params = new List<Parameter>();
             Params.Add(Parameter.New(nameof(Exchange), Exchange));
             Params.Add(Parameter.New(nameof(Symbol), Symbol));
@@ -92,6 +94,7 @@
             Params.Add(Parameter.New(nameof(QuoteBuyPrice), QuoteBuyPrice));
             Params.Add(Parameter.New(nameof(QuoteSellPrice), QuoteSellPrice));
             Params.Add(Parameter.New(nameof(BuyReason), BuyReason));
+            Params.Add(Parameter.New(nameof(Confidence), Confidence));
         }
 
         public override void UpdateParams() {
@@ -123,22 +126,23 @@
                 Parameter.New(nameof(PurchaseDate), PurchaseDate),
                 Parameter.New(nameof(QuoteBuyPrice), QuoteBuyPrice),
                 Parameter.New(nameof(QuoteSellPrice), QuoteSellPrice),
-                Parameter.New(nameof(BuyReason), BuyReason)
+                Parameter.New(nameof(BuyReason), BuyReason),
+                Parameter.New(nameof(Confidence), Confidence)
             };
         }
 
 
         public static TradeTO New(string anExchange, string aSymbol, double aStopLoss, double aTakeProfit, double aPurchasePrice, double aSellPrice, string aStatus, double aProfit, string aCoreSymbol,
             double aVolume, double aTotalVolume, double aHigh, double aTotalHigh, double aLow, double aTotalLow, double aBid, double anAsk, double aPercentRange, double aTakerBuyBaseAssetVolume,
-            double anRsi, double aNumberOfShares, DateTime aPurchaseDate, double aQuoteBuyPrice, double aQuoteSellPrice, string aBuyReason)
+            double anRsi, double aNumberOfShares, DateTime aPurchaseDate, double aQuoteBuyPrice, double aQuoteSellPrice, string aBuyReason, double aConfidence)
             => new TradeTO(null, null, anExchange, aSymbol, aStopLoss, aTakeProfit, aPurchasePrice, aSellPrice, aStatus, aProfit, aCoreSymbol, aVolume, aTotalVolume, aHigh, aTotalHigh, aLow,
-                aTotalLow, aBid, anAsk, aPercentRange, aTakerBuyBaseAssetVolume, anRsi, aNumberOfShares, null, aPurchaseDate, aQuoteBuyPrice, aQuoteSellPrice, aBuyReason);
+                aTotalLow, aBid, anAsk, aPercentRange, aTakerBuyBaseAssetVolume, anRsi, aNumberOfShares, null, aPurchaseDate, aQuoteBuyPrice, aQuoteSellPrice, aBuyReason, aConfidence);
         public static TradeTO New(int? aRowId, DateTime? aDateTimeInsert, string anExchange, string aSymbol, double aStopLoss, double aTakeProfit, double aPurchasePrice,
             double aSellPrice, string aStatus, double aProfit, string aCoreSymbol, double aVolume, double aTotalVolume, double aHigh, double aTotalHigh, double aLow, 
             double aTotalLow, double aBid, double anAsk, double aPercentRange, double aTakerBuyBaseAssetVolume, double anRsi, double aNumberOfShares, DateTime? aDatetimeClosed=null,
-            DateTime? aPurchaseDate = null, double aQuoteBuyPrice = 0, double aQuoteSellPrice = 0, string aBuyReason = "")
+            DateTime? aPurchaseDate = null, double aQuoteBuyPrice = 0, double aQuoteSellPrice = 0, string aBuyReason = "", double aConfidence = 0)
             => new TradeTO(aRowId, aDateTimeInsert, anExchange, aSymbol, aStopLoss, aTakeProfit, aPurchasePrice, aSellPrice, aStatus, aProfit, aCoreSymbol,
                 aVolume, aTotalVolume, aHigh, aTotalHigh, aLow, aTotalLow, aBid, anAsk, aPercentRange, aTakerBuyBaseAssetVolume, anRsi, aNumberOfShares, aDatetimeClosed, aPurchaseDate,
-                aQuoteBuyPrice, aQuoteSellPrice, aBuyReason);
+                aQuoteBuyPrice, aQuoteSellPrice, aBuyReason, aConfidence);
     }
 }

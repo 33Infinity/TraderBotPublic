@@ -48,8 +48,8 @@ namespace Trader {
         //}
 
         private static async void ProcessScalpingStrategy(string aSymbol) {
-            //var strategy = new Scalping();
-            //await strategy.Start(ADMINUSERNAME, aSymbol);
+            var strategy = new Scalping();
+            await strategy.Start(ADMINUSERNAME, aSymbol);
 
             //var forexStrategy = new ForexScalping();
             //await forexStrategy.Start(ADMINUSERNAME, aSymbol);
