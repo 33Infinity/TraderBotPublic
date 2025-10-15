@@ -10,8 +10,6 @@ using System.Net.Http.Headers;
 using System.Text;
 using System.Threading.Tasks;
 using Trader.Models.Oanda;
-using Trader.Utils;
-using WebSocketSharp;
 
 namespace Trader.Exchanges {
     public class OandaExchange : Exchange {

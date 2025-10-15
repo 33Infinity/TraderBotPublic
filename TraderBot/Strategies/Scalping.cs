@@ -9,14 +9,29 @@ using DataAccessObjects;
 using Trader.Models.OpenAi;
 
 namespace Trader.Strategies {
+    public enum MarketRegime {
+        Unknown,
+        Trending,
+        Ranging,
+        HighVolatility,
+        LowVolatility
+    }
     public class Scalping : Strategy {
-        private const int TRADING_PRICE = 500;
+        private const int BASE_TRADING_PRICE = 500;
+        private const int MAX_TRADING_PRICE = 1000;
+        private const int MIN_TRADING_PRICE = 200;
         const int LOOKBACK = 50;
         private const string EXCHANGE_NAME = "ALPACA";
+        private const double RISK_PER_TRADE_PCT = 0.02; // 2% risk per trade
+        private const double MIN_RISK_REWARD_RATIO = 1.5; // Minimum 1.5:1 reward to risk
+        
         private List<string> _activeTrades;
         private readonly Dictionary<string, DateTime> _entryTimestamps = new();
         private Trader.Exchanges.AlpacaExchange _alpacaTrader;
         private readonly Dictionary<string, bool> _pendingSellSignals = new();
+        private readonly Dictionary<string, double> _volatilityAdjustments = new();
+        private MarketRegime _currentMarketRegime = MarketRegime.Unknown;
+        private DateTime _lastRegimeCheck = DateTime.MinValue;
 
         public override Task Start(string aUsername, string aSymbol) {
             _activeTrades = new List<string>();
@@ -38,7 +53,24 @@ namespace Trader.Strategies {
             var dao = new TradeDAO();
             var candlestickDao = new CandlestickDAO();
             var tradeDao = new TradeDAO();
-            var allData = candlestickDao.GetAllOrderedByInsert("DESC", EXCHANGE_NAME);
+            
+            // Get all candles (newest first from database)
+            var allDataRaw = candlestickDao.GetAllOrderedByInsert("DESC", EXCHANGE_NAME);
+            
+            // CRITICAL: Sort by DateTimeOpen ascending for proper chronological order
+            // This ensures oldest candles come first, newest last for technical analysis
+            var allData = allDataRaw.OrderBy(c => c.DateTimeOpen).ToList();
+            
+            Console.WriteLine($"[DATA] Processing {allData.Count} candles from {allData.FirstOrDefault()?.DateTimeOpen:HH:mm} to {allData.LastOrDefault()?.DateTimeOpen:HH:mm}");
+
+            // Check market regime every 5 minutes
+            if (DateTime.Now - _lastRegimeCheck > TimeSpan.FromMinutes(5)) {
+                _currentMarketRegime = DetectMarketRegime(allData);
+                _lastRegimeCheck = DateTime.Now;
+                Console.WriteLine($"[REGIME] Current market regime: {_currentMarketRegime}");
+            }
+
+            // Note: Manual operation from 6:30am-12pm, no automatic timing validation needed
 
             var exclude = new HashSet<string>(
                 (_activeTrades ?? new List<string>())
@@ -76,30 +108,90 @@ namespace Trader.Strategies {
                 return;
             }
 
+            // Build features with proper chronological ordering
             string json = Trader.OpenAi.FeatureRequestBuilder.BuildJson(eligibleData);
+            
+            // Log feature building results
             var featBySym = Newtonsoft.Json.JsonConvert
                 .DeserializeObject<System.Collections.Generic.Dictionary<string, FeatureSnapshot>>(
                     json
                 ) ?? new System.Collections.Generic.Dictionary<string, FeatureSnapshot>(System.StringComparer.OrdinalIgnoreCase);
+            
+            Console.WriteLine($"[FEATURES] Built features for {featBySym.Count} symbols");
+            
             var response = AI.GetBuysAsync(json).Result;
             var decisions = Trader.OpenAi.CandleRequestBuilder.BuyDecisionParser.Parse(response);
+            
+            Console.WriteLine($"[AI] Received {decisions.Count} initial decisions from AI");
 
+            // Apply market regime-based filtering
             decisions = decisions
                 .Where(d => {
                     if (d == null || string.IsNullOrWhiteSpace(d.Symbol)) return false;
                     if (!featBySym.TryGetValue(d.Symbol, out var f) || f == null) return false;
 
-                    return f.BodyRatio <= 0.60
-                        && f.VolZ50 >= 1.00
-                        && d.Confidence >= 0.60;
+                    // Base filters
+                    if (f.BodyRatio <= 0.60 && f.VolZ50 >= 1.00 && d.Confidence >= 0.60) {
+                        // Market regime adjustments
+                        switch (_currentMarketRegime) {
+                            case MarketRegime.Trending:
+                                // Prefer momentum setups in trending markets
+                                return d.Confidence >= 0.65;
+                            case MarketRegime.Ranging:
+                                // More conservative in ranging markets
+                                return d.Confidence >= 0.70 && f.VolZ50 >= 1.5;
+                            case MarketRegime.HighVolatility:
+                                // Reduce position sizes in high volatility
+                                return d.Confidence >= 0.75;
+                            case MarketRegime.LowVolatility:
+                                // More aggressive in low volatility
+                                return d.Confidence >= 0.60;
+                            default:
+                                return d.Confidence >= 0.65;
+                        }
+                    }
+                    return false;
                 })
                 .ToList();
 
+            Console.WriteLine($"[FILTERED] {decisions.Count} decisions passed market regime filters");
+
             foreach (var decision in decisions) {
                 if (!ValidateQuote(decision.Symbol, out double ask, out double bid)) continue;
-                var rawShares = TRADING_PRICE / ask;
+                
+                // Get ATR for dynamic position sizing and stop calculation
+                var symbolData = allData.Where(c => c.Symbol != null && c.Symbol.Equals(decision.Symbol, StringComparison.OrdinalIgnoreCase))
+                                       .OrderByDescending(c => c.DateTimeClose)
+                                       .Take(20)
+                                       .ToList();
+                
+                if (symbolData.Count < 10) continue; // Need sufficient data for ATR
+                
+                double atr = CalculateATR(symbolData, 14);
+                if (atr <= 0) continue;
+                
+                // Dynamic position sizing based on ATR and confidence
+                double volatilityAdjustment = Math.Max(0.5, Math.Min(2.0, 1.0 / (atr / ask))); // Lower ATR = higher position
+                double confidenceAdjustment = Math.Max(0.5, decision.Confidence);
+                double adjustedTradingPrice = BASE_TRADING_PRICE * volatilityAdjustment * confidenceAdjustment;
+                adjustedTradingPrice = Math.Max(MIN_TRADING_PRICE, Math.Min(MAX_TRADING_PRICE, adjustedTradingPrice));
+                
+                var rawShares = adjustedTradingPrice / ask;
                 var shares = Math.Floor(rawShares);
                 if (shares < 1) continue;
+
+                // Calculate dynamic stop and target based on ATR
+                double atrStopDistance = atr * 1.5; // 1.5x ATR stop
+                double atrTargetDistance = atrStopDistance * MIN_RISK_REWARD_RATIO; // Risk-reward ratio
+                
+                double stopLoss = ask - atrStopDistance;
+                double takeProfit = ask + atrTargetDistance;
+                
+                // Ensure minimum risk-reward ratio
+                double riskRewardRatio = (takeProfit - ask) / (ask - stopLoss);
+                if (riskRewardRatio < MIN_RISK_REWARD_RATIO) {
+                    takeProfit = ask + (ask - stopLoss) * MIN_RISK_REWARD_RATIO;
+                }
 
                 // Execute (sync as requested)
                 var alpacaTrade = _alpacaTrader.ExecuteTradeAsync(decision.Symbol, shares.ToDecimal(), true).Result;
@@ -109,14 +201,11 @@ namespace Trader.Strategies {
                 var filledQuantity = alpacaTrade.FilledQuantity;
                 if (purchasedPrice <= 0 || filledQuantity <= 0) continue;
 
-                Console.WriteLine($"[BUY] {decision.Symbol} at {purchasedPrice:F2}");
+                Console.WriteLine($"[BUY] {decision.Symbol} at {purchasedPrice:F2} (Size: ${adjustedTradingPrice:F0}, ATR: {atr:F4})");
 
-                // Keep your existing SL/TP logic (-0.6% / +0.8%)
                 var tradeTO = TradeTO.New(
                     EXCHANGE_NAME, decision.Symbol,
-                    purchasedPrice * 0.994,          // stop
-                    purchasedPrice * 1.008,          // target
-                    purchasedPrice, 0, "OPEN", 0, decision.Symbol, 0,
+                    stopLoss, takeProfit, purchasedPrice, 0, "OPEN", 0, decision.Symbol, 0,
                     0, 0, 0, 0, 0,
                     bid, ask, 0, 0, 0,
                     filledQuantity.ToDouble(), DateTime.Now, ask, 0, decision.Reason, decision.Confidence
@@ -125,6 +214,7 @@ namespace Trader.Strategies {
                 dao.Insert(tradeTO);
                 _entryTimestamps[decision.Symbol] = DateTime.Now;
                 _activeTrades.Add(decision.Symbol);
+                _volatilityAdjustments[decision.Symbol] = volatilityAdjustment;
             }
 
             var openTrades = tradeDao.GetByExchangeStatus(EXCHANGE_NAME, "OPEN");
@@ -153,21 +243,53 @@ namespace Trader.Strategies {
         }
 
         private bool ShouldSell(TradeTO trade, double currentBid, List<CandlestickTO> allData) {
-            // Prefer persisted SL/TP if available, else derive
-            double stop = (trade.StopLoss > 0 ? trade.StopLoss : trade.PurchasePrice * 0.994);
-            double take = (trade.TakeProfit > 0 ? trade.TakeProfit : trade.PurchasePrice * 1.008);
-            var last = allData.Where(c => c.Symbol != null && c.Symbol.Equals(trade.Symbol, StringComparison.OrdinalIgnoreCase)).OrderByDescending(c => c.DateTimeClose).FirstOrDefault();
+            // Use persisted SL/TP from trade entry
+            double stop = trade.StopLoss;
+            double take = trade.TakeProfit;
+            
+            var symbolData = allData.Where(c => c.Symbol != null && c.Symbol.Equals(trade.Symbol, StringComparison.OrdinalIgnoreCase))
+                                   .OrderByDescending(c => c.DateTimeClose)
+                                   .Take(20)
+                                   .ToList();
+            
+            var last = symbolData.FirstOrDefault();
+            if (last == null) return false;
 
             var isRed = IsRed(last);
-                // 1) Hard stop
-            if (currentBid <= stop) return true;
+            
+            // 1) Hard stop loss
+            if (currentBid <= stop) {
+                Console.WriteLine($"[STOP] {trade.Symbol} hit stop loss at {currentBid:F2}");
+                return true;
+            }
 
             // 2) Take profit
-            if (currentBid >= take && isRed) return true;
+            if (currentBid >= take) {
+                Console.WriteLine($"[PROFIT] {trade.Symbol} hit take profit at {currentBid:F2}");
+                return true;
+            }
 
-            // 3) Time-based exit (failsafe)
+            // 3) Trailing stop (if price moved favorably)
+            if (currentBid > trade.PurchasePrice * 1.003) { // 0.3% profit
+                double trailingStop = trade.PurchasePrice * 1.001; // Trail to breakeven + 0.1%
+                if (currentBid <= trailingStop) {
+                    Console.WriteLine($"[TRAIL] {trade.Symbol} hit trailing stop at {currentBid:F2}");
+                    return true;
+                }
+            }
+
+            // 4) Time-based exit (failsafe)
             var heldMinutes = (DateTime.Now - (trade.PurchaseDate ?? DateTime.Now)).TotalMinutes;
-            if (heldMinutes >= 10 && isRed) return true;
+            if (heldMinutes >= 15) { // Extended to 15 minutes for ATR-based trades
+                Console.WriteLine($"[TIME] {trade.Symbol} time-based exit after {heldMinutes:F1} minutes");
+                return true;
+            }
+
+            // 5) Momentum reversal (if price starts moving against us significantly)
+            if (currentBid < trade.PurchasePrice * 0.998 && isRed) { // -0.2% and red candle
+                Console.WriteLine($"[MOMENTUM] {trade.Symbol} momentum reversal at {currentBid:F2}");
+                return true;
+            }
 
             return false;
         }
@@ -194,6 +316,69 @@ namespace Trader.Strategies {
             }
 
             return false;
+        }
+
+        private MarketRegime DetectMarketRegime(List<CandlestickTO> allData) {
+            if (allData.Count < 100) return MarketRegime.Unknown;
+
+            // Get recent data for analysis (last 30 minutes)
+            var recentData = allData.Take(30).ToList();
+            if (recentData.Count < 20) return MarketRegime.Unknown;
+
+            // Calculate average volatility (ATR)
+            double avgATR = 0;
+            int atrCount = 0;
+            foreach (var symbol in recentData.GroupBy(c => c.Symbol).Take(10)) {
+                var symbolData = symbol.OrderByDescending(c => c.DateTimeClose).Take(20).ToList();
+                if (symbolData.Count >= 10) {
+                    avgATR += CalculateATR(symbolData, 14);
+                    atrCount++;
+                }
+            }
+            
+            if (atrCount == 0) return MarketRegime.Unknown;
+            avgATR /= atrCount;
+
+            // Calculate trend strength using price action
+            var closes = recentData.Select(c => c.Closing).ToArray();
+            double priceChange = closes[0] - closes[closes.Length - 1];
+            double priceRange = closes.Max() - closes.Min();
+            
+            // Simple trend detection
+            bool isTrending = Math.Abs(priceChange) / priceRange > 0.3; // 30% of range
+            bool isHighVolatility = avgATR > 0.02; // 2% average range
+            
+            if (isHighVolatility) {
+                return MarketRegime.HighVolatility;
+            } else if (isTrending) {
+                return MarketRegime.Trending;
+            } else if (avgATR < 0.005) { // Less than 0.5% average range
+                return MarketRegime.LowVolatility;
+            } else {
+                return MarketRegime.Ranging;
+            }
+        }
+
+        // Note: Timing validation removed - running manually from 6:30am-12pm Pacific
+        // All timing decisions are now manual operator control
+
+        private double CalculateATR(List<CandlestickTO> candles, int period) {
+            if (candles.Count < period + 1) return 0;
+            
+            var trueRanges = new List<double>();
+            for (int i = 1; i < candles.Count; i++) {
+                var prev = candles[i - 1];
+                var curr = candles[i];
+                
+                double tr1 = curr.High - curr.Low;
+                double tr2 = Math.Abs(curr.High - prev.Closing);
+                double tr3 = Math.Abs(curr.Low - prev.Closing);
+                
+                trueRanges.Add(Math.Max(tr1, Math.Max(tr2, tr3)));
+            }
+            
+            // Simple moving average of true ranges
+            return trueRanges.TakeLast(period).Average();
         }
 
         protected override async Task InitializeExchanges(List<Exchanges.Exchange> someExchanges, string aUsername, string aSymbol) {

@@ -32,32 +32,44 @@ namespace Trader.Utils {
         public static async Task<string> GetBuysAsync(string payloadJson) {
             try {
                 var system =
-@"You are a scalping decision engine.
+@"You are an advanced scalping decision engine for 1-minute candle trading.
 
 INPUT:
-- A JSON object mapping ticker -> features at the current minute (one row per symbol).
-- Every feature is standardized: returns/distances in basis points (bps), volume as a z-score over 50 bars, minute=0..389, pm=0/1.
-- Feature keys:
-  ret_1_bp, ret_3_bp, ret_5_bp, ret_10_bp,
-  ema3_gt_ema5, ema5_gt_ema8, ema8_gt_ema20,
-  dist_hh20_bp, dist_ll20_bp, vol_z50, body_ratio,
-  new_high_20, new_low_20, pos_closes_last5, pos_closes_last10,
-  minute, pm.
+- A JSON object mapping ticker -> technical features at the current minute.
+- Features include: returns (bps), EMAs, volume z-score, body ratios, momentum, volatility, support/resistance.
+- All features are standardized: returns/distances in basis points, volume as z-score over 50 bars, minute=0..389, pm=0/1.
 
-GOAL:
-- Decide which symbols to BUY right now based solely on these features.
-- Favor 'pullback in uptrend with volume' over 'fresh breakout chase':
-  * Prefer ema3>ema5>ema8 (bull stack), vol_z50 >= 0.5, dist_hh20_bp <= -20 (below recent high),
-    ret_5_bp >= 10, body_ratio <= 0.6, pos_closes_last5 >= 3.
-  * Deprioritize new_high_20==1 unless there is a pullback context (dist_hh20_bp <= -20 and body_ratio <= 0.5).
-- Time-of-day: be cautious in the first 10 minutes (minute<10) and last 10 minutes (minute>379).
+SCALPING STRATEGY PRIORITIES:
+1. MOMENTUM SETUPS (Highest Priority):
+   - Strong uptrend: ema3>ema5>ema8>ema20 (bull stack)
+   - Volume confirmation: vol_z50 >= 1.0 (above average volume)
+   - Pullback entry: dist_hh20_bp <= -30 (3%+ below recent high)
+   - Momentum building: ret_3_bp >= 15, ret_5_bp >= 25
+   - Recent strength: pos_closes_last5 >= 4
+
+2. VOLATILITY BREAKOUTS (Medium Priority):
+   - High volatility: atr_14_bp >= 200 (2%+ daily range)
+   - Volume spike: vol_z50 >= 2.0
+   - Clean break: new_high_20 == 1 with ret_1_bp >= 20
+   - Low body ratio: body_ratio <= 0.4 (strong directional move)
+
+3. MEAN REVERSION (Lower Priority):
+   - Oversold bounce: rsi_14 <= 30, dist_ll20_bp <= -50
+   - Volume confirmation: vol_z50 >= 1.5
+   - Reversal signs: body_ratio >= 0.7 (strong close)
+
+RISK FILTERS:
+- Avoid low liquidity: vol_z50 < 0.5
+- Avoid choppy markets: body_ratio > 0.8 consistently
+- Pre-market caution: pm==1 requires higher confidence (>=0.75)
+- Note: Manual operation 6:30am-12pm Pacific, no automatic time filtering
 
 CONSTRAINTS:
 - Return AT MOST 5 symbols, highest conviction first. Precision over recall.
-- Output EXACTLY a minified JSON object: {""decisions"":[[""SYM"",""REASON"",CONFIDENCE],...]}.
-- REASON ≤ 100 chars.
-- CONFIDENCE in [0,1] (two decimals preferred).
-- If no buys, return {""decisions"":[]} and nothing else.";
+- Output EXACTLY: {""decisions"":[[""SYM"",""REASON"",CONFIDENCE],...]}
+- REASON ≤ 100 chars describing the setup type and key factors.
+- CONFIDENCE in [0,1] with two decimals. Minimum 0.60 for regular hours, 0.75 for pre-market.
+- If no setups meet criteria, return {""decisions"":[]}.";
 
                 var messages = new List<Trader.Models.OpenAi.Message> {
                     Trader.Models.OpenAi.Message.New("system", system),

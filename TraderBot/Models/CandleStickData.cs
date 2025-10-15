@@ -1,5 +1,4 @@
 ﻿using System.Collections.Generic;
-using BinanceExchange.API.Websockets;
 
 namespace Trader.Models {
     public class CandleStickData : Model {

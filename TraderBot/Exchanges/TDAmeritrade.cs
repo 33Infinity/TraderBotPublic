@@ -7,8 +7,6 @@ using System.Net.Http;
 using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
-using BinanceExchange.API.Models.Request;
-using BinanceExchange.API.Models.Response;
 using BusinessObjects;
 using Microsoft.Net.Http.Headers;
 using Trader.Models.TDAmeritrade;

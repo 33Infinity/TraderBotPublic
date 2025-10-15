@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <TargetFramework>net6.0</TargetFramework>
+    <TargetFramework>net8.0</TargetFramework>
 	<GenerateAssemblyInfo>false</GenerateAssemblyInfo>
     <GenerateTargetFrameworkAttribute>false</GenerateTargetFrameworkAttribute>  
   </PropertyGroup>
@@ -14,6 +14,7 @@
   <ItemGroup>
     <PackageReference Include="Alpaca.Markets" Version="7.0.1" />
     <PackageReference Include="IF.TDAmeritrade-csharp" Version="0.1.0" />
+    <PackageReference Include="MSTest.TestFramework" Version="4.0.1" />
     <PackageReference Include="sqlite-net-pcl" Version="1.7.335" />
     <PackageReference Include="SQLiteNetExtensions" Version="2.1.0" />
     <PackageReference Include="TDAmeritradeApi.Client" Version="1.2.8" />
@@ -22,7 +23,6 @@
 
   <ItemGroup>
     <ProjectReference Include="..\DataLayer\BusinessObjects\BusinessObjects.csproj" />
-    <ProjectReference Include="..\ThirdPartyDepends\BinanceExchange.API\BinanceExchange.API.csproj" />
     <ProjectReference Include="..\Utilities\Utilities\Utilities.csproj" />
   </ItemGroup>
 

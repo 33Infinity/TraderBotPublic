@@ -62,11 +62,6 @@ namespace Trader {
             //HistoricalSimulator.Run();
         }
 
-        private static async void ProcessBandwagonStrategy(string aSymbol) {
-            var bandwagonStrategy = new Bandwagon();
-            await bandwagonStrategy.Start(ADMINUSERNAME, aSymbol);
-        }
-
         private static async Task InitializeExchanges(List<Exchange> someExchanges, string aSymbol) => someExchanges.Add(await Trader.Exchanges.CharlesSchwab.AuthenticateNew(ADMINUSERNAME));
     }
 }
