@@ -55,7 +55,7 @@ namespace Trader.Strategies {
             var tradeDao = new TradeDAO();
             
             // Get all candles (newest first from database)
-            var allDataRaw = candlestickDao.GetAllOrderedByInsert("DESC", EXCHANGE_NAME);
+            var allDataRaw = candlestickDao.GetAllOrderedByInsert("DESC", EXCHANGE_NAME, 2);
             
             // CRITICAL: Sort by DateTimeOpen ascending for proper chronological order
             // This ensures oldest candles come first, newest last for technical analysis

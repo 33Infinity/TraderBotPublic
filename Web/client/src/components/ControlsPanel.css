@@ -1,0 +1,47 @@
+.controls {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  align-items: end;
+}
+
+.control {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.control label {
+  font-size: 0.85rem;
+  color: var(--muted-foreground);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.control select,
+.control input {
+  background: var(--surface);
+  color: var(--foreground);
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  padding: 0.6rem 0.75rem;
+  font-size: 0.95rem;
+  font-family: inherit;
+  transition: border 0.2s ease;
+}
+
+.control select:focus,
+.control input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.control__ema {
+  position: relative;
+}
+
+.control__hint {
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
+}
+

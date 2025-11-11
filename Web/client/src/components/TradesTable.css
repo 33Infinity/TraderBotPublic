@@ -1,0 +1,50 @@
+.trades-card {
+  background: var(--surface-elevated);
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  padding: 1rem;
+  overflow-x: auto;
+}
+
+.trades-card table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.trades-card th,
+.trades-card td {
+  padding: 0.5rem 0.75rem;
+  text-align: left;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+}
+
+.trades-card tbody tr:hover {
+  background: rgba(148, 163, 184, 0.12);
+}
+
+.badge {
+  display: inline-block;
+  padding: 0.1rem 0.6rem;
+  border-radius: 999px;
+  font-weight: 600;
+}
+
+.badge--long {
+  background: rgba(34, 197, 94, 0.15);
+  color: #22c55e;
+}
+
+.badge--short {
+  background: rgba(239, 68, 68, 0.15);
+  color: #ef4444;
+}
+
+.trades-card--error {
+  color: #f87171;
+}
+
+.trades-card--empty {
+  color: var(--muted-foreground);
+}
+

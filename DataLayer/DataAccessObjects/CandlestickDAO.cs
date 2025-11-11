@@ -72,7 +72,7 @@ namespace DataAccessObjects {
             return candlestickTOs;
         }
 
-        public List<CandlestickTO> GetAllOrderedByInsert(string aDirection, string anExchange) {
+        public List<CandlestickTO> GetAllOrderedByInsert(string aDirection, string anExchange, int anHourOffset) {
             string query = @"
                 SELECT
                     [RowId],
@@ -90,7 +90,7 @@ namespace DataAccessObjects {
                     [Ask],
                     [NumberOfTrades],
                     [TakerBuyBaseAssetVolume]
-                FROM [Trader].[dbo].[Candlestick] " + $" where exchange = '{anExchange}'" +
+                FROM [Trader].[dbo].[Candlestick] " + $" where exchange = '{anExchange}' AND [DateTimeInsert] >= DATEADD(HOUR, -{anHourOffset}, GETDATE())" +
                 @" ORDER BY DateTimeInsert " + aDirection + ";";
 
             var candlestickTOs = new List<CandlestickTO>();

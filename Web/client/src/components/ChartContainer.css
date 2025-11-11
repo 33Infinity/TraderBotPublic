@@ -1,0 +1,39 @@
+.chart-card {
+  position: relative;
+  background: var(--surface-elevated);
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  padding: 0.5rem;
+  min-height: 500px;
+  overflow: hidden;
+}
+
+.chart-container {
+  position: relative;
+  width: 100%;
+  height: calc(100% - 1rem);
+  min-height: 480px;
+}
+
+.chart-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(15, 23, 42, 0.65);
+  z-index: 2;
+  font-size: 1.1rem;
+  color: var(--foreground);
+}
+
+.chart-placeholder {
+  display: grid;
+  place-items: center;
+  background: var(--surface);
+  border-radius: 1rem;
+  border: 1px dashed var(--border);
+  min-height: 400px;
+  color: var(--muted-foreground);
+}
+

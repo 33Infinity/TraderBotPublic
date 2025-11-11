@@ -19,8 +19,8 @@ namespace DataManager {
         //private const bool Stocks
 
         private static void Main(string[] args) {
-            GetData();
-            //GetForexData();
+            //GetData();
+            GetForexData();
             while (true) {
             //    //FillInGaps();
             //    //CleanUpHistoricalData();

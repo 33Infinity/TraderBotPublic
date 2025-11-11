@@ -30,3 +30,5 @@ echo - IndicatorValidationTests: Validation with known values
 echo - FeatureRequestBuilder integration tests
 echo.
 pause
+
+

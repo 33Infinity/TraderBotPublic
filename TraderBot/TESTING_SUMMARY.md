@@ -162,3 +162,5 @@ Assert.IsTrue(atr > 0.4);
 - ✅ **Documentation**: Clear understanding of what each indicator does
 
 This testing suite ensures that your enhanced scalping strategy operates with accurate, validated technical indicators, giving you confidence in the AI's decision-making process.
+
+

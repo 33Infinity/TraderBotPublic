@@ -10,120 +10,263 @@ using Utilities;
 
 namespace Trader.Strategies {
     public class ForexScalping : Strategy {
-        private const double RISK_PER_TRADE_USD = 100; // Position sizing based on $100 risk
-        private const int EMA_PERIOD = 21;
-        private const int LOOKBACK_HIGH = 3; // Breakout above past 3 candles
-        private const double TAKE_PROFIT_PIPS = 10;
-        private const double STOP_LOSS_PIPS = 5;
-        private const string EXCHANGE_NAME = "Oanda";
+        private const string ExchangeName = "Oanda";
 
-        private List<string> _activeTrades;
-        private readonly Dictionary<string, DateTime> _entryTimestamps = new();
+        private const int MinCandles = 40;
+        private const int ShortMaPeriod = 8;
+        private const int LongMaPeriod = 21;
+        private const int MomentumLookback = 3;
+        private const double StopLossFloor = 0.0004;
+        private const double TakeProfitFactor = 2.0;
+        private const double PositionUnits = 10000;
+        private static readonly TimeSpan MaxHoldTime = TimeSpan.FromMinutes(20);
+
+        // symbol → min ATR filter (1-min ATR(14))
+        private readonly Dictionary<string, double> _minAtrBySymbol = new() {
+        { "EUR_USD", 0.00030 },
+        { "GBP_USD", 0.00045 },
+        { "AUD_USD", 0.00035 },
+        { "USD_CAD", 0.00035 },
+        { "USD_JPY", 0.03   },   // note JPY quoted to 2 decimals (≈3 pips)
+        { "GBP_JPY", 0.00080 }
+    };
+
+        private readonly object _sync = new();
+        private PositionInfo _openPosition;
         private OandaExchange _oanda;
+        private TradeDAO _tradeDao;
+
+        private sealed class PositionInfo {
+            public double EntryPrice { get; init; }
+            public double StopLoss { get; set; }
+            public double TakeProfit { get; set; }
+            public double Units { get; init; }
+            public DateTime EnteredAt { get; init; }
+            public TradeTO Trade { get; init; }
+            public string Symbol { get; init; }
+        }
 
         public override Task Start(string aUsername, string aSymbol) {
-            _activeTrades = new List<string>();
             _oanda = new Trader.Exchanges.OandaExchange();
+            _tradeDao = new TradeDAO();
+
+            Console.WriteLine("[FOREX] Starting multi-pair scalping strategy");
+            Console.WriteLine("[FOREX] Strategy: SMA trend-follow with momentum & ATR filters");
+
+            // run continuously for all supported pairs
             while (true) {
-                try {
-                    Run();
-                    ThreadingUtil.WaitXSeconds(30);
-                }
-                catch (Exception ex) {
-                    Console.WriteLine("[ERROR] " + ex);
-                    ThreadingUtil.WaitXSeconds(5);
-                }
+                foreach (var symbol in _minAtrBySymbol.Keys)
+                    try {
+                        Run(symbol);
+                    }
+                    catch (Exception ex) {
+                        Console.WriteLine($"[ERROR] {symbol}: {ex.Message}");
+                    }
+
+                ThreadingUtil.WaitXSeconds(30);
             }
         }
 
-        private void Run() {
-            var dao = new CandlestickDAO();
-            var tradeDao = new TradeDAO();
-            var allData = dao.GetAllOrderedByInsert("DESC", EXCHANGE_NAME);
+        private void Run(string symbol) {
+            var candlestickDao = new CandlestickDAO();
+            var data = candlestickDao
+                .GetAllOrderedByInsert("DESC", ExchangeName, 2)
+                .Where(c => c.Symbol == symbol)
+                .OrderBy(c => c.DateTimeOpen)
+                .ToList();
 
-            var grouped = allData.GroupBy(c => c.Symbol)
-                                 .ToDictionary(g => g.Key, g => g.OrderByDescending(c => c.DateTimeOpen).ToList());
+            if (data.Count < MinCandles) {
+                Console.WriteLine($"[FOREX] {symbol}: insufficient data {data.Count}/{MinCandles}");
+                return;
+            }
 
-            foreach (var (symbol, candles) in grouped) {
-                if (candles.Count < 30) continue;
+            var recent = data.TakeLast(MinCandles).ToList();
 
-                if (!_activeTrades.Contains(symbol)) {
-                    var topCandles = candles.Take(30).ToList();
-                    if (ShouldBuy(symbol, topCandles, out double stopLoss, out double takeProfit, out double entryPrice)) {
-                        var units = RISK_PER_TRADE_USD / (entryPrice - stopLoss);
+            lock (_sync) {
+                EnsureOpenPositionState(symbol);
 
-                        var trade = TradeTO.New(
-                            EXCHANGE_NAME, symbol,
-                            stopLoss, takeProfit, entryPrice,
-                            0, "OPEN", 0, symbol, candles[0].Volume,
-                            candles.Sum(c => c.Volume),
-                            0, 0, 0, 0,
-                            entryPrice, entryPrice,
-                            0, 0, 0,
-                            units, DateTime.Now, entryPrice, 0, "", 0
-                        );
-
-                        tradeDao.Insert(trade);
-                        _activeTrades.Add(symbol);
-                        _entryTimestamps[symbol] = DateTime.Now;
-                    }
-                }
-                else {
-                    var trade = tradeDao.GetByExchangeStatusSymbol(EXCHANGE_NAME, "OPEN", symbol);
-                    var now = candles[0].Closing;
-
-
-                    if (now >= trade.TakeProfit || now <= trade.StopLoss || (DateTime.Now - trade.PurchaseDate)?.TotalMinutes > 20) {
-                        var tradeResponse = _oanda.ExecuteTradeAsync(symbol, 1000, false).Result;
-
-                        if (tradeResponse == null) {
-                            Console.WriteLine($"[FAILED] Trade not executed for {symbol}");
-                        }
-                        else {
-
-                            trade.Status = "CLOSED";
-                            trade.DateClosed = DateTime.Now;
-                            trade.SellPrice = now;
-                            trade.Profit = (now - trade.PurchasePrice) * trade.Shares;
-                            tradeDao.Update(trade);
-
-                            _activeTrades.Remove(symbol);
-                            Console.WriteLine($"[SELL] {symbol} at {now:F5} (Profit: {trade.Profit:F2})");
-                        }
-                    }
-                }
+                if (_openPosition == null)
+                    TryEnterLong(symbol, recent);
+                else if (_openPosition.Symbol == symbol)
+                    ManageOpenPosition(symbol, recent);
             }
         }
 
-        private bool ShouldBuy(string symbol, List<CandlestickTO> candles, out double stopLoss, out double takeProfit, out double entryPrice) {
-            stopLoss = takeProfit = entryPrice = 0;
+        private void EnsureOpenPositionState(string symbol) {
+            if (_openPosition != null && _openPosition.Symbol == symbol) return;
 
+            var trade = _tradeDao.GetByExchangeStatusSymbol(ExchangeName, "OPEN", symbol);
+            if (trade == null) return;
 
-            var last = candles[0];
-            // Set entry and risk/reward
-            entryPrice = last.Closing;
-            double pip = GetPipValue(symbol);
-            stopLoss = entryPrice - STOP_LOSS_PIPS * pip;
-            takeProfit = entryPrice + TAKE_PROFIT_PIPS * pip;
+            _openPosition = new PositionInfo {
+                EntryPrice = trade.PurchasePrice,
+                StopLoss = trade.StopLoss,
+                TakeProfit = trade.TakeProfit,
+                Units = trade.Shares,
+                EnteredAt = trade.PurchaseDate ?? DateTime.UtcNow,
+                Trade = trade,
+                Symbol = symbol
+            };
 
-            var tradeResponse = _oanda.ExecuteTradeAsync(symbol, 1000, true).Result;
+            Console.WriteLine($"[FOREX] {symbol}: resumed position at {_openPosition.EntryPrice:F5}");
+        }
 
-            if (tradeResponse == null) {
-                Console.WriteLine($"[FAILED] Buy trade not executed for {symbol}");
-                return false;
+        private void TryEnterLong(string symbol, List<CandlestickTO> candles) {
+            var closes = candles.Select(x => x.Closing).ToArray();
+            var shortMa = SimpleMovingAverage(closes, ShortMaPeriod);
+            var longMa = SimpleMovingAverage(closes, LongMaPeriod);
+            var atr = AverageTrueRange(candles, 14);
+
+            var minAtr = _minAtrBySymbol.TryGetValue(symbol, out var val) ? val : 0.0003;
+            if (atr < minAtr) {
+                Console.WriteLine($"[FOREX] {symbol}: ATR {atr:F6} < {minAtr:F6}, skipping (low volatility)");
+                return;
             }
 
-            Console.WriteLine($"[BUY] {symbol} @ {entryPrice:F5}");
+            if (!TrendIsBullish(shortMa, longMa)) return;
+            if (!MomentumIsPositive(closes)) return;
+            if (!RecentPullbackResolved(closes, shortMa)) return;
+
+            var currentPrice = closes[^1];
+            var stopDistance = Math.Max(atr * 1.2, StopLossFloor);
+            var stopLoss = currentPrice - stopDistance;
+            var takeProfit = currentPrice + stopDistance * TakeProfitFactor;
+
+            ExecuteBuyOrder(symbol, currentPrice, stopLoss, takeProfit);
+        }
+
+        private void ExecuteBuyOrder(string symbol, double entryPrice, double stopLoss, double takeProfit) {
+            try {
+                var tradeResponse = _oanda.ExecuteTradeAsync(symbol, PositionUnits, true).Result;
+                if (tradeResponse == null) {
+                    Console.WriteLine($"[FOREX] {symbol}: order rejected");
+                    return;
+                }
+
+                var fill = tradeResponse.orderFillTransaction;
+                var executedPrice = ParseDouble(fill?.price, entryPrice);
+                var executedUnits = Math.Abs(ParseDouble(fill?.units, PositionUnits));
+                var now = DateTime.UtcNow;
+
+                var trade = TradeTO.New(
+                    ExchangeName, symbol,
+                    stopLoss, takeProfit, executedPrice, 0, "OPEN", 0, symbol, 0,
+                    0, 0, 0, 0, 0,
+                    executedPrice, executedPrice, 0, 0, 0,
+                    executedUnits, now, executedPrice, 0,
+                    "SMA trend follow", 0.70
+                );
+
+                _tradeDao.Insert(trade);
+
+                _openPosition = new PositionInfo {
+                    EntryPrice = executedPrice,
+                    StopLoss = stopLoss,
+                    TakeProfit = takeProfit,
+                    Units = executedUnits,
+                    EnteredAt = now,
+                    Trade = trade,
+                    Symbol = symbol
+                };
+
+                Console.WriteLine($"[FOREX] LONG {symbol} @ {executedPrice:F5} | SL {stopLoss:F5} | TP {takeProfit:F5}");
+            }
+            catch (Exception ex) {
+                Console.WriteLine($"[ERROR] {symbol} ExecuteBuyOrder: {ex.Message}");
+            }
+        }
+
+        private void ManageOpenPosition(string symbol, List<CandlestickTO> candles) {
+            if (_openPosition == null || _openPosition.Symbol != symbol) return;
+
+            var currentPrice = candles.Last().Closing;
+            var atr = AverageTrueRange(candles, 14);
+            var trade = _openPosition.Trade;
+
+            if (currentPrice > _openPosition.EntryPrice + atr) {
+                var trailingStop = currentPrice - Math.Max(atr * 0.8, StopLossFloor);
+                if (trailingStop > _openPosition.StopLoss) {
+                    _openPosition.StopLoss = trailingStop;
+                    if (trade != null) {
+                        trade.StopLoss = trailingStop;
+                        _tradeDao.Update(trade);
+                    }
+                    Console.WriteLine($"[FOREX] {symbol}: trailing stop -> {_openPosition.StopLoss:F5}");
+                }
+            }
+
+            if (currentPrice <= _openPosition.StopLoss) { ExitPosition(symbol, currentPrice, "STOP"); return; }
+            if (currentPrice >= _openPosition.TakeProfit) { ExitPosition(symbol, currentPrice, "TARGET"); return; }
+            if (DateTime.UtcNow - _openPosition.EnteredAt >= MaxHoldTime)
+                ExitPosition(symbol, currentPrice, "TIME");
+        }
+
+        private void ExitPosition(string symbol, double price, string reason) {
+            try {
+                var trade = _openPosition.Trade;
+                var response = _oanda.ExecuteTradeAsync(symbol, _openPosition.Units, false).Result;
+                var fill = response?.orderFillTransaction;
+                var executedPrice = ParseDouble(fill?.price, price);
+                var profit = (executedPrice - _openPosition.EntryPrice) * _openPosition.Units;
+                var profitPips = (executedPrice - _openPosition.EntryPrice) * 10000;
+
+                if (trade != null) {
+                    trade.Status = "CLOSED";
+                    trade.DateClosed = DateTime.UtcNow;
+                    trade.SellPrice = executedPrice;
+                    trade.QuoteSellPrice = executedPrice;
+                    trade.Profit = profit;
+                    trade.StopLoss = _openPosition.StopLoss;
+                    trade.TakeProfit = _openPosition.TakeProfit;
+                    _tradeDao.Update(trade);
+                }
+
+                Console.WriteLine($"[FOREX] EXIT {symbol} @ {executedPrice:F5} ({reason}) | Δ {profitPips:F1} pips");
+                _openPosition = null;
+            }
+            catch (Exception ex) {
+                Console.WriteLine($"[ERROR] {symbol} ExitPosition: {ex.Message}");
+            }
+        }
+
+        private static bool TrendIsBullish(double shortMa, double longMa) => shortMa > longMa;
+
+        private static bool MomentumIsPositive(double[] closes) {
+            if (closes.Length < MomentumLookback + 1) return false;
+            for (int i = closes.Length - MomentumLookback; i < closes.Length; i++)
+                if (closes[i] <= closes[i - 1]) return false;
             return true;
         }
 
-
-        private double GetPipValue(string symbol) {
-            return symbol.EndsWith("JPY") ? 0.01 : 0.0001;
+        private static bool RecentPullbackResolved(double[] closes, double shortMa) {
+            if (closes.Length < 5) return false;
+            var last = closes[^1];
+            var prev = closes[^2];
+            return prev < shortMa && last > shortMa;
         }
+
+        private static double SimpleMovingAverage(double[] series, int period) =>
+            series.Length < period ? series.Last() : series.TakeLast(period).Average();
+
+        private static double AverageTrueRange(List<CandlestickTO> candles, int period) {
+            if (candles.Count < period + 1) return 0;
+            var trs = new List<double>();
+            for (int i = 1; i < candles.Count; i++) {
+                var prev = candles[i - 1];
+                var curr = candles[i];
+                var tr = Math.Max(curr.High - curr.Low,
+                    Math.Max(Math.Abs(curr.High - prev.Closing), Math.Abs(curr.Low - prev.Closing)));
+                trs.Add(tr);
+            }
+            return trs.TakeLast(period).Average();
+        }
+
+        private static double ParseDouble(string value, double fallback) =>
+            double.TryParse(value, out var parsed) ? parsed : fallback;
 
         protected override async Task InitializeExchanges(List<Exchanges.Exchange> someExchanges, string aUsername, string aSymbol) {
-            someExchanges.Add(await Exchanges.CharlesSchwab.AuthenticateNew(aUsername));
+            someExchanges.Add(await Exchanges.OandaExchange.AuthenticateNew(aUsername));
         }
     }
+
 }

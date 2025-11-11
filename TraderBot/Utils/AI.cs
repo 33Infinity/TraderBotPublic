@@ -38,6 +38,8 @@ INPUT:
 - A JSON object mapping ticker -> technical features at the current minute.
 - Features include: returns (bps), EMAs, volume z-score, body ratios, momentum, volatility, support/resistance.
 - All features are standardized: returns/distances in basis points, volume as z-score over 50 bars, minute=0..389, pm=0/1.
+- IMPORTANT: All features calculated from 50 candles in chronological order (oldest first, newest last)
+- Current minute features represent the most recent completed candle
 
 SCALPING STRATEGY PRIORITIES:
 1. MOMENTUM SETUPS (Highest Priority):
@@ -171,6 +173,88 @@ CONSTRAINTS:
             catch (Exception ex) {
                 Debug.WriteLine($"gen ai exception: {ex.Message}");
                 return "[]";
+            }
+        }
+
+        /// <summary>
+        /// AI decision engine specifically for forex trading
+        /// </summary>
+        public static async Task<string> GetForexBuysAsync(string featuresJson) {
+            try {
+                var system = 
+@"You are a forex scalping decision engine for EUR/USD trading.
+
+INPUT:
+- Technical features for EUR/USD including: EMAs, RSI, ATR, trend strength, support/resistance, momentum
+- All features are calculated from 50 candles in chronological order (oldest first, newest last)
+- CurrentPrice represents the most recent candle close
+- All momentum/trend calculations use proper chronological sequence
+
+FOREX SCALPING STRATEGY:
+1. TREND FOLLOWING (Highest Priority):
+   - Strong uptrend: PriceAboveEMA20=true, PriceAboveEMA50=true, EMA20AboveEMA50=true
+   - Momentum confirmation: Momentum5 > 0.0005, Momentum10 > 0.001
+   - Not overbought: RSINotOverbought=true (RSI < 70)
+   - Trend strength: TrendStrength > 0.001
+
+2. MEAN REVERSION (Medium Priority):
+   - Oversold bounce: RSINotOversold=false (RSI < 30), DistanceToSupport < 0.001
+   - Volume confirmation: RecentVolume > AverageVolume * 1.2
+   - Reversal momentum: Momentum5 > 0.0003
+
+3. BREAKOUT (Lower Priority):
+   - Near resistance: DistanceToResistance < 0.0005
+   - High volatility: VolatilityRatio > 1.5
+   - Volume spike: RecentVolume > AverageVolume * 1.5
+
+RISK FILTERS:
+- Avoid low volatility: ATR < 0.0005
+- Avoid ranging markets: TrendStrength between -0.0005 and 0.0005
+- Ensure sufficient momentum: Momentum5 > 0.0002
+
+CONSTRAINTS:
+- Return EXACTLY: {""action"":""BUY"",""confidence"":0.75,""reason"":""Brief reason""} or {""action"":""HOLD"",""confidence"":0.50,""reason"":""Brief reason""}
+- Confidence: 0.50-1.00 (minimum 0.65 for BUY)
+- Reason: ≤ 50 chars describing the setup
+- Only recommend BUY for high-probability setups";
+
+                var messages = new List<Trader.Models.OpenAi.Message> {
+                    Trader.Models.OpenAi.Message.New("system", system),
+                    Trader.Models.OpenAi.Message.New("user", featuresJson)
+                };
+
+                var completionRequest = Trader.Models.OpenAi.Requests.Completion.New("gpt-4o-mini", messages);
+                completionRequest.MaxTokens = 100; // Keep response short
+
+                var url = $"{Globals.OPEN_AI_URL}/chat/completions";
+                var body = completionRequest.ToJsonString();
+
+                var json = await Trader.Network.Requests.Request.PostWithAuth(
+                    url, body, Globals.OPEN_AI_API_KEY, "application/json");
+
+                var completionResponse = json.DeserializeObjectFromString<Trader.Models.OpenAi.Responses.Completion>();
+                var raw = completionResponse?.Choices?[0]?.Message?.Content;
+                
+                if (string.IsNullOrWhiteSpace(raw)) {
+                    return JsonConvert.SerializeObject(new { action = "HOLD", confidence = 0.50, reason = "No AI response" });
+                }
+
+                // Clean up the response
+                raw = raw.Trim().Replace("```json", "").Replace("```", "").Trim();
+                
+                try {
+                    // Validate JSON structure
+                    var decision = JsonConvert.DeserializeObject<dynamic>(raw);
+                    return raw;
+                }
+                catch {
+                    // Return safe default if JSON is invalid
+                    return JsonConvert.SerializeObject(new { action = "HOLD", confidence = 0.50, reason = "Invalid AI response" });
+                }
+            }
+            catch (Exception ex) {
+                Debug.WriteLine($"Forex AI exception: {ex.Message}");
+                return JsonConvert.SerializeObject(new { action = "HOLD", confidence = 0.50, reason = "AI error" });
             }
         }
     }
