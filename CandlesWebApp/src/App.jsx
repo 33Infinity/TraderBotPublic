@@ -12,6 +12,11 @@ function App() {
   const [error, setError] = useState(null)
   const [lastRefresh, setLastRefresh] = useState(null)
   const [viewMode, setViewMode] = useState('chart') // 'chart' or 'table'
+  const [movingAverages, setMovingAverages] = useState([
+    { enabled: false, period: 5 },
+    { enabled: false, period: 10 },
+    { enabled: false, period: 20 }
+  ])
 
   const fetchCandles = async () => {
     if (!exchange || !symbol) {
@@ -192,11 +197,53 @@ function App() {
           </div>
 
           {viewMode === 'chart' && (
-            <CandlestickChart 
-              candles={candles} 
-              exchange={exchange} 
-              symbol={symbol} 
-            />
+            <>
+              <div className="ma-controls">
+                <label className="ma-label">Moving Averages:</label>
+                {movingAverages.map((ma, index) => (
+                  <div key={index} className="ma-control-item">
+                    <input
+                      type="checkbox"
+                      checked={ma.enabled}
+                      onChange={(e) => {
+                        const updated = [...movingAverages]
+                        updated[index].enabled = e.target.checked
+                        setMovingAverages(updated)
+                      }}
+                      className="ma-checkbox"
+                    />
+                    <label className="ma-period-label">MA</label>
+                    <select
+                      value={ma.period}
+                      onChange={(e) => {
+                        const updated = [...movingAverages]
+                        updated[index].period = parseInt(e.target.value)
+                        setMovingAverages(updated)
+                      }}
+                      className="ma-select"
+                      disabled={!ma.enabled}
+                    >
+                      <option value={3}>3</option>
+                      <option value={5}>5</option>
+                      <option value={8}>8</option>
+                      <option value={10}>10</option>
+                      <option value={13}>13</option>
+                      <option value={20}>20</option>
+                      <option value={21}>21</option>
+                      <option value={50}>50</option>
+                      <option value={100}>100</option>
+                      <option value={200}>200</option>
+                    </select>
+                  </div>
+                ))}
+              </div>
+              <CandlestickChart 
+                candles={candles} 
+                exchange={exchange} 
+                symbol={symbol}
+                movingAverages={movingAverages}
+              />
+            </>
           )}
 
           {viewMode === 'table' && (

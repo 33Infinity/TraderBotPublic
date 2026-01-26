@@ -2,11 +2,12 @@ import React, { useEffect, useRef } from 'react'
 import { createChart, ColorType } from 'lightweight-charts'
 import './CandlestickChart.css'
 
-function CandlestickChart({ candles, exchange, symbol }) {
+function CandlestickChart({ candles, exchange, symbol, movingAverages = [] }) {
   const chartContainerRef = useRef()
   const chartRef = useRef()
   const candlestickSeriesRef = useRef()
   const volumeSeriesRef = useRef()
+  const maSeriesRefs = useRef([])
 
   useEffect(() => {
     if (!chartContainerRef.current || !candles || candles.length === 0) {
@@ -234,6 +235,63 @@ function CandlestickChart({ candles, exchange, symbol }) {
       }
     }
 
+    // Calculate and add moving averages
+    const calculateMovingAverage = (data, period) => {
+      if (data.length < period) return []
+      
+      const maData = []
+      for (let i = period - 1; i < data.length; i++) {
+        let sum = 0
+        for (let j = i - period + 1; j <= i; j++) {
+          sum += data[j].close
+        }
+        const average = sum / period
+        maData.push({
+          time: data[i].time,
+          value: average
+        })
+      }
+      return maData
+    }
+
+    // Remove existing MA series
+    maSeriesRefs.current.forEach(series => {
+      if (series) {
+        try {
+          chart.removeSeries(series)
+        } catch (error) {
+          console.warn('Error removing MA series:', error)
+        }
+      }
+    })
+    maSeriesRefs.current = []
+
+    // Add moving average series
+    const maColors = ['#ff9800', '#9c27b0', '#00bcd4'] // Orange, Purple, Cyan
+    movingAverages.forEach((ma, index) => {
+      if (ma.enabled && ma.period > 0) {
+        const maData = calculateMovingAverage(candlestickData, ma.period)
+        if (maData.length > 0) {
+          try {
+            const maSeries = chart.addLineSeries({
+              color: maColors[index % maColors.length],
+              lineWidth: 2,
+              title: `MA${ma.period}`,
+              priceFormat: {
+                type: 'price',
+                precision: 8,
+                minMove: 0.00000001,
+              },
+            })
+            maSeries.setData(maData)
+            maSeriesRefs.current.push(maSeries)
+          } catch (error) {
+            console.error(`Error adding MA${ma.period}:`, error)
+          }
+        }
+      }
+    })
+
     // Set data only if we have valid data
     if (candlestickData.length > 0 && volumeData.length > 0) {
       try {
@@ -346,6 +404,18 @@ function CandlestickChart({ candles, exchange, symbol }) {
         tooltip.remove()
       }
       
+      // Clean up MA series
+      maSeriesRefs.current.forEach(series => {
+        if (series && chartRef.current) {
+          try {
+            chartRef.current.removeSeries(series)
+          } catch (error) {
+            console.warn('Error removing MA series in cleanup:', error)
+          }
+        }
+      })
+      maSeriesRefs.current = []
+      
       if (chartRef.current) {
         try {
           chartRef.current.remove()
@@ -358,7 +428,7 @@ function CandlestickChart({ candles, exchange, symbol }) {
         volumeSeriesRef.current = null
       }
     }
-  }, [candles])
+  }, [candles, movingAverages])
 
   if (candles.length === 0) {
     return (
