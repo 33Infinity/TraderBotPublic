@@ -94,9 +94,9 @@ function CandlestickChart({ candles, exchange, symbol }) {
     })
     candlestickSeriesRef.current = candlestickSeries
 
-    // Add volume series
+    // Add volume series - positioned below candles
     const volumeSeries = chart.addHistogramSeries({
-      color: '#26a69a',
+      color: '#3b82f6', // Blue color
       priceFormat: {
         type: 'volume',
       },
@@ -211,8 +211,8 @@ function CandlestickChart({ candles, exchange, symbol }) {
         time: timestamp,
         value: parseFloat(candle.volume || candle.Volume) || 0,
         color: closing >= opening 
-          ? 'rgba(38, 166, 154, 0.5)' 
-          : 'rgba(239, 83, 80, 0.5)',
+          ? 'rgba(59, 130, 246, 0.5)' // Blue for bullish
+          : 'rgba(59, 130, 246, 0.3)', // Lighter blue for bearish
       }
     }).filter(item => item !== null && !isNaN(item.time) && item.time > 0)
 
@@ -250,6 +250,79 @@ function CandlestickChart({ candles, exchange, symbol }) {
       return
     }
 
+    // Add crosshair tooltip
+    chart.subscribeCrosshairMove((param) => {
+      if (param.point === undefined || !param.time || param.point.x < 0 || param.point.x > chartContainerRef.current.clientWidth ||
+          param.point.y < 0 || param.point.y > chartContainerRef.current.clientHeight) {
+        // Hide tooltip when mouse is outside chart
+        return
+      }
+
+      const candleData = param.seriesData.get(candlestickSeries)
+      const volumeDataPoint = param.seriesData.get(volumeSeries)
+      
+      if (candleData) {
+        // Find the corresponding candle from our data
+        const timestamp = param.time
+        const candle = sortedCandles.find(c => {
+          const candleTime = parseDate(c.dateTimeOpen || c.DateTimeOpen)
+          return candleTime && Math.abs(candleTime.getTime() / 1000 - timestamp) < 1
+        })
+
+        if (candle) {
+          // Create or update tooltip
+          let tooltip = document.getElementById('chart-tooltip')
+          if (!tooltip) {
+            tooltip = document.createElement('div')
+            tooltip.id = 'chart-tooltip'
+            tooltip.style.cssText = `
+              position: absolute;
+              background: rgba(30, 30, 30, 0.95);
+              color: #d1d5db;
+              padding: 10px;
+              border-radius: 5px;
+              font-size: 12px;
+              pointer-events: none;
+              z-index: 1000;
+              border: 1px solid #485056;
+              box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+            `
+            document.body.appendChild(tooltip)
+          }
+
+          const date = parseDate(candle.dateTimeOpen || candle.DateTimeOpen)
+          const dateStr = date ? date.toLocaleString() : 'N/A'
+          const open = parseFloat(candle.opening || candle.Opening).toFixed(8)
+          const high = parseFloat(candle.high || candle.High).toFixed(8)
+          const low = parseFloat(candle.low || candle.Low).toFixed(8)
+          const close = parseFloat(candle.closing || candle.Closing).toFixed(8)
+          const volume = parseFloat(candle.volume || candle.Volume).toLocaleString()
+
+          tooltip.innerHTML = `
+            <div style="font-weight: 600; margin-bottom: 5px; color: #fff;">${candle.exchange || candle.Exchange} - ${candle.symbol || candle.Symbol}</div>
+            <div style="margin-bottom: 3px;">Time: ${dateStr}</div>
+            <div style="margin-bottom: 3px;">Open: <span style="color: #d1d5db;">${open}</span></div>
+            <div style="margin-bottom: 3px;">High: <span style="color: #26a69a;">${high}</span></div>
+            <div style="margin-bottom: 3px;">Low: <span style="color: #ef5350;">${low}</span></div>
+            <div style="margin-bottom: 3px;">Close: <span style="color: #d1d5db;">${close}</span></div>
+            <div>Volume: <span style="color: #3b82f6;">${volume}</span></div>
+          `
+
+          // Position tooltip near cursor
+          const rect = chartContainerRef.current.getBoundingClientRect()
+          tooltip.style.left = (param.point.x + rect.left + 10) + 'px'
+          tooltip.style.top = (param.point.y + rect.top - 10) + 'px'
+          tooltip.style.display = 'block'
+        }
+      } else {
+        // Hide tooltip when not over a candle
+        const tooltip = document.getElementById('chart-tooltip')
+        if (tooltip) {
+          tooltip.style.display = 'none'
+        }
+      }
+    })
+
     // Fit content
     chart.timeScale().fitContent()
 
@@ -266,6 +339,13 @@ function CandlestickChart({ candles, exchange, symbol }) {
 
     return () => {
       window.removeEventListener('resize', handleResize)
+      
+      // Remove tooltip if it exists
+      const tooltip = document.getElementById('chart-tooltip')
+      if (tooltip) {
+        tooltip.remove()
+      }
+      
       if (chartRef.current) {
         try {
           chartRef.current.remove()

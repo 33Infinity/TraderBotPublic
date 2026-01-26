@@ -89,12 +89,12 @@ function App() {
   useEffect(() => {
     fetchCandles()
     
-    // Set up auto-refresh every minute
+    // Set up auto-refresh every 30 seconds
     const interval = setInterval(() => {
       if (exchange && symbol) {
         fetchCandles()
       }
-    }, 60000) // 60 seconds
+    }, 30000) // 30 seconds
 
     return () => clearInterval(interval)
   }, [exchange, symbol])
@@ -156,7 +156,7 @@ function App() {
 
       {lastRefresh && (
         <div className="last-refresh">
-          Last updated: {formatDate(lastRefresh)} (Auto-refresh every minute)
+          Last updated: {formatDate(lastRefresh)} (Auto-refresh every 30 seconds)
         </div>
       )}
 
