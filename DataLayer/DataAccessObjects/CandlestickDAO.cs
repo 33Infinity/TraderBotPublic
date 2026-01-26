@@ -158,5 +158,34 @@ namespace DataAccessObjects {
             }
             return candlestickTOs;
         }
+
+        public List<CandlestickTO> GetAllOrderedByInsertMinutes(string aDirection, string anExchange, int aMinuteOffset) {
+            string query = @"
+                SELECT
+                    [RowId],
+                    [DateTimeInsert],
+                    [Exchange],
+                    [Symbol],
+                    [DateTimeOpen],
+                    [DateTimeClose],
+                    [Opening],
+                    [Closing],
+                    [Low],
+                    [High],
+                    [Volume],
+                    [Bid],
+                    [Ask],
+                    [NumberOfTrades],
+                    [TakerBuyBaseAssetVolume]
+                FROM [Trader].[dbo].[Candlestick] " + $" where exchange = '{anExchange}' AND [DateTimeInsert] >= DATEADD(MINUTE, -{aMinuteOffset}, GETDATE())" +
+                @" ORDER BY DateTimeInsert " + aDirection + ";";
+
+            var candlestickTOs = new List<CandlestickTO>();
+            var queryResults = Select(query, new List<Parameter>());
+            foreach (var result in queryResults) {
+                candlestickTOs.Add(CandlestickTO.New(result.ColumnValuePairs));
+            }
+            return candlestickTOs;
+        }
     }
 }

@@ -19,6 +19,8 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "ServiceManager", "..\Servic
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "TraderTests", "..\TraderTests\TraderTests.csproj", "{81AE4C85-0771-425D-BEE3-A595D742CBC5}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CandlesAPI", "..\CandlesAPI\CandlesAPI.csproj", "{FF903711-0C1A-5562-5324-A2E0161E712C}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -57,6 +59,10 @@ Global
 		{81AE4C85-0771-425D-BEE3-A595D742CBC5}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{81AE4C85-0771-425D-BEE3-A595D742CBC5}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{81AE4C85-0771-425D-BEE3-A595D742CBC5}.Release|Any CPU.Build.0 = Release|Any CPU
+		{FF903711-0C1A-5562-5324-A2E0161E712C}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{FF903711-0C1A-5562-5324-A2E0161E712C}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{FF903711-0C1A-5562-5324-A2E0161E712C}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{FF903711-0C1A-5562-5324-A2E0161E712C}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
