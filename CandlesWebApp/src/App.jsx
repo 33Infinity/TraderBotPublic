@@ -3,6 +3,7 @@ import CandlestickChart from './CandlestickChart'
 import './App.css'
 
 const API_BASE_URL = 'http://localhost:5000/api/candles'
+const TRADES_API_BASE_URL = 'http://localhost:5000/api/trades'
 
 function App() {
   const [exchange, setExchange] = useState('')
@@ -17,6 +18,9 @@ function App() {
     { enabled: false, period: 10 },
     { enabled: false, period: 20 }
   ])
+  const [trades, setTrades] = useState([])
+  const [showTrades, setShowTrades] = useState(true)
+  const [showVolume, setShowVolume] = useState(true)
 
   const fetchCandles = async () => {
     if (!exchange || !symbol) {
@@ -78,6 +82,9 @@ function App() {
       
       setCandles(last60)
       setLastRefresh(new Date())
+      
+      // Fetch trades for the same exchange and symbol
+      await fetchTrades(exchange, symbol)
     } catch (err) {
       console.error('=== Error fetching candles ===')
       console.error('Error message:', err.message)
@@ -103,6 +110,32 @@ function App() {
 
     return () => clearInterval(interval)
   }, [exchange, symbol])
+
+  const fetchTrades = async (exchange, symbol) => {
+    if (!exchange || !symbol) {
+      setTrades([])
+      return
+    }
+
+    try {
+      // Get trades from last 7 days
+      const startDate = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 19)
+      const response = await fetch(
+        `${TRADES_API_BASE_URL}/exchange/${encodeURIComponent(exchange)}/symbol/${encodeURIComponent(symbol)}?startDate=${startDate}`
+      )
+      
+      if (response.ok) {
+        const data = await response.json()
+        console.log('Trades fetched:', data)
+        setTrades(Array.isArray(data) ? data : [])
+      } else {
+        setTrades([])
+      }
+    } catch (err) {
+      console.error('Error fetching trades:', err)
+      setTrades([])
+    }
+  }
 
   const formatDate = (dateString) => {
     if (!dateString) return ''
@@ -237,11 +270,35 @@ function App() {
                   </div>
                 ))}
               </div>
+              <div className="chart-toggles">
+                <div className="toggle-item">
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={showVolume}
+                      onChange={(e) => setShowVolume(e.target.checked)}
+                    />
+                    Show Volume
+                  </label>
+                </div>
+                <div className="toggle-item">
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={showTrades}
+                      onChange={(e) => setShowTrades(e.target.checked)}
+                    />
+                    Show Trades (Buy/Sell)
+                  </label>
+                </div>
+              </div>
               <CandlestickChart 
                 candles={candles} 
                 exchange={exchange} 
                 symbol={symbol}
                 movingAverages={movingAverages}
+                trades={showTrades ? trades : []}
+                showVolume={showVolume}
               />
             </>
           )}

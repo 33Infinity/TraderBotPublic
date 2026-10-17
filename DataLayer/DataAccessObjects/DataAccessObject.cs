@@ -60,18 +60,27 @@ namespace DataAccessObjects {
         }
 
         protected void DoTransaction(string aSqlStatement, List<Parameter> someParameters) {
-            using (SqlConnection connection = new SqlConnection(_connectionString)) {
-                connection.Open();
-                using (SqlCommand cmd = new SqlCommand(aSqlStatement, connection)) {
-                    foreach(var parameter in someParameters) {
-                        if(parameter.Value != null) {
-                            cmd.Parameters.AddWithValue($"@{parameter.Name}", parameter.Value);
+            try
+            {
+                using (SqlConnection connection = new SqlConnection(_connectionString))
+                {
+                    connection.Open();
+                    using (SqlCommand cmd = new SqlCommand(aSqlStatement, connection))
+                    {
+                        foreach (var parameter in someParameters)
+                        {
+                            if (parameter.Value != null)
+                            {
+                                cmd.Parameters.AddWithValue($"@{parameter.Name}", parameter.Value);
+                            }
                         }
+                        cmd.CommandType = CommandType.Text;
+                        //LogSqlWithParameters(cmd);
+                        cmd.ExecuteNonQuery();
                     }
-                    cmd.CommandType = CommandType.Text;
-                    //LogSqlWithParameters(cmd);
-                    cmd.ExecuteNonQuery();
                 }
+            } catch(Exception ex) { 
+                //Console.WriteLine(ex.ToString());
             }
         }
 

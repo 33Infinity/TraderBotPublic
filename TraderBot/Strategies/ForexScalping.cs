@@ -7,38 +7,44 @@ using DataTransfterObjects;
 using Trader.Exchanges;
 using Utilities;
 
-namespace Trader.Strategies {
-    public class ForexScalping : Strategy {
+namespace Trader.Strategies
+{
+    public class ForexScalping : Strategy
+    {
         private const string ExchangeName = "Oanda";
 
-        private const int MinCandles = 40;
-        private const int ShortMaPeriod = 8;
-        private const int LongMaPeriod = 21;
-        private const int MomentumLookback = 3;
-        private const double StopLossFloor = 0.0004;
-        private const double TakeProfitFactor = 1.0; // 1:1 RR for higher hit-rate
+        // ---- bbbreak_20_2.5 (60-min Bollinger breakout) ----
+        private const int BandLength = 20;
+        private const double BandDeviationMultiplier = 2.5;  // was 2.0
+        private const double StopPips = 8;                   // hard stop
+        private const double TrailPips = 6;                  // trailing stop (the binding exit)
+        private const double MaxSpreadPips = 2;              // skip entries above this
+        private const int MinHoldBars = 2;                   // bars before a band-re-entry (signal) exit
+        private const int MinCandles = 60;                   // need 20 for the band + buffer
         private const double PositionUnits = 10000;
-        private static readonly TimeSpan MaxHoldTime = TimeSpan.FromMinutes(5);
 
-        // symbol → min ATR filter (1-min ATR(14))
-        private readonly Dictionary<string, double> _minAtrBySymbol = new() {
-            { "EUR_USD", 0.00025 },
-            { "GBP_USD", 0.00040 },
-            { "AUD_USD", 0.00030 },
-            { "USD_CAD", 0.00030 },
-            { "USD_JPY", 0.025   },   // note JPY quoted to 2 decimals (≈2.5 pips)
-            { "GBP_JPY", 0.00070 }
-        };
+        // H1 bars: a bar's close is deterministically its open + the bar duration.
+        // We derive close from open rather than trusting CandlestickTO.DateTimeClose,
+        // which GetCandlesAsync doesn't set on the object (the DAO may not hydrate it).
+        private static readonly TimeSpan BarDuration = TimeSpan.FromHours(1);
+
+        // Freshness: don't act on the latest bar if it closed longer than this ago
+        // (stale data / bot was down). 10 min tolerates candle-fetch lag + the 120s loop
+        // so a slightly-late bar still gets one valid shot. Candle times are LOCAL.
+        private static readonly TimeSpan MaxCandleAge = TimeSpan.FromMinutes(10);
 
         private readonly object _sync = new();
-
-        // one position per symbol instead of a single global position
         private readonly Dictionary<string, PositionInfo> _positions = new();
+        private readonly Dictionary<string, DateTime> _lastBarOpen = new();   // new-bar detection
+        private const double MaxEntryDriftPips = 8;
 
         private OandaExchange _oanda;
         private TradeDAO _tradeDao;
 
-        private sealed class PositionInfo {
+        private enum TradeDirection { Long, Short }
+
+        private sealed class PositionInfo
+        {
             public double EntryPrice { get; init; }
             public double StopLoss { get; set; }
             public double TakeProfit { get; set; }
@@ -46,239 +52,250 @@ namespace Trader.Strategies {
             public DateTime EnteredAt { get; init; }
             public TradeTO Trade { get; init; }
             public string Symbol { get; init; }
+            public TradeDirection Direction { get; init; }
+            public double BestPrice { get; set; }   // trailing-stop peak/trough
+            public int BarsHeld { get; set; }
         }
 
-        public override Task Start(string aUsername, string aSymbol) {
-            _oanda = new Trader.Exchanges.OandaExchange();
+        public override Task Start(string aUsername, string aSymbol)
+        {
+            _oanda = new OandaExchange();
             _tradeDao = new TradeDAO();
 
-            Console.WriteLine("[FOREX] Starting multi-pair scalping strategy");
-            Console.WriteLine("[FOREX] Strategy: Aggressive long-only SMA breakout scalper");
 
-            // run continuously for all supported pairs
-            while (true) {
-                foreach (var symbol in _minAtrBySymbol.Keys) {
-                    try {
-                        Run(symbol);
-                    }
-                    catch (Exception ex) {
-                        Console.WriteLine($"[ERROR] {symbol}: {ex.Message}");
-                    }
+            // Spec pairs: tight-spread majors only (JPY-crosses / USD_MXN excluded — too wide).
+            var symbols = new[] { "EUR_USD", // Euro / US Dollar
+            "GBP_USD", // British Pound / US Dollar
+            "USD_JPY", // US Dollar / Japanese Yen
+            "USD_CHF", // US Dollar / Swiss Franc
+            "AUD_USD", // Australian Dollar / US Dollar
+            "USD_CAD", // US Dollar / Canadian Dollar
+            "NZD_USD", // New Zealand Dollar / US Dollar
+            "EUR_JPY", // Euro / Japanese Yen
+            "GBP_JPY", // British Pound / Japanese Yen
+            "USD_MXN" }; // US Dollar / Mexican Peso };
+
+            while (true)
+            {
+                foreach (var symbol in symbols)
+                {
+                    try { Run(symbol); }
+                    catch (Exception ex) { Console.WriteLine($"[ERROR] {symbol}: {ex.Message}"); }
                 }
-
-                ThreadingUtil.WaitXSeconds(30);
+                ThreadingUtil.WaitXSeconds(60);
             }
         }
 
-        private void Run(string symbol) {
+        private void Run(string symbol)
+        {
             var candlestickDao = new CandlestickDAO();
 
-            // last 2 hours of data, ordered oldest → newest
             var data = candlestickDao
                 .GetAllOrderedByInsert("DESC", ExchangeName, 2)
                 .Where(c => c.Symbol == symbol)
                 .OrderBy(c => c.DateTimeOpen)
                 .ToList();
 
-            if (data.Count < MinCandles) {
+            if (data.Count < MinCandles)
+            {
                 Console.WriteLine($"[FOREX] {symbol}: insufficient data {data.Count}/{MinCandles}");
                 return;
             }
 
             var recent = data.TakeLast(MinCandles).ToList();
+            var last = recent[^1];
 
-            lock (_sync) {
-                EnsureOpenPositionState(symbol);
-
-                _positions.TryGetValue(symbol, out var position);
-
-                if (position == null) {
-                    TryEnterLong(symbol, recent);
-                }
-                else {
-                    ManageOpenPosition(symbol, recent, position);
-                }
-            }
+            //get bottom resistance line
         }
 
-        private void EnsureOpenPositionState(string symbol) {
-            if (_positions.TryGetValue(symbol, out var existing) && existing != null)
-                return;
+        private void EnsureOpenPositionState(string symbol)
+        {
+            if (_positions.TryGetValue(symbol, out var existing) && existing != null) return;
 
             var trade = _tradeDao.GetByExchangeStatusSymbol(ExchangeName, "OPEN", symbol);
             if (trade == null) return;
 
-            var position = new PositionInfo {
+            var direction = trade.Shares >= 0 ? TradeDirection.Long : TradeDirection.Short;
+
+            _positions[symbol] = new PositionInfo
+            {
                 EntryPrice = trade.PurchasePrice,
                 StopLoss = trade.StopLoss,
                 TakeProfit = trade.TakeProfit,
-                Units = trade.Shares,
+                Units = Math.Abs(trade.Shares),
                 EnteredAt = trade.PurchaseDate ?? DateTime.UtcNow,
                 Trade = trade,
-                Symbol = symbol
+                Symbol = symbol,
+                Direction = direction,
+                BestPrice = trade.PurchasePrice,   // trail restarts from entry on resume (safe)
+                BarsHeld = 0
             };
 
-            _positions[symbol] = position;
-
-            Console.WriteLine($"[FOREX] {symbol}: resumed position at {position.EntryPrice:F5}");
+            Console.WriteLine($"[FOREX] {symbol}: resumed {direction} position at {trade.PurchasePrice:F5}");
         }
 
-        private void TryEnterLong(string symbol, List<CandlestickTO> candles) {
-            var closes = candles.Select(x => x.Closing).ToArray();
-            var shortMa = SimpleMovingAverage(closes, ShortMaPeriod);
-            var longMa = SimpleMovingAverage(closes, LongMaPeriod);
-            var atr = AverageTrueRange(candles, 14);
-
-            var minAtr = _minAtrBySymbol.TryGetValue(symbol, out var val) ? val : 0.00020;
-
-            // Require minimum volatility and bullish trend
-            if (atr < minAtr) {
-                Console.WriteLine($"[FOREX] {symbol}: ATR {atr:F6} < {minAtr:F6}, skipping (low volatility)");
-                return;
-            }
-
-            if (!TrendIsBullish(shortMa, longMa))
-                return;
-
-            // Aggressive but structured entry:
-            //  - Last close above short MA
-            //  - Last close breaks above previous candle high
-            //  - At least one of the last N bars pulled back near/below the short MA
-            if (candles.Count < 5)
-                return;
-
+        private void TryEnterBreakout(string symbol, List<CandlestickTO> candles, double upper, double lower)
+        {
             var last = candles[^1];
-            var prev = candles[^2];
+            var pip = PipSize(symbol);
 
-            if (!(last.Closing > shortMa && last.Closing > prev.High))
+            // --- Live price/spread gate (execution safety, NOT a new signal) ---
+            var live = _oanda.GetCurrentPriceAsync(symbol).Result;
+            if (live == null)
+            {
+                Console.WriteLine($"[FOREX] {symbol}: no live price, skipping entry");
                 return;
+            }
 
-            // Pullback check in last 4 candles before the breakout bar
-            var recentBeforeBreakout = candles.Skip(candles.Count - 5).Take(4);
-            var pullbackFound = recentBeforeBreakout.Any(c => c.Low <= shortMa);
-
-            if (!pullbackFound)
+            // Gate on TOP-OF-BOOK spread — matches the backtest. Closeout on this demo book is 2–8x wider.
+            var spreadPips = (live.RawAsk - live.RawBid) / pip;
+            if (spreadPips > MaxSpreadPips)
+            {
+                Console.WriteLine($"[FOREX] {symbol}: spread {spreadPips:F1}p > {MaxSpreadPips}, skipping");
                 return;
+            }
 
-            var currentPrice = last.Closing;
+            var liveMid = (live.RawAsk + live.RawBid) / 2.0;
+            var driftPips = Math.Abs(liveMid - last.Closing) / pip;
+            if (driftPips > MaxEntryDriftPips)
+            {
+                Console.WriteLine($"[FOREX] {symbol}: live {liveMid:F5} drifted {driftPips:F1}p from close {last.Closing:F5} — skipping");
+                return;
+            }
 
-            var stopDistance = Math.Max(atr * 1.0, StopLossFloor);
-            var stopLoss = currentPrice - stopDistance;
-            var takeProfit = currentPrice + stopDistance * TakeProfitFactor; // 1:1 RR
-
-            var position = ExecuteBuyOrder(symbol, currentPrice, stopLoss, takeProfit);
-            if (position != null) {
-                _positions[symbol] = position;
+            // Signal is unchanged: breakout is still decided by the completed bar's close vs. the band.
+            if (last.Closing > upper)
+            {
+                var pos = ExecuteOrder(symbol, live.RawAsk, TradeDirection.Long, pip);
+                if (pos != null) { _positions[symbol] = pos; Console.WriteLine($"[FOREX] {symbol}: LONG breakout close={last.Closing:F5} upper={upper:F5}"); }
+            }
+            else if (last.Closing < lower)
+            {
+                var pos = ExecuteOrder(symbol, live.RawBid, TradeDirection.Short, pip);
+                if (pos != null) { _positions[symbol] = pos; Console.WriteLine($"[FOREX] {symbol}: SHORT breakout close={last.Closing:F5} lower={lower:F5}"); }
             }
         }
 
-        private PositionInfo ExecuteBuyOrder(string symbol, double entryPrice, double stopLoss, double takeProfit) {
-            try {
-                var tradeResponse = _oanda.ExecuteTradeAsync(symbol, PositionUnits, true).Result;
-                if (tradeResponse == null) {
-                    Console.WriteLine($"[FOREX] {symbol}: order rejected");
-                    return null;
-                }
+        private PositionInfo ExecuteOrder(string symbol, double entryPrice, TradeDirection direction, double pip)
+        {
+            try
+            {
+                bool isBuy = direction == TradeDirection.Long;
+
+                // Broker-enforced protection: OANDA attaches the 8-pip hard stop + 6-pip trailing
+                // stop on fill, so they trigger intrabar regardless of the bot loop.
+                var slDistance = StopPips * pip;
+                var trailDistance = TrailPips * pip;
+                var tradeResponse = _oanda.ExecuteTradeAsync(symbol, PositionUnits, isBuy, slDistance, trailDistance).Result;
+                if (tradeResponse == null) { Console.WriteLine($"[FOREX] {symbol}: order rejected"); return null; }
 
                 var fill = tradeResponse.orderFillTransaction;
                 var executedPrice = ParseDouble(fill?.price, entryPrice);
                 var executedUnits = Math.Abs(ParseDouble(fill?.units, PositionUnits));
                 var now = DateTime.UtcNow;
 
+                var stopLoss = isBuy ? executedPrice - StopPips * pip : executedPrice + StopPips * pip;
+                var signedShares = isBuy ? executedUnits : -executedUnits;
+
                 var trade = TradeTO.New(
                     ExchangeName, symbol,
-                    stopLoss, takeProfit, executedPrice, 0, "OPEN", 0, symbol, 0,
+                    stopLoss, 0, executedPrice, 0, "OPEN", 0, symbol, 0,
                     0, 0, 0, 0, 0,
                     executedPrice, executedPrice, 0, 0, 0,
-                    executedUnits, now, executedPrice, 0,
-                    "Aggressive SMA breakout", 0.70
+                    signedShares, now, executedPrice, 0,
+                    $"Bollinger breakout ({direction})", 0.62
                 );
-
                 _tradeDao.Insert(trade);
 
-                Console.WriteLine($"[FOREX] LONG {symbol} @ {executedPrice:F5} | SL {stopLoss:F5} | TP {takeProfit:F5}");
+                Console.WriteLine($"[FOREX] {direction} {symbol} @ {executedPrice:F5} | SL {stopLoss:F5} | trail {TrailPips}p (broker-enforced)");
 
-                return new PositionInfo {
+                return new PositionInfo
+                {
                     EntryPrice = executedPrice,
                     StopLoss = stopLoss,
-                    TakeProfit = takeProfit,
+                    TakeProfit = 0,           // no fixed target — trailing stop only
                     Units = executedUnits,
                     EnteredAt = now,
                     Trade = trade,
-                    Symbol = symbol
+                    Symbol = symbol,
+                    Direction = direction,
+                    BestPrice = executedPrice,
+                    BarsHeld = 0
                 };
             }
-            catch (Exception ex) {
-                Console.WriteLine($"[ERROR] {symbol} ExecuteBuyOrder: {ex.Message}");
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[ERROR] {symbol} ExecuteOrder: {ex.Message}");
                 return null;
             }
         }
 
-        private void ManageOpenPosition(string symbol, List<CandlestickTO> candles, PositionInfo position) {
-            if (position == null)
-                return;
+        private void ManageOpenPosition(string symbol, List<CandlestickTO> candles, PositionInfo position, double upper, double lower)
+        {
+            var last = candles[^1];
+            var pip = PipSize(symbol);
+            position.BarsHeld++;
 
-            var currentPrice = candles.Last().Closing;
-            var atr = AverageTrueRange(candles, 14);
-            var trade = position.Trade;
+            // NOTE: the 8-pip hard stop and 6-pip trail are now enforced BROKER-SIDE (intrabar).
+            // This bar-close logic is a backstop + the signal (band re-entry) exit only.
+            if (position.Direction == TradeDirection.Long)
+            {
+                position.BestPrice = Math.Max(position.BestPrice, last.High);
+                var hardStop = position.EntryPrice - StopPips * pip;
+                var trailStop = position.BestPrice - TrailPips * pip;
+                var stopLevel = Math.Max(hardStop, trailStop);   // higher one binds for a long
 
-            // Distance between entry and SL (for R calculations)
-            var stopDistance = Math.Max(Math.Abs(position.EntryPrice - position.StopLoss), StopLossFloor);
-
-            // Move stop to breakeven once price has moved +0.5R in our favor
-            if (currentPrice >= position.EntryPrice + stopDistance * 0.5 && position.StopLoss < position.EntryPrice) {
-                var newStop = position.EntryPrice;
-                position.StopLoss = newStop;
-
-                if (trade != null) {
-                    trade.StopLoss = newStop;
-                    _tradeDao.Update(trade);
+                if (last.Low <= stopLevel)
+                {
+                    ExitPosition(symbol, stopLevel, trailStop >= hardStop ? "TRAIL" : "STOP", position);
+                    return;
                 }
-
-                Console.WriteLine($"[FOREX] {symbol}: stop moved to breakeven @ {newStop:F5}");
+                if (position.BarsHeld >= MinHoldBars && last.Closing < upper)   // back inside band
+                    ExitPosition(symbol, last.Closing, "SIGNAL", position);
             }
+            else
+            {
+                position.BestPrice = Math.Min(position.BestPrice, last.Low);
+                var hardStop = position.EntryPrice + StopPips * pip;
+                var trailStop = position.BestPrice + TrailPips * pip;
+                var stopLevel = Math.Min(hardStop, trailStop);   // lower one binds for a short
 
-            // Optional: shallow trailing once > 1R in profit
-            if (currentPrice >= position.EntryPrice + stopDistance) {
-                var trailingStop = currentPrice - Math.Max(atr * 0.5, StopLossFloor);
-                if (trailingStop > position.StopLoss) {
-                    position.StopLoss = trailingStop;
-                    if (trade != null) {
-                        trade.StopLoss = trailingStop;
-                        _tradeDao.Update(trade);
-                    }
-                    Console.WriteLine($"[FOREX] {symbol}: trailing stop -> {position.StopLoss:F5}");
+                if (last.High >= stopLevel)
+                {
+                    ExitPosition(symbol, stopLevel, trailStop <= hardStop ? "TRAIL" : "STOP", position);
+                    return;
                 }
-            }
-
-            // Exit conditions
-            if (currentPrice <= position.StopLoss) {
-                ExitPosition(symbol, currentPrice, "STOP", position);
-                return;
-            }
-
-            if (currentPrice >= position.TakeProfit) {
-                ExitPosition(symbol, currentPrice, "TARGET", position);
-                return;
-            }
-
-            if (DateTime.UtcNow - position.EnteredAt >= MaxHoldTime) {
-                ExitPosition(symbol, currentPrice, "TIME", position);
+                if (position.BarsHeld >= MinHoldBars && last.Closing > lower)
+                    ExitPosition(symbol, last.Closing, "SIGNAL", position);
             }
         }
 
-        private void ExitPosition(string symbol, double price, string reason, PositionInfo position) {
-            try {
-                var response = _oanda.ExecuteTradeAsync(symbol, position.Units, false).Result;
+        private void ExitPosition(string symbol, double price, string reason, PositionInfo position)
+        {
+            try
+            {
+                bool isBuyToClose = position.Direction == TradeDirection.Short;
+                // Closing order carries no stops (defaults null → bare market order).
+                var response = _oanda.ExecuteTradeAsync(symbol, position.Units, isBuyToClose).Result;
                 var fill = response?.orderFillTransaction;
                 var executedPrice = ParseDouble(fill?.price, price);
+                var pip = PipSize(symbol);
 
-                var profit = (executedPrice - position.EntryPrice) * position.Units;
-                var profitPips = (executedPrice - position.EntryPrice) * 10000;
+                double profit, profitPips;
+                if (position.Direction == TradeDirection.Long)
+                {
+                    profit = (executedPrice - position.EntryPrice) * position.Units;
+                    profitPips = (executedPrice - position.EntryPrice) / pip;
+                }
+                else
+                {
+                    profit = (position.EntryPrice - executedPrice) * position.Units;
+                    profitPips = (position.EntryPrice - executedPrice) / pip;
+                }
 
                 var trade = _tradeDao.GetByExchangeStatusSymbol(ExchangeName, "OPEN", symbol);
-
-                if (trade != null) {
+                if (trade != null)
+                {
                     trade.Status = "CLOSED";
                     trade.DateClosed = DateTime.UtcNow;
                     trade.SellPrice = executedPrice;
@@ -290,51 +307,47 @@ namespace Trader.Strategies {
                 }
 
                 Console.WriteLine($"[FOREX] EXIT {symbol} @ {executedPrice:F5} ({reason}) | Δ {profitPips:F1} pips");
-
                 _positions[symbol] = null;
             }
-            catch (Exception ex) {
+            catch (Exception ex)
+            {
                 Console.WriteLine($"[ERROR] {symbol} ExitPosition: {ex.Message}");
             }
         }
 
-        private static bool TrendIsBullish(double shortMa, double longMa) => shortMa > longMa;
-
-        // Keeping these around if you want to experiment with stricter momentum again later
-        private static bool MomentumIsPositive(double[] closes) {
-            if (closes.Length < MomentumLookback + 1) return false;
-            for (int i = closes.Length - MomentumLookback; i < closes.Length; i++)
-                if (closes[i] <= closes[i - 1]) return false;
-            return true;
-        }
-
-        private static bool RecentPullbackResolved(double[] closes, double shortMa) {
-            if (closes.Length < 5) return false;
-            var last = closes[^1];
-            var prev = closes[^2];
-            return prev < shortMa && last > shortMa;
-        }
-
-        private static double SimpleMovingAverage(double[] series, int period) =>
-            series.Length < period ? series.Last() : series.TakeLast(period).Average();
-
-        private static double AverageTrueRange(List<CandlestickTO> candles, int period) {
-            if (candles.Count < period + 1) return 0;
-            var trs = new List<double>();
-            for (int i = 1; i < candles.Count; i++) {
-                var prev = candles[i - 1];
-                var curr = candles[i];
-                var tr = Math.Max(curr.High - curr.Low,
-                    Math.Max(Math.Abs(curr.High - prev.Closing), Math.Abs(curr.Low - prev.Closing)));
-                trs.Add(tr);
+        // Broker-side SL/trailing stop already closed the position intrabar. Sync local state
+        // instead of firing another market order (which would open an opposite position).
+        private void ReconcileBrokerClosed(string symbol, PositionInfo position)
+        {
+            var trade = _tradeDao.GetByExchangeStatusSymbol(ExchangeName, "OPEN", symbol);
+            if (trade != null)
+            {
+                trade.Status = "CLOSED";
+                trade.DateClosed = DateTime.UtcNow;
+                // NOTE: exact stop-fill price/P&L not known here without querying the closing
+                // transaction — record best-available; refine later if accurate P&L matters.
+                _tradeDao.Update(trade);
             }
-            return trs.TakeLast(period).Average();
+            _positions[symbol] = null;
+            Console.WriteLine($"[FOREX] {symbol}: broker stop/trail closed the position — reconciled to CLOSED");
+        }
+
+        private static double PipSize(string symbol) =>
+            symbol.EndsWith("_JPY", StringComparison.OrdinalIgnoreCase) ? 0.01 : 0.0001;
+
+        private static double StandardDeviation(double[] values)
+        {
+            if (values == null || values.Length == 0) return 0;
+            var avg = values.Average();
+            var variance = values.Select(v => Math.Pow(v - avg, 2)).Average();
+            return Math.Sqrt(variance);
         }
 
         private static double ParseDouble(string value, double fallback) =>
             double.TryParse(value, out var parsed) ? parsed : fallback;
 
-        protected override async Task InitializeExchanges(List<Exchanges.Exchange> someExchanges, string aUsername, string aSymbol) {
+        protected override async Task InitializeExchanges(List<Exchanges.Exchange> someExchanges, string aUsername, string aSymbol)
+        {
             someExchanges.Add(await Exchanges.OandaExchange.AuthenticateNew(aUsername));
         }
     }

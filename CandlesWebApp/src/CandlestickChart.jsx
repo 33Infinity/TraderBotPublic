@@ -2,12 +2,14 @@ import React, { useEffect, useRef } from 'react'
 import { createChart, ColorType } from 'lightweight-charts'
 import './CandlestickChart.css'
 
-function CandlestickChart({ candles, exchange, symbol, movingAverages = [] }) {
+function CandlestickChart({ candles, exchange, symbol, movingAverages = [], trades = [], showVolume = true }) {
   const chartContainerRef = useRef()
   const chartRef = useRef()
   const candlestickSeriesRef = useRef()
   const volumeSeriesRef = useRef()
   const maSeriesRefs = useRef([])
+  const buyMarkersRef = useRef([])
+  const sellMarkersRef = useRef([])
 
   useEffect(() => {
     if (!chartContainerRef.current || !candles || candles.length === 0) {
@@ -34,6 +36,15 @@ function CandlestickChart({ candles, exchange, symbol, movingAverages = [] }) {
 
     // Clean up existing chart if it exists
     if (chartRef.current) {
+      // Remove volume series if it exists
+      if (volumeSeriesRef.current) {
+        try {
+          chartRef.current.removeSeries(volumeSeriesRef.current)
+        } catch (error) {
+          console.warn('Error removing volume series:', error)
+        }
+      }
+      
       try {
         chartRef.current.remove()
       } catch (error) {
@@ -95,19 +106,24 @@ function CandlestickChart({ candles, exchange, symbol, movingAverages = [] }) {
     })
     candlestickSeriesRef.current = candlestickSeries
 
-    // Add volume series - positioned below candles
-    const volumeSeries = chart.addHistogramSeries({
-      color: '#3b82f6', // Blue color
-      priceFormat: {
-        type: 'volume',
-      },
-      priceScaleId: '',
-      scaleMargins: {
-        top: 0.8,
-        bottom: 0,
-      },
-    })
-    volumeSeriesRef.current = volumeSeries
+    // Add volume series - positioned below candles (only if showVolume is true)
+    let volumeSeries = null
+    if (showVolume) {
+      volumeSeries = chart.addHistogramSeries({
+        color: '#3b82f6', // Blue color
+        priceFormat: {
+          type: 'volume',
+        },
+        priceScaleId: '',
+        scaleMargins: {
+          top: 0.8,
+          bottom: 0,
+        },
+      })
+      volumeSeriesRef.current = volumeSeries
+    } else {
+      volumeSeriesRef.current = null
+    }
 
     // Helper function to parse date from various formats
     const parseDate = (dateValue) => {
@@ -268,15 +284,16 @@ function CandlestickChart({ candles, exchange, symbol, movingAverages = [] }) {
 
     // Add moving average series
     const maColors = ['#ff9800', '#9c27b0', '#00bcd4'] // Orange, Purple, Cyan
+    let maIndex = 0
     movingAverages.forEach((ma, index) => {
       if (ma.enabled && ma.period > 0) {
         const maData = calculateMovingAverage(candlestickData, ma.period)
         if (maData.length > 0) {
           try {
             const maSeries = chart.addLineSeries({
-              color: maColors[index % maColors.length],
+              color: maColors[maIndex % maColors.length],
               lineWidth: 2,
-              title: `MA${ma.period}`,
+              title: '', // Remove title to avoid legend on chart
               priceFormat: {
                 type: 'price',
                 precision: 8,
@@ -285,6 +302,7 @@ function CandlestickChart({ candles, exchange, symbol, movingAverages = [] }) {
             })
             maSeries.setData(maData)
             maSeriesRefs.current.push(maSeries)
+            maIndex++
           } catch (error) {
             console.error(`Error adding MA${ma.period}:`, error)
           }
@@ -292,11 +310,72 @@ function CandlestickChart({ candles, exchange, symbol, movingAverages = [] }) {
       }
     })
 
+    // Add buy and sell markers from trades
+    if (trades && trades.length > 0 && candlestickSeriesRef.current) {
+      const buyMarkers = []
+      const sellMarkers = []
+      
+      trades.forEach(trade => {
+        // Buy marker (when purchase date exists)
+        if (trade.purchaseDate || trade.PurchaseDate) {
+          const purchaseDate = trade.purchaseDate || trade.PurchaseDate
+          const date = parseDate(purchaseDate)
+          if (date) {
+            const timestamp = date.getTime() / 1000
+            const price = parseFloat(trade.purchasePrice || trade.PurchasePrice)
+            if (!isNaN(timestamp) && timestamp > 0 && !isNaN(price) && price > 0) {
+              buyMarkers.push({
+                time: timestamp,
+                position: 'belowBar',
+                color: '#26a69a', // Green for buy
+                shape: 'arrowUp',
+                text: 'BUY',
+                size: 2
+              })
+            }
+          }
+        }
+        
+        // Sell marker (when close date exists)
+        if (trade.dateClosed || trade.DateClosed) {
+          const closeDate = trade.dateClosed || trade.DateClosed
+          const date = parseDate(closeDate)
+          if (date) {
+            const timestamp = date.getTime() / 1000
+            const price = parseFloat(trade.sellPrice || trade.SellPrice)
+            if (!isNaN(timestamp) && timestamp > 0 && !isNaN(price) && price > 0) {
+              sellMarkers.push({
+                time: timestamp,
+                position: 'aboveBar',
+                color: '#ef5350', // Red for sell
+                shape: 'arrowDown',
+                text: 'SELL',
+                size: 2
+              })
+            }
+          }
+        }
+      })
+      
+      // Set markers on candlestick series
+      if (buyMarkers.length > 0 || sellMarkers.length > 0) {
+        try {
+          candlestickSeries.setMarkers([...buyMarkers, ...sellMarkers])
+          buyMarkersRef.current = buyMarkers
+          sellMarkersRef.current = sellMarkers
+        } catch (error) {
+          console.error('Error setting trade markers:', error)
+        }
+      }
+    }
+
     // Set data only if we have valid data
-    if (candlestickData.length > 0 && volumeData.length > 0) {
+    if (candlestickData.length > 0) {
       try {
         candlestickSeries.setData(candlestickData)
-        volumeSeries.setData(volumeData)
+        if (showVolume && volumeSeries && volumeData.length > 0) {
+          volumeSeries.setData(volumeData)
+        }
       } catch (error) {
         console.error('Error setting chart data:', error)
         console.log('Candlestick data sample:', candlestickData.slice(0, 3))
@@ -416,6 +495,15 @@ function CandlestickChart({ candles, exchange, symbol, movingAverages = [] }) {
       })
       maSeriesRefs.current = []
       
+      // Clean up volume series if it exists
+      if (volumeSeriesRef.current && chartRef.current) {
+        try {
+          chartRef.current.removeSeries(volumeSeriesRef.current)
+        } catch (error) {
+          console.warn('Error removing volume series in cleanup:', error)
+        }
+      }
+      
       if (chartRef.current) {
         try {
           chartRef.current.remove()
@@ -428,7 +516,7 @@ function CandlestickChart({ candles, exchange, symbol, movingAverages = [] }) {
         volumeSeriesRef.current = null
       }
     }
-  }, [candles, movingAverages])
+  }, [candles, movingAverages, trades, showVolume])
 
   if (candles.length === 0) {
     return (
@@ -437,6 +525,10 @@ function CandlestickChart({ candles, exchange, symbol, movingAverages = [] }) {
       </div>
     )
   }
+
+  // Get enabled moving averages for legend
+  const enabledMAs = movingAverages.filter(ma => ma.enabled && ma.period > 0)
+  const maColors = ['#ff9800', '#9c27b0', '#00bcd4'] // Orange, Purple, Cyan
 
   return (
     <div className="chart-wrapper">
@@ -463,6 +555,20 @@ function CandlestickChart({ candles, exchange, symbol, movingAverages = [] }) {
           )}
         </div>
       </div>
+      {enabledMAs.length > 0 && (
+        <div className="ma-legend">
+          <span className="ma-legend-label">Moving Averages:</span>
+          {enabledMAs.map((ma, index) => (
+            <div key={index} className="ma-legend-item">
+              <span 
+                className="ma-legend-color" 
+                style={{ backgroundColor: maColors[index % maColors.length] }}
+              ></span>
+              <span className="ma-legend-text">MA{ma.period}</span>
+            </div>
+          ))}
+        </div>
+      )}
       <div ref={chartContainerRef} className="chart-container" />
     </div>
   )

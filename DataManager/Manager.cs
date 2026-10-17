@@ -20,11 +20,12 @@ namespace DataManager {
 
         private static void Main(string[] args) {
             //GetData();
-            GetForexData();
             while (true) {
-            //    //FillInGaps();
-            //    //CleanUpHistoricalData();
-            //    ThreadingUtil.WaitXMinutes(30);
+                //    //FillInGaps();
+                //    //CleanUpHistoricalData();
+                //    ThreadingUtil.WaitXMinutes(30);
+                GetForexData();
+                ThreadingUtil.WaitXMinutes(5);
             }
         }
 
@@ -128,21 +129,22 @@ namespace DataManager {
             var candlestickDao = new CandlestickDAO();
             await InitializeForexExchanges(exchanges, BASESYMBOL);
 
-            while (true) {
-                var currDate = DateTime.Now;
-                Console.WriteLine("Starting Getting Forex Data");
+            var currDate = DateTime.Now;
+            Console.WriteLine("Starting Getting Forex Data");
 
-                try {
-                    foreach (var exchange in exchanges) {
-                        await exchange.Stream();
-                    }
+            try
+            {
+                foreach (var exchange in exchanges)
+                {
+                    await exchange.Stream();
+                }
 
-                    Console.WriteLine("Ending Getting Forex Data");
-                    ThreadingUtil.WaitXSeconds(30);
-                }
-                catch (Exception ex) {
-                    Console.WriteLine($"[ERROR] {ex.Message} + {ex.StackTrace}");
-                }
+                Console.WriteLine("Ending Getting Forex Data");
+                ThreadingUtil.WaitXSeconds(30);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[ERROR] {ex.Message} + {ex.StackTrace}");
             }
         }
 

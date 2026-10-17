@@ -1,0 +1,4 @@
+data_oanda/
+output/
+__pycache__/
+*.token

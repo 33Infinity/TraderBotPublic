@@ -77,8 +77,6 @@ CONSTRAINTS:
                     Trader.Models.OpenAi.Message.New("system", system),
                     Trader.Models.OpenAi.Message.New("user", payloadJson)
                 };
-
-                // Strict response schema: {"decisions":[["SYM","REASON",CONFIDENCE],...]}
                 var schemaJson = @"
 {
   ""type"": ""object"",

@@ -13,6 +13,8 @@ namespace Trader.Exchanges {
         public virtual bool IsCrypto => true;
 
         public async virtual Task<CandlestickChartBO> GetCandleStickData(string aSymbol, DateTime? aStartTime, int anIntervalInMinutes, int aPrecision) => null;
+        public async virtual Task GetCandlesAsync(string instrument, string granularity = "H1", int count = 25) { }
+        public virtual List<string> GetSymbols() => null;
         public async virtual Task<List<CandlestickBO>> GetCandleSticks(string aSymbol, DateTime? aStartTime, int anIntervalInMinutes, int aPrecision) => null;
         public virtual Task<bool> CancelOrder(string aSymbol, int anOrderId) => Task.FromResult(false);
         public virtual Task<string> GetTime() => Task.FromResult("");
