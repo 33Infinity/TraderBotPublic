@@ -83,10 +83,14 @@ personal data. They were collected with `backtest/fetch_oanda.py` and
 
 | Folder | Contents |
 | --- | --- |
-| `data_1min/`, `data_1min_long/` | OANDA 1-minute FX candles with bid/ask, 10 pairs (May–Aug 2026). |
-| `data_15m/`, `data_30m/` | OANDA 15- and 30-minute FX candles, 10 pairs (May–Jul 2026). |
-| `data_stocks/` | 1-minute US stock bars for 50 symbols (Aug 2025 – Aug 2026). |
+| `data_1min/`, `data_1min_long/` | OANDA 1-minute FX candles with bid/ask, 10 pairs (May–Aug 2026), one file per day and pair (`candles_<day>_<PAIR>.csv`). |
+| `data_15m/`, `data_30m/` | OANDA 15- and 30-minute FX candles, 10 pairs (May–Jul 2026), one file per day. |
+| `data_stocks/` | 1-minute US stock bars for 50 symbols (Aug 2025 – Aug 2026), one file per symbol and month (`bars_<SYM>_<YYYY-MM>.csv`). |
 | `data_ofi/` | Order-flow-imbalance buckets for 5 symbols. |
+
+The 1-minute data is split into small files so that no single file is large.
+The loaders accept both layouts, so the single files the fetch scripts write
+(`candles_<day>.csv`, `bars_<SYM>.csv`) also work.
 
 The FX folders use the `Candlestick` table's column layout, so
 `db/import_candles.py` can load them.

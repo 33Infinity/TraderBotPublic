@@ -726,9 +726,10 @@ def load(cfg: Config) -> pd.DataFrame:
     for p in paths:
         f = pd.read_csv(p, encoding="utf-8-sig")
         f["DateTimeOpen"] = pd.to_datetime(f["DateTimeOpen"], errors="coerce")
-        # One source file == one trading day ("session"), even though a 24h file
-        # crosses midnight. Label it by its earliest calendar date so grouping is
-        # per-file, not split at midnight. Falls back to the filename if undated.
+        # Each source file holds one trading day ("session") — all pairs, or one
+        # pair (candles_<day>_<PAIR>.csv) — even though a 24h file crosses
+        # midnight. Label it by its earliest calendar date so grouping is per
+        # day, not split at midnight. Falls back to the filename if undated.
         first = f["DateTimeOpen"].min()
         f["session"] = first.date().isoformat() if pd.notna(first) else os.path.splitext(os.path.basename(p))[0]
         frames.append(f)
@@ -736,7 +737,9 @@ def load(cfg: Config) -> pd.DataFrame:
     if "RowId" in df:  # de-dup exact duplicate candles if files overlap
         df = df.drop_duplicates(subset="RowId")
     if len(paths) > 1:
-        print(f"Loaded {len(paths)} file(s): {', '.join(os.path.basename(p) for p in paths)}")
+        names = [os.path.basename(p) for p in paths]
+        shown = ", ".join(names) if len(names) <= 6 else f"{names[0]} ... {names[-1]}"
+        print(f"Loaded {len(paths)} file(s): {shown}")
     for col in ("DateTimeClose", "DateTimeInsert"):
         if col in df:
             df[col] = pd.to_datetime(df[col], errors="coerce")

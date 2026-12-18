@@ -19,7 +19,7 @@ pip install -r requirements.txt
 python backtest.py
 
 # explicit
-python backtest.py --csv data_1min/candles_2026-07-27.csv \
+python backtest.py --csv 'data_1min/candles_2026-07-27_*.csv' \
                    --day 2026-07-27 --stop-pips 8 --target-pips 12 --units 10000
 ```
 

@@ -3,10 +3,9 @@
 Same four scalping strategies, but SIGNALS on 5-minute bars (continuous indicators,
 session VWAP), EXITS simulated on the 1-minute path, intraday-only, OOS split.
 """
-import numpy as np, pandas as pd, glob, os, sys
-from stock_backtest import SLIP_BPS
+import numpy as np, pandas as pd, sys
+from stock_backtest import SLIP_BPS, bar_files, read_bars
 
-DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data_stocks")
 OPEN = 9*60+30
 FLAT = 15*60+55 - OPEN   # 385 min since open
 TF = int(sys.argv[1]) if len(sys.argv) > 1 else 5   # signal timeframe in minutes
@@ -16,8 +15,8 @@ def ema(a, span):
     for i in range(1, len(a)): o[i] = al*a[i] + (1-al)*o[i-1]
     return o
 
-def prep(path):
-    df = pd.read_csv(path); df["dt"] = pd.to_datetime(df["dt_et"]); df = df.set_index("dt").sort_index()
+def prep(paths):
+    df = read_bars(paths); df["dt"] = pd.to_datetime(df["dt_et"]); df = df.set_index("dt").sort_index()
     df["pv"] = df["vwap"]*df["volume"]; df["date"] = df.index.normalize()
     day1m = {}
     for d, g in df.groupby("date"):
@@ -126,9 +125,8 @@ CONFIGS = [
 if __name__ == "__main__":
     print("prepping 5-min features per symbol...")
     preps = {}
-    for f in sorted(glob.glob(os.path.join(DATA, "bars_*.csv"))):
-        sym = os.path.basename(f)[5:-4]
-        preps[sym] = prep(f)
+    for sym, paths in bar_files().items():
+        preps[sym] = prep(paths)
     print(f"{len(preps)} symbols | signal timeframe = {TF}-min\n")
     print(f"{'strategy':20} | {'TRAIN (60%)':>22} | {'TEST (40%, unseen)':>30}")
     print(f"{'':20} | {'n':>6} {'win':>4} {'per':>6} | {'n':>6} {'win':>4} {'per':>6} {'net':>8} robust")

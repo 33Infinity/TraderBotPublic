@@ -7,7 +7,7 @@ of entry price so a $600 SPY and a $12 F are directly comparable.
 Cost model: SLIP_BPS per side (spread/slippage) since Alpaca bars have no quote.
 Robustness metric that matters: % of the 50 symbols that are net-profitable.
 """
-import os, glob
+import os, glob, re
 import numpy as np
 import pandas as pd
 
@@ -15,12 +15,27 @@ DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data_stocks")
 SLIP_BPS = 1.0          # per side; round-trip cost = 2 * SLIP_BPS
 FLAT_HHMM = "15:55"     # force-flat time (avoid the close auction)
 
+# ---------- bar files: one per symbol and month ----------
+def bar_files():
+    """symbol -> its CSVs in time order. The data is stored one file per
+    symbol and month (bars_<SYM>_<YYYY-MM>.csv); a single bars_<SYM>.csv,
+    as fetch_alpaca.py writes it, works too."""
+    files = {}
+    for f in sorted(glob.glob(os.path.join(DATA, "bars_*.csv"))):
+        m = re.fullmatch(r"bars_(.+?)(?:_\d{4}-\d{2})?\.csv", os.path.basename(f))
+        if m:
+            files.setdefault(m.group(1), []).append(f)
+    return dict(sorted(files.items()))
+
+def read_bars(paths):
+    """One symbol's bars from all of its files, in file order."""
+    return pd.concat([pd.read_csv(p) for p in paths], ignore_index=True)
+
 # ---------- load: per-symbol -> list of day sessions as numpy arrays ----------
 def load():
     days = {}
-    for f in sorted(glob.glob(os.path.join(DATA, "bars_*.csv"))):
-        sym = os.path.basename(f)[5:-4]
-        df = pd.read_csv(f)
+    for sym, paths in bar_files().items():
+        df = read_bars(paths)
         if df.empty: continue
         df["dt"] = pd.to_datetime(df["dt_et"])
         df["date"] = df["dt"].dt.date
