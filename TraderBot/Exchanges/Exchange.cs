@@ -62,8 +62,8 @@ namespace Trader.Exchanges {
             SqlHelper.Insert(conversion);
         }
 
-        protected Transfer StoreTransfer(Transfer aTransfer, string aTransferId, decimal anEndingAmount, string aFee) {
-            var transfer = (Transfer) aTransfer.Shallowcopy();
+        protected Transfer StoreTransfer(Transfer anOriginal, string aTransferId, decimal anEndingAmount, string aFee) {
+            var transfer = (Transfer) anOriginal.Shallowcopy();
             transfer.TransferId = aTransferId;
             transfer.EndingAmount = anEndingAmount;
             transfer.Fee = aFee;
