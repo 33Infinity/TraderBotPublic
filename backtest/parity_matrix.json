@@ -1,0 +1,24 @@
+{
+  "description": "Configurations replayed by both the reference backtester (backtest.py) and the replay engine over data_1min_long. Field names are those of backtest.Config. Each one is chosen to exercise a different part of the fill model.",
+  "configs": [
+    {"name": "default",          "mode": "perday", "timeframe": 1, "strategy_set": "all", "stop_pips": 8, "target_pips": 12},
+    {"name": "anti_churn",       "mode": "perday", "timeframe": 1, "strategy_set": "all", "stop_pips": 8, "target_pips": 12, "min_hold": 10, "cooldown": 5, "max_spread_pips": 2.0},
+    {"name": "trail_runner",     "mode": "perday", "timeframe": 1, "strategy_set": "all", "stop_pips": 10, "trail_pips": 8, "min_hold": 10, "cooldown": 5, "max_spread_pips": 2.0},
+    {"name": "trail_only",       "mode": "perday", "timeframe": 1, "strategy_set": "all", "trail_pips": 6},
+    {"name": "signal_only",      "mode": "perday", "timeframe": 1, "strategy_set": "all"},
+    {"name": "same_bar_stress",  "mode": "perday", "timeframe": 1, "strategy_set": "all", "stop_pips": 3, "target_pips": 3, "trail_pips": 2},
+    {"name": "stop_equals_trail", "mode": "perday", "timeframe": 1, "strategy_set": "all", "stop_pips": 5, "trail_pips": 5, "target_pips": 5},
+    {"name": "half_pip_levels",  "mode": "perday", "timeframe": 1, "strategy_set": "all", "stop_pips": 7.5, "target_pips": 11.25, "trail_pips": 4.5, "cooldown": 2, "units": 25000},
+    {"name": "mid_fill",         "mode": "perday", "timeframe": 1, "strategy_set": "all", "stop_pips": 8, "target_pips": 12, "max_spread_pips": 2.0, "assumed_spread_pips": 0.5},
+    {"name": "no_eod_flatten",   "mode": "perday", "timeframe": 1, "strategy_set": "all", "stop_pips": 8, "target_pips": 12, "flatten_eod": false},
+    {"name": "m5_perday",        "mode": "perday", "timeframe": 5, "strategy_set": "all", "stop_pips": 8, "trail_pips": 6, "min_hold": 2, "cooldown": 1},
+    {"name": "m1_continuous",    "mode": "continuous", "timeframe": 1, "strategy_set": "all", "stop_pips": 8, "target_pips": 12, "flat_gap_hours": 6},
+    {"name": "m15_carry",        "mode": "continuous", "timeframe": 15, "strategy_set": "all", "stop_pips": 10, "target_pips": 20},
+    {"name": "sweep_trail_wide",  "mode": "perday", "timeframe": 1, "strategy_set": "sweep", "stop_pips": 12, "trail_pips": 10, "min_hold": 3, "cooldown": 1, "max_spread_pips": 2.0},
+    {"name": "sweep_trail_tight", "mode": "perday", "timeframe": 1, "strategy_set": "sweep", "stop_pips": 8, "trail_pips": 6, "min_hold": 2, "cooldown": 1, "max_spread_pips": 2.0},
+    {"name": "sweep_target_rr",   "mode": "perday", "timeframe": 1, "strategy_set": "sweep", "stop_pips": 15, "target_pips": 10, "min_hold": 2, "cooldown": 1, "max_spread_pips": 2.0},
+    {"name": "h1_spec_trail_wide",  "mode": "continuous", "timeframe": 60, "strategy_set": "sweep", "stop_pips": 12, "trail_pips": 10, "min_hold": 3, "cooldown": 1, "max_spread_pips": 2.0, "flat_gap_hours": 6},
+    {"name": "h1_spec_trail_tight", "mode": "continuous", "timeframe": 60, "strategy_set": "sweep", "stop_pips": 8, "trail_pips": 6, "min_hold": 2, "cooldown": 1, "max_spread_pips": 2.0, "flat_gap_hours": 6},
+    {"name": "h1_spec_target_rr",   "mode": "continuous", "timeframe": 60, "strategy_set": "sweep", "stop_pips": 15, "target_pips": 10, "min_hold": 2, "cooldown": 1, "max_spread_pips": 2.0, "flat_gap_hours": 6}
+  ]
+}

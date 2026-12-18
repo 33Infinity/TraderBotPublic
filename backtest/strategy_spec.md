@@ -62,8 +62,14 @@ strengthened with more data and held across two independent 3-month regimes.
   tightening entries; that's exactly what killed the other strategies.
 
 ## Reproduce
+The headline numbers above come from six months of data (`data_oanda`, Feb–Jul 2026), of which
+this repository bundles the last three as 1-minute candles (`data_1min_long`, May 8 – Aug 6).
+On the bundled data, aggregated to H1:
 ```
-python backtest.py --csv data_oanda --continuous --flat-gap-hours 6 \
+python backtest.py --csv data_1min_long --timeframe 60 --continuous --flat-gap-hours 6 \
+    --strategy-set sweep \
     --min-hold 2 --cooldown 1 --max-spread-pips 2.0 --stop-pips 8 --target-pips 0 --trail-pips 6
 ```
-(bbbreak_20_2.5 lives in the confluence/breakout set; the sweep reproduces the full ranking.)
+`bbbreak_20_2.5` is one of the 71 strategies of the `sweep` set. The replay engine runs the same
+configuration as `h1_spec_trail_tight` in `parity_matrix.json` and produces the identical ledger
+(see `../docs/replay-engine.md`).

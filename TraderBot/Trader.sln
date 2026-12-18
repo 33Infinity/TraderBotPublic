@@ -21,6 +21,10 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "TraderTests", "..\TraderTes
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CandlesAPI", "..\CandlesAPI\CandlesAPI.csproj", "{FF903711-0C1A-5562-5324-A2E0161E712C}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ReplayEngine", "..\ReplayEngine\ReplayEngine.csproj", "{2103D135-C685-4559-AAE9-A41A3938FB7A}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ReplayCli", "..\ReplayCli\ReplayCli.csproj", "{6E52058E-CC2D-416D-A917-CB2EF2F81408}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -63,6 +67,14 @@ Global
 		{FF903711-0C1A-5562-5324-A2E0161E712C}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{FF903711-0C1A-5562-5324-A2E0161E712C}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{FF903711-0C1A-5562-5324-A2E0161E712C}.Release|Any CPU.Build.0 = Release|Any CPU
+		{2103D135-C685-4559-AAE9-A41A3938FB7A}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{2103D135-C685-4559-AAE9-A41A3938FB7A}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{2103D135-C685-4559-AAE9-A41A3938FB7A}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{2103D135-C685-4559-AAE9-A41A3938FB7A}.Release|Any CPU.Build.0 = Release|Any CPU
+		{6E52058E-CC2D-416D-A917-CB2EF2F81408}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{6E52058E-CC2D-416D-A917-CB2EF2F81408}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{6E52058E-CC2D-416D-A917-CB2EF2F81408}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{6E52058E-CC2D-416D-A917-CB2EF2F81408}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

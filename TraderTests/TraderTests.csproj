@@ -20,6 +20,7 @@
   <ItemGroup>
     <ProjectReference Include="..\DataLayer\DataAccessObjects\DataAccessObjects.csproj" />
     <ProjectReference Include="..\TraderBot\Trader.csproj" />
+    <ProjectReference Include="..\ReplayEngine\ReplayEngine.csproj" />
   </ItemGroup>
 
   <ItemGroup>

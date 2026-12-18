@@ -1,13 +1,83 @@
 # TraderBot
 
-A personal algorithmic trading system, developed since 2021:
+A personal algorithmic trading system, developed since 2021. Its core is a
+**deterministic replay and fill-simulation engine**, written for this project
+in C#: it pushes recorded 1-minute candles through strategies one candle at a
+time, simulates the fills, and writes a ledger of every trade.
 
-- a **.NET 8 trading engine** with exchange adapters (OANDA, Alpaca, Coinbase,
-  Bitmart, Charles Schwab and others) and pluggable strategies;
+## The engine, and what it is held to
+
+**Scale.** 10 FX pairs, three months of 1-minute bid/ask candles (913,446
+candles, 2026-05-08 to 2026-08-06), 86 strategies, 19 configurations of the
+fill model: 506.6 million fill-simulator steps and 19.5 million trades per
+full run. **Time budget: 30 seconds** to load the data, replay everything and
+check it; measured, about 3 seconds on 16 threads and 13 seconds on one
+(Core i7-11700F).
+
+**The hard problem.** The strategies were researched in Python with pandas
+(`backtest/backtest.py`), which computes whole indicator series at once. The
+engine computes the same things incrementally, a candle at a time, and has to
+make *exactly the same trades*:
+
+- *Bit-exact under floating point.* Every decision compares two doubles: a
+  close against a band, a low against a stop level. When they are a last bit
+  apart, the outcome depends on precisely how each was computed, so the engine
+  reproduces pandas' arithmetic operation for operation: its exponential
+  average recurrence, its Kahan-compensated rolling mean, its Welford rolling
+  variance including the full-window recomputation that pandas triggers twice
+  in this entire dataset, and NumPy's multiply-round-divide rounding.
+- *Order inside a candle.* A candle does not record whether its high or its
+  low came first. Whether a trailing stop was hit, and whether a trade ended
+  at its stop or its target, is decided by rule, and the rules must match.
+
+**The bar.** For every configuration and every pair, the engine's ledger and
+the reference's are the same bytes. Each ledger line carries the trade's
+unrounded prices and pips as IEEE-754 bit patterns, so "the same bytes" means
+every trade agrees to the last bit.
+
+Current result: **190 of 190 pair ledgers identical: 0 mismatched trades in
+19,499,638.** Before any fill is simulated, the candles, indicator values and
+desired positions also agree with pandas: 270,039,164 values, 0 differ.
+
+Check it:
+
+```bash
+dotnet build -c Release ReplayCli/ReplayCli.csproj
+dotnet ReplayCli/bin/Release/net8.0/replay.dll verify --data backtest/data_1min_long \
+    --matrix backtest/parity_matrix.json --golden backtest/parity_golden.json --budget-seconds 30
+```
+
+```
+PARITY    190 of 190 pair ledgers byte-identical to the reference: 0 mismatched trades in 19,499,638
+BUDGET    3.09 s of 30 s allowed: met
+```
+
+That compares against digests recorded from the reference. To run the
+reference itself against the engine (about four minutes on 16 cores):
+
+```bash
+pip install -r backtest/requirements-parity.txt
+python3 backtest/parity.py
+```
+
+[docs/replay-engine.md](docs/replay-engine.md) has the fill rules, the
+architecture, the results of breaking the engine on purpose to see whether the
+check notices, and the limits. The main ones: the result is verified on Linux
+x86-64 with one pinned pandas version; the fill model is the reference's,
+including its simplifications; and every configuration in the test matrix
+loses money on this data, so none of this is evidence of a profitable
+strategy.
+
+## Around the engine
+
+- a **.NET 8 trading bot** with exchange adapters (OANDA, Alpaca, Coinbase,
+  Bitmart, Charles Schwab and others) and its own live strategies. The replay
+  engine is not yet wired into it;
 - a **data layer** on SQLite for candles, trades and trading pairs;
 - an **ASP.NET Core candles API** and a **React chart UI** for candles and trades;
-- a **Python research toolkit** for backtesting and parameter search, with
-  historical FX and US-stock data included.
+- a **Python research toolkit** for backtesting and parameter search, which is
+  also the engine's reference implementation, with historical FX and US-stock
+  data included.
 
 Everything except the live exchange adapters builds, tests and runs offline on
 Linux, against the bundled historical data.
@@ -16,21 +86,24 @@ Linux, against the bundled historical data.
 
 | Path | What it is |
 | --- | --- |
+| `ReplayEngine/` | The replay engine: candle reader, streaming numerics and indicators, strategies, fill simulator, ledger. No package dependencies. |
+| `ReplayCli/` | The `replay` command: `run`, `verify`, `determinism`, `dump`. |
+| `docs/` | `replay-engine.md`: the engine's specification, checks and limits. |
 | `TraderBot/` | The bot: `Bot.cs` entry point, `Exchanges/`, `Strategies/`, `Models/`, `Utils/`. `Trader.sln` is the solution. |
 | `DataLayer/` | Business objects, data-access objects (SQLite) and transfer objects. |
 | `DataManager/` | Candle collector that polls the forex exchange every 5 minutes and stores the candles. |
 | `ServiceManager/` | Keeps `DataManager` and the bot running, restarting them on exit. |
 | `CandlesAPI/` | ASP.NET Core API over the database, with Swagger. |
 | `CandlesWebApp/` | React + Vite + lightweight-charts UI for candles and trades. |
-| `TraderTests/` | MSTest tests. |
-| `backtest/` | Python backtests, parameter sweeps and data fetchers, with data in `data_*`. |
+| `TraderTests/` | MSTest tests: the engine's numerics, fill rules and full-dataset parity, and the data layer. |
+| `backtest/` | Python backtests, parameter sweeps and data fetchers, with data in `data_*`; `parity.py` checks the engine against `backtest.py`. |
 | `db/` | SQLite schema and the CSV-to-SQLite candle importer. |
 | `vendor/nuget/` | Vendored NuGet packages, so restore needs no network. |
 
 ## Requirements
 
 - .NET 8 SDK
-- Python 3.12 with `pandas` and `numpy` (`pip install -r backtest/requirements.txt`)
+- Python 3.12 or later with `pandas` and `numpy` (`pip install -r backtest/requirements.txt`; for the parity check, the pinned `backtest/requirements-parity.txt`)
 - Node 22 and npm, for the web app
 
 The .NET restore uses only `vendor/nuget` (see `nuget.config`), so no NuGet
@@ -42,6 +115,8 @@ access is needed.
 dotnet build TraderBot/Trader.sln
 dotnet test TraderTests/TraderTests.csproj
 ```
+
+The tests include the full-dataset parity check, so they take about ten seconds.
 
 ## Run the API and chart UI on the bundled data
 

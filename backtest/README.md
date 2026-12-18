@@ -36,6 +36,10 @@ python backtest.py --min-hold 10 --cooldown 5 --max-spread-pips 2.0
 - `--cooldown N` — wait N bars after any close before a new entry. Cuts re-entry churn.
 - `--max-spread-pips X` — skip entries on bars whose bid/ask spread exceeds X pips
   (0 = off). Automatically drops wide-spread pairs/moments.
+- `--continuous` — run the whole period as one series per pair instead of resetting each day;
+  with `--flat-gap-hours H`, positions are closed before any gap in the data longer than H hours
+  (use 6 to stay flat over weekends).
+- `--strategy-set simple|confluence|all|sweep` — 15, 15, 30 or the 71 strategies of `sweep.py`.
 - `--trail-pips X` — trailing stop: exit when price retraces X pips from the best
   point reached (0 = off). **Lets winners run** — pair with `--target-pips 0` to
   uncap them. This is how you capture big trend moves instead of clipping them at a
@@ -102,6 +106,22 @@ In `backtest.py`, write a function `df -> desired-position Series` where each ba
 `+1` (want long), `-1` (want short), or `0` (want flat), then register it in the
 `STRATEGIES` dict with a warmup bar count. The engine turns state changes into
 spread-aware, next-bar-filled trades automatically — no other wiring needed.
+
+## Checked against the replay engine
+
+`backtest.py` is the reference implementation for the C# replay engine in `../ReplayEngine`.
+`parity.py` runs both over every configuration in `parity_matrix.json` and requires the two
+ledgers of every pair to be the same bytes, down to the bit pattern of each unrounded price:
+
+```bash
+python parity.py                   # reference vs engine, trade by trade (minutes)
+python parity.py --level signals   # candles, indicators and desired positions, value by value
+python parity.py --write-golden    # record the reference digests for `replay verify`
+python make_test_vectors.py        # regenerate the engine's numeric unit-test vectors
+```
+
+The digests depend on the exact arithmetic of the pandas version in use, so the parity check is
+pinned: `pip install -r requirements-parity.txt`. Details in `../docs/replay-engine.md`.
 
 ## Notes / assumptions to revisit
 

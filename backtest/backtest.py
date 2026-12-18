@@ -527,6 +527,9 @@ def select_strategies(name: str) -> dict[str, tuple]:
         return CONFLUENCE_STRATEGIES
     if name == "all":
         return {**STRATEGIES, **CONFLUENCE_STRATEGIES}
+    if name == "sweep":
+        import sweep  # imported here: sweep.py itself imports this module
+        return {n: (fn, 0) for n, fn in sweep.build_strategies().items()}
     return STRATEGIES
 
 
@@ -547,6 +550,16 @@ class Trade:
     pnl: float
     bars_held: int
     exit_reason: str
+    # The same four numbers before rounding, exactly as computed. They are not
+    # written to the trades CSV; parity.py compares their bit patterns with the
+    # replay engine's.
+    entry_price_raw: float = float("nan")
+    exit_price_raw: float = float("nan")
+    pips_raw: float = float("nan")
+    pnl_raw: float = float("nan")
+
+
+RAW_COLUMNS = ["entry_price_raw", "exit_price_raw", "pips_raw", "pnl_raw"]
 
 
 def run_strategy(df: pd.DataFrame, symbol: str, strat_name: str,
@@ -606,7 +619,8 @@ def run_strategy(df: pd.DataFrame, symbol: str, strat_name: str,
         trades.append(Trade(
             session, symbol, strat_name, "long" if d == 1 else "short",
             entry_t, round(entry_px, 6), times[i], round(price, 6),
-            round(pips, 2), round(pnl, 4), i - entry_i, reason))
+            round(pips, 2), round(pnl, 4), i - entry_i, reason,
+            float(entry_px), float(price), float(pips), float(pnl)))
         pos = 0
         stop_lvl = tgt_lvl = None
         cooldown_until = i + cfg.cooldown
@@ -799,13 +813,10 @@ def per_symbol_report(candles: pd.DataFrame, trades: pd.DataFrame) -> pd.DataFra
     return pd.DataFrame(rows).sort_values("total_pips", ascending=False)
 
 
-def run(cfg: Config):
-    df = load(cfg)
-    if df.empty:
-        print("No rows for the requested day. Check --csv / --day.")
-        return
-    os.makedirs(cfg.out, exist_ok=True)
-
+def simulate(cfg: Config, df: pd.DataFrame) -> list[Trade]:
+    """Run every strategy of cfg.strategy_set over the loaded candles and return
+    the trades, in (session, symbol, strategy) order per day or (symbol,
+    strategy) order in continuous mode. No files are written."""
     strategies = select_strategies(cfg.strategy_set)
     all_trades: list[Trade] = []
     if cfg.continuous:
@@ -827,8 +838,20 @@ def run(cfg: Config):
                 for name, (fn, _warmup) in strategies.items():
                     desired = pd.Series(fn(sdf), index=sdf.index)
                     all_trades.extend(run_strategy(sdf, symbol, name, desired, cfg, session))
+    return all_trades
 
+
+def run(cfg: Config):
+    df = load(cfg)
+    if df.empty:
+        print("No rows for the requested day. Check --csv / --day.")
+        return
+    os.makedirs(cfg.out, exist_ok=True)
+
+    strategies = select_strategies(cfg.strategy_set)
+    all_trades = simulate(cfg, df)
     tdf = pd.DataFrame([t.__dict__ for t in all_trades])
+    tdf = tdf.drop(columns=RAW_COLUMNS, errors="ignore")
     # In continuous mode a trade spans the month; tag it by its ENTRY DATE so the
     # cross-day ledger / --rank still measures day-by-day consistency.
     if cfg.continuous and not tdf.empty:
@@ -945,9 +968,12 @@ def parse_args() -> tuple[Config, bool]:
     p.add_argument("--timeframe", type=int, default=1,
                    help="resample 1-min candles to this many minutes (e.g. 5). Fewer bars -> fewer "
                         "trades -> far less spread paid. Indicator lengths stay the same in BARS.")
-    p.add_argument("--strategy-set", choices=["simple", "confluence", "all"], default="simple",
+    p.add_argument("--strategy-set", choices=["simple", "confluence", "all", "sweep"], default="simple",
                    help="which strategy set to run: 'simple' (15 single-indicator), 'confluence' "
-                        "(15 multi-indicator combos), or 'all' (30).")
+                        "(15 multi-indicator combos), 'all' (30), or 'sweep' (the 71 of sweep.py).")
+    p.add_argument("--flat-gap-hours", type=float, default=0.0,
+                   help="with --continuous: close positions before any gap in the data longer than "
+                        "this many hours, e.g. 6 for weekends (0 = hold through).")
     p.add_argument("--continuous", action="store_true",
                    help="run the whole period as ONE series per pair (carry positions across "
                         "days). Use for higher timeframes / swing holds. Off = intraday, flat each day.")
@@ -963,6 +989,7 @@ def parse_args() -> tuple[Config, bool]:
         timeframe=a.timeframe,
         strategy_set=a.strategy_set,
         continuous=a.continuous,
+        flat_gap_hours=a.flat_gap_hours or None,
     )
     return cfg, a.rank
 
