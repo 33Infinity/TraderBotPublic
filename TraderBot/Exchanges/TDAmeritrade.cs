@@ -8,7 +8,6 @@ using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
 using BusinessObjects;
-using Microsoft.Net.Http.Headers;
 using Trader.Models.TDAmeritrade;
 using Trader.Network.Requests;
 using Trader.Utils;

@@ -3,7 +3,6 @@ using Alpaca.Markets;
 using System.Threading.Tasks;
 using BusinessObjects;
 using System.Net.Sockets;
-using TDAmeritradeApi.Client.Models.AccountsAndTrading;
 using System.Net.WebSockets;
 using System.Text;
 using System.Threading;
@@ -16,8 +15,8 @@ namespace Trader.Exchanges
 {
     public class AlpacaExchange : Exchange
     {
-        private const string API_KEY = "***REMOVED***";
-        private const string API_SECRET = "***REMOVED***";
+        private static readonly string API_KEY = Environment.GetEnvironmentVariable("ALPACA_API_KEY") ?? string.Empty;
+        private static readonly string API_SECRET = Environment.GetEnvironmentVariable("ALPACA_API_SECRET") ?? string.Empty;
         private const string EXCHANGE_NAME = "Alpaca";
         private static readonly string WebSocketUrl = "wss://stream.data.alpaca.markets/v2/sip";
         private readonly IAlpacaTradingClient _tradingClient;

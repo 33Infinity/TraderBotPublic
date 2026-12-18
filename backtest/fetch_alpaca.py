@@ -2,9 +2,9 @@
 """
 Fetch 1-minute stock bars from Alpaca (paper/free IEX feed) into per-symbol CSVs.
 
-Keys are read from files on disk (never pasted in chat / never printed):
-  C:/Users/Krasin/OneDrive/Desktop/alpaca/apikey.txt
-  C:/Users/Krasin/OneDrive/Desktop/alpaca/apisecret.txt
+Keys come from ALPACA_API_KEY / ALPACA_API_SECRET, or else from files on disk
+(never pasted in chat / never printed):
+  $ALPACA_KEY_DIR/apikey.txt and $ALPACA_KEY_DIR/apisecret.txt  (default ~/.alpaca)
 
 Usage:
   python fetch_alpaca.py --test                 # quick SPY connectivity check
@@ -18,7 +18,7 @@ import requests
 
 ET = ZoneInfo("America/New_York")
 
-KEY_DIR = r"C:/Users/Krasin/OneDrive/Desktop/alpaca"
+KEY_DIR = os.environ.get("ALPACA_KEY_DIR", os.path.expanduser("~/.alpaca"))
 DATA_URL = "https://data.alpaca.markets/v2/stocks/{sym}/bars"
 
 UNIVERSE = [
@@ -32,6 +32,9 @@ UNIVERSE = [
 ]
 
 def creds():
+    k, s = os.environ.get("ALPACA_API_KEY", ""), os.environ.get("ALPACA_API_SECRET", "")
+    if k and s:
+        return k, s
     with open(os.path.join(KEY_DIR, "apikey.txt")) as f: k = f.read().strip()
     with open(os.path.join(KEY_DIR, "apisecret.txt")) as f: s = f.read().strip()
     if not k or not s:

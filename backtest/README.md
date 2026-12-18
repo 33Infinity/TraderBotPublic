@@ -8,18 +8,18 @@ the one to implement in the live bot.
 ## Install
 
 ```bash
-cd C:/Projects/TraderBot/backtest
+cd backtest
 pip install -r requirements.txt
 ```
 
 ## Run one day
 
 ```bash
-# defaults to ~/OneDrive/Desktop/candles.csv, stop 8 / target 12 pips, 10k units
+# defaults to every day in data_1min/, stop 8 / target 12 pips, 10k units
 python backtest.py
 
 # explicit
-python backtest.py --csv "C:/Users/Krasin/OneDrive/Desktop/candles.csv" \
+python backtest.py --csv data_1min/candles_2026-07-27.csv \
                    --day 2026-07-27 --stop-pips 8 --target-pips 12 --units 10000
 ```
 
@@ -60,7 +60,7 @@ duplicates them). Keep the tuning flags **identical across days** for a fair com
 
 ```bash
 # put your five daily files in one folder, e.g. backtest/data/
-python backtest.py --csv "C:/Projects/TraderBot/backtest/data" \
+python backtest.py --csv data \
                    --min-hold 10 --cooldown 5 --max-spread-pips 2.0 \
                    --stop-pips 10 --target-pips 0 --trail-pips 8
 python backtest.py --rank

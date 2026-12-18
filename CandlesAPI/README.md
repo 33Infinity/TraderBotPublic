@@ -2,6 +2,13 @@
 
 A simple .NET Web API to retrieve candlestick data from the database.
 
+It reads the SQLite database at `$TRADER_DB_PATH` (default: `db/trader.db` in the
+repository). To load the bundled history, run this from the repository root:
+
+```bash
+python3 db/import_candles.py backtest/data_15m
+```
+
 ## Running Locally
 
 1. Navigate to the CandlesAPI directory:
@@ -63,12 +70,9 @@ curl http://localhost:5000/api/candles/exchange/Binance?hours=48
 curl http://localhost:5000/api/candles/exchange/Binance/minutes?minutes=30
 ```
 
-## Database Connection
+## Database
 
-The API uses the connection string configured in `DataAccessObject.cs`:
-- Server: `localhost\SQLEXPRESS`
-- Database: `Trader`
-- Authentication: Windows Integrated Security
-
-Make sure your SQL Server instance is running and accessible.
+The API reads the SQLite file resolved by `DataAccessObject.DatabasePath`:
+`$TRADER_DB_PATH` if set, otherwise `db/trader.db` in the repository. The schema
+(`db/schema.sql`) is created on first use, so no database server is needed.
 

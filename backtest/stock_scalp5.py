@@ -6,7 +6,7 @@ session VWAP), EXITS simulated on the 1-minute path, intraday-only, OOS split.
 import numpy as np, pandas as pd, glob, os, sys
 from stock_backtest import SLIP_BPS
 
-DATA = r"C:/Projects/TraderBot/backtest/data_stocks"
+DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data_stocks")
 OPEN = 9*60+30
 FLAT = 15*60+55 - OPEN   # 385 min since open
 TF = int(sys.argv[1]) if len(sys.argv) > 1 else 5   # signal timeframe in minutes

@@ -18,8 +18,8 @@ namespace Trader.Exchanges
     {
         private const string EXCHANGE_NAME = "Oanda";
         public override string Name => EXCHANGE_NAME;
-        private readonly string _apiKey = "***REMOVED***";
-        private readonly string _accountId = "***REMOVED***";
+        private readonly string _apiKey = Environment.GetEnvironmentVariable("OANDA_API_TOKEN") ?? string.Empty;
+        private readonly string _accountId = Environment.GetEnvironmentVariable("OANDA_ACCOUNT_ID") ?? string.Empty;
         private readonly HttpClient _client;
         private readonly Dictionary<string, DateTime> _latestCandleTimestamps = new();
         private const bool usePaper = true;

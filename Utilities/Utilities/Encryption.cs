@@ -6,7 +6,7 @@ public class Crypto {
     //password based encryption, it's probably safe enough as long as
     //it is truly uncommon. Also too much work to alter this answer otherwise.
     private static byte[] _salt = new byte[] { 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20 };
-    private static string sharedSecret = "***REMOVED***";
+    private static string sharedSecret = Environment.GetEnvironmentVariable("TRADER_ENCRYPTION_SECRET") ?? string.Empty;
 
     /// <summary>
     /// Encrypt the given string using AES.  The string can be decrypted using 

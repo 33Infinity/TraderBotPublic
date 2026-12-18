@@ -14,3 +14,6 @@ using System.Runtime.InteropServices;
 [assembly: AssemblyVersion("1.0.0.0")]
 [assembly: AssemblyFileVersion("1.0.0.0")]
 
+
+// Data-access tests share the TRADER_DB_PATH environment variable.
+[assembly: Microsoft.VisualStudio.TestTools.UnitTesting.DoNotParallelize]

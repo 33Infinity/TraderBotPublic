@@ -155,3 +155,12 @@ TraderBot/.vs/Trader/DesignTimeBuild/.dtbcache.v2
 *.1
 *.v2
 TraderBot/.vs/Trader/DesignTimeBuild/.dtbcache.v2
+
+# Visual Studio state
+.vs/
+
+# Local SQLite database files
+db/*.db
+db/*.db-journal
+db/*.db-wal
+db/*.db-shm

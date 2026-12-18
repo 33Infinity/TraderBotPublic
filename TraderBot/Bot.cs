@@ -5,7 +5,7 @@ using System.IO;
 using System.Net;
 using System.Threading.Tasks;
 using Trader.Exchanges;
-using Trader.Strategies; //***REMOVED***
+using Trader.Strategies;
 using Trader.Utils;
 
 namespace Trader {
@@ -48,9 +48,6 @@ namespace Trader {
         //}
 
         private static async void ProcessScalpingStrategy(string aSymbol) {
-            //var strategy = new Scalping();
-            //await strategy.Start(ADMINUSERNAME, aSymbol);
-
             var forexStrategy = new ForexScalping();
             await forexStrategy.Start(ADMINUSERNAME, aSymbol);
 

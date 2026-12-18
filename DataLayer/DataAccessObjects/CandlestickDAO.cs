@@ -23,7 +23,7 @@ namespace DataAccessObjects {
                         [NumberOfTrades],
                         [TakerBuyBaseAssetVolume],
                         ROW_NUMBER() OVER (PARTITION BY Symbol ORDER BY DateTimeOpen desc) AS RowNum
-                    FROM [Trader].[dbo].[Candlestick]
+                    FROM [Candlestick]
                 )
                 SELECT *
                 FROM RankedCandles " +
@@ -58,7 +58,7 @@ namespace DataAccessObjects {
                         [NumberOfTrades],
                         [TakerBuyBaseAssetVolume],
                         ROW_NUMBER() OVER (PARTITION BY Symbol ORDER BY DateTimeOpen desc) AS RowNum
-                    FROM [Trader].[dbo].[Candlestick]
+                    FROM [Candlestick]
                 )
                 SELECT *
                 FROM RankedCandles " +
@@ -90,7 +90,7 @@ namespace DataAccessObjects {
                     [Ask],
                     [NumberOfTrades],
                     [TakerBuyBaseAssetVolume]
-                FROM [Trader].[dbo].[Candlestick] " + $" where exchange = '{anExchange}' AND [DateTimeInsert] >= DATEADD(HOUR, -{anHourOffset}, GETDATE())" +
+                FROM [Candlestick] " + $" where exchange = '{anExchange}' AND [DateTimeInsert] >= datetime('now', 'localtime', '-{anHourOffset} hours')" +
                 @" ORDER BY DateTimeInsert " + aDirection + ";";
 
             var candlestickTOs = new List<CandlestickTO>();
@@ -106,8 +106,8 @@ namespace DataAccessObjects {
             var parameters = new List<Parameter>();
             parameters.Add(Parameter.New(nameof(CandlestickTO.Exchange), anExchange));
             parameters.Add(Parameter.New(nameof(CandlestickTO.Symbol), aSymbol));
-            parameters.Add(Parameter.New(nameof(CandlestickTO.DateTimeOpen), aDateTimeOpen));
-            string sql = $"SELECT * from {CandlestickTO.TABLENAME} with (NOLOCK) where {nameof(CandlestickTO.Exchange)} = @{nameof(CandlestickTO.Exchange)} " + 
+            parameters.Add(Parameter.New(nameof(CandlestickTO.DateTimeOpen), ToDbDateTime(aDateTimeOpen)));
+            string sql = $"SELECT * from {CandlestickTO.TABLENAME} where {nameof(CandlestickTO.Exchange)} = @{nameof(CandlestickTO.Exchange)} " + 
                 $"AND {nameof(CandlestickTO.Symbol)} = @{nameof(CandlestickTO.Symbol)} " +
                 $"AND {nameof(CandlestickTO.DateTimeOpen)} >= @{nameof(CandlestickTO.DateTimeOpen)} " +
                 $"ORDER BY {nameof(CandlestickTO.Exchange)}, {nameof(CandlestickTO.Symbol)}, {nameof(CandlestickTO.DateTimeOpen)} ASC";
@@ -123,7 +123,7 @@ namespace DataAccessObjects {
             var parameters = new List<Parameter>();
             parameters.Add(Parameter.New(nameof(CandlestickTO.Exchange), anExchange));
             parameters.Add(Parameter.New(nameof(CandlestickTO.Symbol), aSymbol));
-            parameters.Add(Parameter.New(nameof(CandlestickTO.DateTimeOpen), aDateTimeOpen));
+            parameters.Add(Parameter.New(nameof(CandlestickTO.DateTimeOpen), ToDbDateTime(aDateTimeOpen)));
             string sql = $"SELECT * from {CandlestickTO.TABLENAME} where {nameof(CandlestickTO.Exchange)} = @{nameof(CandlestickTO.Exchange)} " +
                 $" AND {nameof(CandlestickTO.Symbol)} = @{nameof(CandlestickTO.Symbol)}" +
                 $" AND {nameof(CandlestickTO.DateTimeOpen)} = @{nameof(CandlestickTO.DateTimeOpen)}";
@@ -139,8 +139,8 @@ namespace DataAccessObjects {
             var parameters = new List<Parameter>();
             parameters.Add(Parameter.New(nameof(CandlestickTO.Exchange), anExchange));
             parameters.Add(Parameter.New(nameof(CandlestickTO.Symbol), aSymbol));
-            string sql = $"SELECT top 1 * from {CandlestickTO.TABLENAME} where {nameof(CandlestickTO.Exchange)} = @{nameof(CandlestickTO.Exchange)} " +
-                $" AND {nameof(CandlestickTO.Symbol)} = @{nameof(CandlestickTO.Symbol)} order by {nameof(CandlestickTO.DateTimeOpen)} desc" ;
+            string sql = $"SELECT * from {CandlestickTO.TABLENAME} where {nameof(CandlestickTO.Exchange)} = @{nameof(CandlestickTO.Exchange)} " +
+                $" AND {nameof(CandlestickTO.Symbol)} = @{nameof(CandlestickTO.Symbol)} order by {nameof(CandlestickTO.DateTimeOpen)} desc LIMIT 1";
             var queryResults = Select(sql, parameters);
             return queryResults.Count > 0 ? CandlestickTO.New(queryResults[0].ColumnValuePairs) : null;
         }
@@ -177,7 +177,7 @@ namespace DataAccessObjects {
                     [Ask],
                     [NumberOfTrades],
                     [TakerBuyBaseAssetVolume]
-                FROM [Trader].[dbo].[Candlestick] " + $" where exchange = '{anExchange}' AND [DateTimeInsert] >= DATEADD(MINUTE, -{aMinuteOffset}, GETDATE())" +
+                FROM [Candlestick] " + $" where exchange = '{anExchange}' AND [DateTimeInsert] >= datetime('now', 'localtime', '-{aMinuteOffset} minutes')" +
                 @" ORDER BY DateTimeInsert " + aDirection + ";";
 
             var candlestickTOs = new List<CandlestickTO>();

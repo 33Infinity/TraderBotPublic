@@ -11,7 +11,7 @@ import os, glob
 import numpy as np
 import pandas as pd
 
-DATA = r"C:/Projects/TraderBot/backtest/data_stocks"
+DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data_stocks")
 SLIP_BPS = 1.0          # per side; round-trip cost = 2 * SLIP_BPS
 FLAT_HHMM = "15:55"     # force-flat time (avoid the close auction)
 

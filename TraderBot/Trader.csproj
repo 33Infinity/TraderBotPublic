@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
@@ -13,12 +13,7 @@
 
   <ItemGroup>
     <PackageReference Include="Alpaca.Markets" Version="7.0.1" />
-    <PackageReference Include="IF.TDAmeritrade-csharp" Version="0.1.0" />
-    <PackageReference Include="MSTest.TestFramework" Version="4.0.1" />
     <PackageReference Include="sqlite-net-pcl" Version="1.7.335" />
-    <PackageReference Include="SQLiteNetExtensions" Version="2.1.0" />
-    <PackageReference Include="TDAmeritradeApi.Client" Version="1.2.8" />
-    <PackageReference Include="TraderShop.Financials.TdAmeritrade.Quotes" Version="1.1.4" />
   </ItemGroup>
 
   <ItemGroup>

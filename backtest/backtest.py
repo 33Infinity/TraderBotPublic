@@ -29,7 +29,7 @@ Outputs (to --out dir):
                          ledger you rank for consistency (see --rank)
 
 Usage:
-    python backtest.py --csv "C:/Users/.../candles.csv"
+    python backtest.py                    # every day in data_1min/
     python backtest.py --csv candles.csv --stop-pips 8 --target-pips 12 --units 10000
     python backtest.py --rank            # rank strategies across all accumulated days
 """
@@ -919,9 +919,9 @@ def rank(cfg: Config):
 
 # ----------------------------------------------------------------------------
 def parse_args() -> tuple[Config, bool]:
-    default_csv = os.path.expanduser("~/OneDrive/Desktop/candles.csv")
+    default_csv = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data_1min")
     p = argparse.ArgumentParser(description="Forex 1-min scalp strategy backtest / search.")
-    p.add_argument("--csv", default=default_csv, help="path to candles CSV")
+    p.add_argument("--csv", default=default_csv, help="candles CSV file, folder or glob (default: data_1min/)")
     p.add_argument("--out", default=os.path.join(os.path.dirname(__file__), "output"))
     p.add_argument("--day", default=None, help="restrict to YYYY-MM-DD (default: all days in file)")
     p.add_argument("--units", type=float, default=10000, help="position size in base units")

@@ -8,10 +8,14 @@ using Trader.Utils;
 
 namespace Trader {
     public static class Runner {
-        public static void Run() {
+        /// <summary>
+        /// Upserts CharlesSchwab trading pairs and last prices from a NASDAQ screener CSV export
+        /// (columns: Symbol, Name, Last Sale, ...).
+        /// </summary>
+        public static void Run(string aScreenerCsvPath) {
             var dao = new DataAccessObjects.TradingPairDAO();
             var exchange = "CharlesSchwab";
-            var lines = File.ReadAllLines("C:\\Users\\Krasin\\OneDrive\\Desktop\\nasdaq_screener.csv");
+            var lines = File.ReadAllLines(aScreenerCsvPath);
             foreach (var line in lines) {
                 var arr = line.Split(",");
                 var symbol = arr[0];

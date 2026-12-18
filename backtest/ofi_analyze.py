@@ -8,7 +8,7 @@ import glob, os
 import numpy as np
 import pandas as pd
 
-DATA = r"C:/Projects/TraderBot/backtest/data_ofi"
+DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data_ofi")
 WINDOWS = [1, 4, 10, 20]     # OFI lookback in 30s buckets: 30s, 2m, 5m, 10m
 HORIZONS = [2, 4, 10, 20]    # forward return horizon: 1m, 2m, 5m, 10m
 

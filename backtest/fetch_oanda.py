@@ -5,14 +5,15 @@ one CSV per UTC day, in the same column format the backtester reads.
 
 SECURITY — your API token never goes in this file or in chat. Provide it via
 EITHER:
-  * an environment variable:   set OANDA_API_TOKEN=xxxxx     (Windows)
+  * an environment variable:   export OANDA_API_TOKEN=xxxxx  (Linux/macOS)
+                               set OANDA_API_TOKEN=xxxxx     (Windows)
                                $env:OANDA_API_TOKEN="xxxxx"   (PowerShell)
-  * or a file in your home dir: C:\\Users\\<you>\\.oanda_token  (just the token, one line)
+  * or a file in your home dir: ~/.oanda_token  (just the token, one line)
 The token is a demo/practice token — it can't touch real money — but treat it
 like a password anyway.
 
 Run:
-  cd C:/Projects/TraderBot/backtest
+  cd backtest
   python fetch_oanda.py                 # last 30 days, all 10 pairs
   python fetch_oanda.py --days 30 --out data_oanda
 

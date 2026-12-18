@@ -8,7 +8,7 @@ The month is split into first-half / second-half by date. A combo is only
 only look good because we tried hundreds and one got lucky (data mining).
 
 Run:
-  cd C:/Projects/TraderBot/backtest
+  cd backtest
   python sweep.py --csv data_oanda
 Writes output/sweep_results.csv (every combo) and prints the robust leaders.
 """
