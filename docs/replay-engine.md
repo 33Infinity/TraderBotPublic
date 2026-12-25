@@ -287,7 +287,9 @@ Each rule has a unit test built from a few hand-written candles
 ## Known limits
 
 - **Verified on one platform.** Linux, x86-64, pandas 3.1.2, NumPy 2.5.5,
-  Python 3.14, .NET 8.0.34. The engine's arithmetic is plain IEEE-754
+  .NET 8.0.34, and Python 3.14 (both datasets) and 3.12 (the synthetic
+  dataset: 0 mismatched trades in 17,011,237, in 5.5 minutes of wall time with
+  the reference limited to 4 processes on 4 cores). The engine's arithmetic is plain IEEE-754
   binary64 and .NET does not fuse or reorder it, so the engine should give the
   same ledgers on ARM64, but that has not been run. The reference is another
   matter: pandas builds for ARM may fuse multiply-adds, in which case its
