@@ -16,6 +16,8 @@ public static class Program
           replay verify      --data DIR --matrix FILE --golden FILE [--budget-seconds S] [--threads N]
           replay determinism --data DIR --matrix FILE [--threads N]
           replay dump        --data DIR --out DIR [--mode perday|continuous] [--timeframe N] [--strategy-set NAME]
+          replay synth       --out DIR [--sessions N] [--seed N]
+          replay selfcheck   --matrix FILE --golden FILE [--budget-seconds S] [--threads N]
 
           run          replay every configuration of the matrix; print trades and ledger fingerprints
           verify       replay, then compare every pair's ledger digest with the golden file written by the
@@ -23,6 +25,9 @@ public static class Program
           determinism  replay with 1 thread, all threads, and the input files listed in reverse order;
                        exit 0 only if every ledger digest is identical across the runs
           dump         write candles, indicator values and desired positions for bit-level comparison
+          synth        write the synthetic candle dataset (the same bytes on every machine)
+          selfcheck    verify without recorded candles: write the synthetic dataset to a temporary
+                       folder, then compare every ledger with the reference digests recorded for it
         """;
 
     public static int Main(string[] args)
@@ -42,6 +47,8 @@ public static class Program
                 "verify" => Verify(options),
                 "determinism" => Determinism(options),
                 "dump" => Dump(options),
+                "synth" => Synth(options),
+                "selfcheck" => SelfCheck(options),
                 _ => Fail($"unknown command '{args[0]}'"),
             };
         }
@@ -232,6 +239,32 @@ public static class Program
         return 0;
     }
 
+    private static int Synth(Arguments a)
+    {
+        var clock = Stopwatch.StartNew();
+        var folder = a.Required("out");
+        var bars = SyntheticData.Write(folder, a.Int("sessions", SyntheticData.DefaultSessions),
+            a.Optional("seed") is { } s ? ulong.Parse(s, CultureInfo.InvariantCulture) : SyntheticData.DefaultSeed);
+        Console.WriteLine($"synthetic {bars:N0} candles written to {folder} in {clock.Elapsed.TotalSeconds:F2} s");
+        return 0;
+    }
+
+    private static int SelfCheck(Arguments a)
+    {
+        var folder = Path.Combine(Path.GetTempPath(), "replay-synthetic-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var clock = Stopwatch.StartNew();
+            var bars = SyntheticData.Write(folder);
+            Console.WriteLine($"synthetic {bars:N0} candles generated in {clock.Elapsed.TotalSeconds:F2} s (random walk, not market data)");
+            return Verify(a.With("data", folder));
+        }
+        finally
+        {
+            if (Directory.Exists(folder)) Directory.Delete(folder, recursive: true);
+        }
+    }
+
     /// <summary>Minimal "--name value" parser; a name may repeat.</summary>
     private sealed class Arguments
     {
@@ -247,6 +280,12 @@ public static class Program
                 if (!_values.TryGetValue(name, out var list)) _values[name] = list = new List<string>();
                 list.Add(args[i + 1]);
             }
+        }
+
+        public Arguments With(string name, string value)
+        {
+            _values[name] = new List<string> { value };
+            return this;
         }
 
         public string Required(string name) =>

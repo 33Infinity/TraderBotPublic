@@ -60,6 +60,28 @@ pip install -r backtest/requirements-parity.txt
 python3 backtest/parity.py
 ```
 
+**Without the recorded candles.** The candle files are large and a copy of
+this project may come without them. The engine can then write a synthetic
+dataset of the same shape (10 pairs, 78 sessions, 889,454 one-minute candles;
+a seeded random walk in integer arithmetic, so the files are the same bytes on
+every machine) and hold itself to the same bar on that. The reference was run
+on those files too, and its digests are in
+`backtest/parity_golden_synthetic.json`:
+
+```bash
+dotnet ReplayCli/bin/Release/net8.0/replay.dll selfcheck \
+    --matrix backtest/parity_matrix.json --golden backtest/parity_golden_synthetic.json --budget-seconds 30
+```
+
+```
+PARITY    190 of 190 pair ledgers byte-identical to the reference: 0 mismatched trades in 17,011,237
+BUDGET    3.21 s of 30 s allowed: met
+```
+
+This is a second dataset on which engine and reference agree trade for trade;
+it is not market data, and the figures under *Scale* above are for the
+recorded candles.
+
 [docs/replay-engine.md](docs/replay-engine.md) has the fill rules, the
 architecture, the results of breaking the engine on purpose to see whether the
 check notices, and the limits. The main ones: the result is verified on Linux

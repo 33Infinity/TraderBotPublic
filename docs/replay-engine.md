@@ -119,7 +119,43 @@ BUDGET    3.09 s of 30 s allowed: met
 
 `dotnet test TraderTests/TraderTests.csproj` runs check 1 as a unit test
 (`FullDataset_EveryLedgerMatchesTheReferenceBacktester`) together with the
-rule and numeric tests.
+rule and numeric tests. That test is reported as skipped when
+`backtest/data_1min_long` is absent.
+
+### Checking it without the recorded candles
+
+The candle files are about 150 MB of CSV, and a copy of the project may not
+include them. For that case the engine writes a synthetic dataset and is held
+to the same bar on it:
+
+```bash
+# Generate, replay, compare with the reference digests, delete. Seconds; no Python, no data.
+$R selfcheck --matrix backtest/parity_matrix.json --golden backtest/parity_golden_synthetic.json --budget-seconds 30
+
+# Or keep the files, and run the reference itself on them. Minutes.
+$R synth --out /tmp/synthetic
+python3 backtest/parity.py --data /tmp/synthetic --golden backtest/parity_golden_synthetic.json
+```
+
+```
+PARITY    190 of 190 pair ledgers byte-identical to the reference: 0 mismatched trades in 17,011,237
+BUDGET    3.21 s of 30 s allowed: met
+```
+
+`ReplayEngine/Data/SyntheticData.cs` produces 10 pairs, 78 sessions and
+889,454 one-minute candles in the recorded files' format: a seeded random walk
+with an hourly activity profile, slow volatility regimes, occasional jumps,
+missing minutes, spread spikes and weekend gaps. It uses only integer
+arithmetic and writes prices as exact six-decimal text, so the files, and
+therefore the dataset fingerprint that `verify` checks first
+(`ae9b11e7...c742`), are the same on every machine. The unit test
+`SyntheticDataset_EveryLedgerMatchesTheReferenceBacktester` runs this check
+and never skips.
+
+What it does and does not show: the engine and the pandas reference agreed on
+every one of 17,011,237 trades on a second dataset, the first time they were
+compared on it, with no change to either. It is not market data, and it does
+not replace the full-dataset result above, which needs the recorded candles.
 
 Step 1 compares against `backtest/parity_golden.json`, which `parity.py
 --write-golden` writes, and only after a run with zero mismatches. Step 3 is
@@ -172,7 +208,7 @@ Three things this exercise showed that are worth knowing:
 
 ```
 ReplayEngine/
-  Data/        CandleCsv, DataSet, Bars, Resampler, Timestamp
+  Data/        CandleCsv, DataSet, Bars, Resampler, Timestamp, SyntheticData
   Numerics/    Ewm, RollingMean, RollingVariance, RollingExtremum, CumulativeSum,
                DecimalParser, DecimalRound
   Indicators/  IndicatorGraph

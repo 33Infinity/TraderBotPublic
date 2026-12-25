@@ -117,6 +117,7 @@ ledgers of every pair to be the same bytes, down to the bit pattern of each unro
 python parity.py                   # reference vs engine, trade by trade (minutes)
 python parity.py --level signals   # candles, indicators and desired positions, value by value
 python parity.py --write-golden    # record the reference digests for `replay verify`
+python parity.py --data DIR --golden parity_golden_synthetic.json   # the same check on `replay synth --out DIR` data
 python make_test_vectors.py        # regenerate the engine's numeric unit-test vectors
 ```
 

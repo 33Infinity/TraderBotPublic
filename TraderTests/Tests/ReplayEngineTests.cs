@@ -205,6 +205,33 @@ namespace TraderTests.Tests
             if (!Directory.Exists(folder) || !File.Exists(goldenPath))
                 Assert.Inconclusive("backtest/data_1min_long or backtest/parity_golden.json is not present.");
 
+            AssertMatchesGolden(folder, goldenPath);
+        }
+
+        /// <summary>
+        /// The same bar on data that needs no recorded candles: the engine
+        /// writes its synthetic dataset (identical bytes on every machine) and
+        /// every ledger must equal the digest the pandas reference produced
+        /// for it (backtest/parity_golden_synthetic.json).
+        /// </summary>
+        [TestMethod]
+        public void SyntheticDataset_EveryLedgerMatchesTheReferenceBacktester()
+        {
+            var folder = Path.Combine(Path.GetTempPath(), "replay-synthetic-test-" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                SyntheticData.Write(folder);
+                AssertMatchesGolden(folder, Path.Combine(RepositoryPaths.Root, "backtest", "parity_golden_synthetic.json"));
+            }
+            finally
+            {
+                if (Directory.Exists(folder)) Directory.Delete(folder, recursive: true);
+            }
+        }
+
+        private static void AssertMatchesGolden(string folder, string goldenPath)
+        {
+            var backtest = Path.Combine(RepositoryPaths.Root, "backtest");
             using var golden = JsonDocument.Parse(File.ReadAllText(goldenPath));
             var data = DataSet.Load(folder);
             Assert.AreEqual(golden.RootElement.GetProperty("dataset").GetProperty("fingerprint").GetString(), data.Fingerprint,
