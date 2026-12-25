@@ -73,6 +73,24 @@ class Config:
                                          # a position) whenever the gap to the next bar exceeds
                                          # this many hours — i.e. flatten over weekends. None = hold through.
     flatten_eod: bool = True
+    # --- volatility-scaled risk: distances as multiples of the ATR at the candle on
+    # which the entry was decided, instead of fixed pips. Each replaces its *_pips twin.
+    stop_atr: float | None = None
+    target_atr: float | None = None
+    trail_atr: float | None = None
+    atr_period: int = 14
+    risk_per_trade: float | None = None  # size every trade so that its stop distance loses this
+                                         # much (same $ convention as `units`); needs a stop
+    # --- fill realism (all off by default, so older results are unchanged)
+    gap_fills: bool = False         # a candle that OPENS beyond a stop or target fills at the
+                                    # open, not at the level (stops slip, targets improve)
+    quote_side_exits: bool = False  # test stops/targets/trails against the side a close would
+                                    # trade on (bid for longs, ask for shorts), using the
+                                    # candle's closing half-spread, instead of mid prices
+    no_entry_before_gap: bool = False  # do not open a position on the last candle before a
+                                       # flat_gap_hours gap (it would be carried across it)
+    entry_hours: tuple[int, int] | None = None  # only enter on candles opening in [start, end)
+                                                # hours UTC; start > end wraps past midnight
 
 
 PIP_JPY = 0.01
@@ -522,9 +540,87 @@ CONFLUENCE_STRATEGIES: dict[str, tuple] = {
 }
 
 
+# ----------------------------------------------------------------------------
+# Adaptive strategies: react to the volatility regime instead of fixed thresholds.
+# ----------------------------------------------------------------------------
+def a_squeeze_breakout(df, n=20, k=2.0, mult=1.5):
+    """Volatility squeeze: when the Bollinger bands have been inside the Keltner
+    channel (quiet market) and come back out, take the side of the mean the close
+    is on; hold until the close crosses back over the EMA."""
+    c = df["Closing"]
+    mid = sma(c, n); sd = c.rolling(n).std()
+    e = ema(c, n); a = atr(df, n)
+    squeezed = ((mid + k * sd) < (e + a * mult)) & ((mid - k * sd) > (e - a * mult))
+    was = squeezed.shift(1, fill_value=False)
+    release = was & ~squeezed
+    return _revert(release & (c > mid), c < e, release & (c < mid), c > e)
+
+
+def a_regime_switch(df, n=20, k=2.0, trend=25.0, quiet=20.0):
+    """Trend-follow when ADX says there is a trend, fade the bands when it says
+    there is none, and leave the position alone in between."""
+    c = df["Closing"].to_numpy(float)
+    e_fast = ema(df["Closing"], 20).to_numpy(float); e_slow = ema(df["Closing"], 50).to_numpy(float)
+    mid_s = sma(df["Closing"], n); sd = df["Closing"].rolling(n).std()
+    mid = mid_s.to_numpy(float)
+    upper = (mid_s + k * sd).to_numpy(float); lower = (mid_s - k * sd).to_numpy(float)
+    a = adx(df, 14).to_numpy(float)
+    out = np.zeros(len(df)); pos = 0.0
+    for i in range(len(df)):
+        if a[i] > trend:
+            pos = 1.0 if e_fast[i] > e_slow[i] else (-1.0 if e_fast[i] < e_slow[i] else 0.0)
+        elif a[i] < quiet and not np.isnan(mid[i]):
+            if pos == 0:
+                if c[i] < lower[i]: pos = 1.0
+                elif c[i] > upper[i]: pos = -1.0
+            elif pos == 1 and c[i] >= mid[i]: pos = 0.0
+            elif pos == -1 and c[i] <= mid[i]: pos = 0.0
+        out[i] = pos
+    return pd.Series(out, index=df.index)
+
+
+def a_atr_trend(df, n=14, k=3.0):
+    """Stop-and-reverse on a volatility stop: stay long while the close holds above
+    a line trailing k ATRs below it, flip short when the close breaks the line."""
+    c = df["Closing"].to_numpy(float)
+    a = atr(df, n).to_numpy(float)
+    out = np.zeros(len(df)); pos = 0.0; line = 0.0
+    for i in range(len(df)):
+        if pos == 0:
+            if i >= 1:
+                if c[i] > c[i - 1]: pos = 1.0; line = c[i] - k * a[i]
+                elif c[i] < c[i - 1]: pos = -1.0; line = c[i] + k * a[i]
+        elif pos == 1:
+            if c[i] < line: pos = -1.0; line = c[i] + k * a[i]
+            else: line = max(line, c[i] - k * a[i])
+        else:
+            if c[i] > line: pos = 1.0; line = c[i] - k * a[i]
+            else: line = min(line, c[i] + k * a[i])
+        out[i] = pos
+    return pd.Series(out, index=df.index)
+
+
+def a_donchian_expansion(df, n=20, m=50):
+    """Channel breakout, taken only while volatility is expanding (ATR above its
+    own average): breakouts in a contracting market tend to fail."""
+    hh = df["High"].rolling(n).max().shift(1); ll = df["Low"].rolling(n).min().shift(1)
+    a = atr(df, 14); a_avg = a.rolling(m).mean()
+    return _state((df["Closing"] > hh) & (a > a_avg), (df["Closing"] < ll) & (a > a_avg))
+
+
+ADAPTIVE_STRATEGIES: dict[str, tuple] = {
+    "squeeze_breakout_20":   (a_squeeze_breakout, 21),
+    "regime_switch_adx":     (a_regime_switch, 50),
+    "atr_trend_14_3":        (a_atr_trend, 14),
+    "donchian_expansion_20": (a_donchian_expansion, 64),
+}
+
+
 def select_strategies(name: str) -> dict[str, tuple]:
     if name == "confluence":
         return CONFLUENCE_STRATEGIES
+    if name == "adaptive":
+        return ADAPTIVE_STRATEGIES
     if name == "all":
         return {**STRATEGIES, **CONFLUENCE_STRATEGIES}
     if name == "sweep":
@@ -585,7 +681,13 @@ def run_strategy(df: pd.DataFrame, symbol: str, strat_name: str,
         fill_ask, fill_bid = ask, bid
     high = df["High"].to_numpy(float)
     low = df["Low"].to_numpy(float)
+    open_ = df["Opening"].to_numpy(float)
     times = df["DateTimeOpen"].to_numpy()
+    uses_atr = bool(cfg.stop_atr or cfg.target_atr or cfg.trail_atr)
+    atr_v = atr(df, cfg.atr_period).to_numpy(float) if uses_atr else None
+    hour = pd.DatetimeIndex(times).hour.to_numpy() if cfg.entry_hours else None
+    if cfg.risk_per_trade and not (cfg.stop_pips or cfg.stop_atr):
+        raise ValueError("risk_per_trade needs stop_pips or stop_atr")
     want = desired.fillna(0.0).to_numpy(float)
     n = len(df)
 
@@ -607,6 +709,20 @@ def run_strategy(df: pd.DataFrame, symbol: str, strat_name: str,
     sl_block = 0            # suppress re-entry in this dir until desired changes
     cooldown_until = -1     # no new entry before this bar index
     fav = 0.0               # best (most favorable) price reached since entry — for the trail
+    trail_dist = cfg.trail_pips * pip if cfg.trail_pips else None   # per trade when ATR-scaled
+    pnl_per_pip = cfg.units / 10000.0                               # per trade when risk-sized
+
+    def stop_in_force():
+        """The tighter of the hard stop and the trailing stop, and which one it is
+        (the trail on a tie); (None, _) when neither is set."""
+        lvl, reason = None, "stop"
+        if stop_lvl is not None:
+            lvl = stop_lvl
+        if trail_dist is not None:
+            tl = fav - trail_dist if pos == 1 else fav + trail_dist
+            if lvl is None or (tl >= lvl if pos == 1 else tl <= lvl):
+                lvl, reason = tl, "trail"
+        return lvl, reason
 
     def close(i, price, reason):
         nonlocal pos, entry_px, entry_i, entry_t, stop_lvl, tgt_lvl, cooldown_until
@@ -615,7 +731,7 @@ def run_strategy(df: pd.DataFrame, symbol: str, strat_name: str,
         # Standardized $ so it's comparable ACROSS pairs: $1 per pip per 10k units
         # (the usual FX convention for USD-quote majors, ~$10/pip per standard lot).
         # Avoids the yen-pip-counts-100x distortion of raw quote-currency P&L.
-        pnl = pips * (cfg.units / 10000.0)
+        pnl = pips * pnl_per_pip
         trades.append(Trade(
             session, symbol, strat_name, "long" if d == 1 else "short",
             entry_t, round(entry_px, 6), times[i], round(price, 6),
@@ -631,52 +747,85 @@ def run_strategy(df: pd.DataFrame, symbol: str, strat_name: str,
         #    trailing stop ratchets with the best price reached, so a winner is
         #    only closed once it gives back `trail_pips` from its peak.
         if pos != 0:
-            if pos == 1:
-                fav = max(fav, high[i])
-                # Effective stop = the highest (tightest-from-below) of the hard
-                # stop and the trailing level; whichever binds is the one that fires.
-                lvl, reason = None, "stop"
-                if stop_lvl is not None:
-                    lvl = stop_lvl
-                if cfg.trail_pips:
-                    tl = fav - cfg.trail_pips * pip
-                    if lvl is None or tl >= lvl:
-                        lvl, reason = tl, "trail"
-                if lvl is not None and low[i] <= lvl:
-                    close(i, lvl, reason); sl_block = 1
-                elif tgt_lvl is not None and high[i] >= tgt_lvl:
-                    close(i, tgt_lvl, "target"); sl_block = 1
+            # Prices a close would trade at: with quote_side_exits a long is sold at
+            # the bid and a short bought back at the ask, half a spread from the mid
+            # prices the candle records. (Positive zero offset = mid, the old model.)
+            if cfg.quote_side_exits:
+                hs = (fill_ask[i] - fill_bid[i]) / 2.0
+                off = -hs if pos == 1 else hs
+                hi, lo, op = high[i] + off, low[i] + off, open_[i] + off
             else:
-                fav = min(fav, low[i])
-                lvl, reason = None, "stop"
-                if stop_lvl is not None:
-                    lvl = stop_lvl
-                if cfg.trail_pips:
-                    tl = fav + cfg.trail_pips * pip
-                    if lvl is None or tl <= lvl:
-                        lvl, reason = tl, "trail"
-                if lvl is not None and high[i] >= lvl:
+                hi, lo, op = high[i], low[i], open_[i]
+
+            # 1a) a candle that opens beyond a level fills at the open: the level in
+            #     force is the one left by the previous candles, since nothing of
+            #     this candle has happened yet.
+            if cfg.gap_fills:
+                lvl, reason = stop_in_force()
+                if pos == 1:
+                    if lvl is not None and op <= lvl:
+                        close(i, op, reason); sl_block = 1
+                    elif tgt_lvl is not None and op >= tgt_lvl:
+                        close(i, op, "target"); sl_block = 1
+                else:
+                    if lvl is not None and op >= lvl:
+                        close(i, op, reason); sl_block = -1
+                    elif tgt_lvl is not None and op <= tgt_lvl:
+                        close(i, op, "target"); sl_block = -1
+
+            # 1b) inside the candle
+            if pos == 1:
+                fav = max(fav, hi)
+                lvl, reason = stop_in_force()
+                if lvl is not None and lo <= lvl:
+                    close(i, lvl, reason); sl_block = 1
+                elif tgt_lvl is not None and hi >= tgt_lvl:
+                    close(i, tgt_lvl, "target"); sl_block = 1
+            elif pos == -1:
+                fav = min(fav, lo)
+                lvl, reason = stop_in_force()
+                if lvl is not None and hi >= lvl:
                     close(i, lvl, reason); sl_block = -1
-                elif tgt_lvl is not None and low[i] <= tgt_lvl:
+                elif tgt_lvl is not None and lo <= tgt_lvl:
                     close(i, tgt_lvl, "target"); sl_block = -1
 
         # 2) fill a pending entry decided on the previous bar (next-bar fill)
         if pos == 0 and pending != 0:
             spread_p = (ask[i] - bid[i]) / pip
             too_wide = cfg.max_spread_pips is not None and spread_p > cfg.max_spread_pips
-            if i < cooldown_until or too_wide:
-                pending = 0     # skip: cooling down or spread too wide (re-arms if signal persists)
+            if hour is not None:
+                h0, h1 = cfg.entry_hours
+                inside = (h0 <= hour[i] < h1) if h0 < h1 else (hour[i] >= h0 or hour[i] < h1)
             else:
+                inside = True
+            before_gap = cfg.no_entry_before_gap and gap_after[i]
+            # ATR as it stood when the entry was decided (the previous candle); an
+            # undefined or zero ATR gives no usable distance, so the entry is dropped.
+            a = atr_v[i - 1] if uses_atr else 0.0
+            no_atr = uses_atr and not (a > 0)
+            if i < cooldown_until or too_wide or not inside or before_gap or no_atr:
+                pending = 0     # skipped (re-arms if the signal persists)
+            else:
+                stop_dist = cfg.stop_atr * a if cfg.stop_atr else (cfg.stop_pips * pip if cfg.stop_pips else None)
+                tgt_dist = cfg.target_atr * a if cfg.target_atr else (cfg.target_pips * pip if cfg.target_pips else None)
+                trail_dist = cfg.trail_atr * a if cfg.trail_atr else (cfg.trail_pips * pip if cfg.trail_pips else None)
                 if pending == 1:
                     entry_px = fill_ask[i]                 # BUY at ask
-                    if cfg.stop_pips:   stop_lvl = entry_px - cfg.stop_pips * pip
-                    if cfg.target_pips: tgt_lvl = entry_px + cfg.target_pips * pip
+                    if stop_dist is not None: stop_lvl = entry_px - stop_dist
+                    if tgt_dist is not None:  tgt_lvl = entry_px + tgt_dist
                 else:
                     entry_px = fill_bid[i]                 # SELL (short) at bid
-                    if cfg.stop_pips:   stop_lvl = entry_px + cfg.stop_pips * pip
-                    if cfg.target_pips: tgt_lvl = entry_px - cfg.target_pips * pip
+                    if stop_dist is not None: stop_lvl = entry_px + stop_dist
+                    if tgt_dist is not None:  tgt_lvl = entry_px - tgt_dist
+                if cfg.risk_per_trade:
+                    pnl_per_pip = cfg.risk_per_trade / (stop_dist / pip)
                 pos, entry_i, entry_t = pending, i, times[i]
-                fav = entry_px          # seed the trailing-stop peak at entry
+                # seed the trailing-stop peak: the entry price, or with quote-side
+                # exits the price the position could be closed at right now
+                if cfg.quote_side_exits:
+                    fav = fill_bid[i] if pos == 1 else fill_ask[i]
+                else:
+                    fav = entry_px
                 pending = 0
                 continue  # no same-bar exit on the entry bar
 
@@ -968,12 +1117,26 @@ def parse_args() -> tuple[Config, bool]:
     p.add_argument("--timeframe", type=int, default=1,
                    help="resample 1-min candles to this many minutes (e.g. 5). Fewer bars -> fewer "
                         "trades -> far less spread paid. Indicator lengths stay the same in BARS.")
-    p.add_argument("--strategy-set", choices=["simple", "confluence", "all", "sweep"], default="simple",
+    p.add_argument("--strategy-set", choices=["simple", "confluence", "all", "sweep", "adaptive"], default="simple",
                    help="which strategy set to run: 'simple' (15 single-indicator), 'confluence' "
                         "(15 multi-indicator combos), 'all' (30), or 'sweep' (the 71 of sweep.py).")
     p.add_argument("--flat-gap-hours", type=float, default=0.0,
                    help="with --continuous: close positions before any gap in the data longer than "
                         "this many hours, e.g. 6 for weekends (0 = hold through).")
+    p.add_argument("--stop-atr", type=float, default=0.0, help="stop-loss as a multiple of ATR at entry (replaces --stop-pips)")
+    p.add_argument("--target-atr", type=float, default=0.0, help="take-profit as a multiple of ATR at entry (replaces --target-pips)")
+    p.add_argument("--trail-atr", type=float, default=0.0, help="trailing stop as a multiple of ATR at entry (replaces --trail-pips)")
+    p.add_argument("--atr-period", type=int, default=14, help="ATR length in bars for the --*-atr options")
+    p.add_argument("--risk-per-trade", type=float, default=0.0,
+                   help="size each trade so its stop distance loses this much (0 = fixed --units)")
+    p.add_argument("--gap-fills", action="store_true",
+                   help="fill at the open when a candle opens beyond a stop or target")
+    p.add_argument("--quote-side-exits", action="store_true",
+                   help="test stops, targets and trails on the bid (longs) or ask (shorts), not the mid")
+    p.add_argument("--no-entry-before-gap", action="store_true",
+                   help="with --flat-gap-hours: do not enter on the last candle before a gap")
+    p.add_argument("--entry-hours", default="", metavar="START-END",
+                   help="only enter on candles opening in these UTC hours, e.g. 7-17 (21-3 wraps midnight)")
     p.add_argument("--continuous", action="store_true",
                    help="run the whole period as ONE series per pair (carry positions across "
                         "days). Use for higher timeframes / swing holds. Off = intraday, flat each day.")
@@ -990,7 +1153,14 @@ def parse_args() -> tuple[Config, bool]:
         strategy_set=a.strategy_set,
         continuous=a.continuous,
         flat_gap_hours=a.flat_gap_hours or None,
+        stop_atr=a.stop_atr or None, target_atr=a.target_atr or None, trail_atr=a.trail_atr or None,
+        atr_period=a.atr_period, risk_per_trade=a.risk_per_trade or None,
+        gap_fills=a.gap_fills, quote_side_exits=a.quote_side_exits,
+        no_entry_before_gap=a.no_entry_before_gap,
+        entry_hours=tuple(int(x) for x in a.entry_hours.split("-")) if a.entry_hours else None,
     )
+    if cfg.stop_atr: cfg.stop_pips = None
+    if cfg.target_atr: cfg.target_pips = None
     return cfg, a.rank
 
 

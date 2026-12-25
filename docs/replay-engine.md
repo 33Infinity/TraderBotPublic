@@ -12,16 +12,17 @@ does not cover.
 | | |
 | --- | --- |
 | Data | 10 FX pairs, 78 sessions (2026-05-08 to 2026-08-06, three months), 1-minute candles with bid/ask: 913,446 candles in 780 files (`backtest/data_1min_long`) |
-| Strategies | 86 distinct: the 30 of `backtest.py` and the 71 of `sweep.py` (15 are in both) |
-| Configurations | 19 (`backtest/parity_matrix.json`): per-day and continuous runs, 1-, 5-, 15- and 60-minute candles, and every feature of the fill model |
-| One full run | 506,644,878 fill-simulator steps, 19,499,638 trades |
-| Time budget | 30 seconds for load, replay of all 19 configurations and comparison with the reference digests |
+| Strategies | 90 distinct: the 30 of `backtest.py`, the 71 of `sweep.py` (15 are in both) and 4 adaptive ones |
+| Configurations | 30 (`backtest/parity_matrix.json`): per-day and continuous runs, 1-, 5-, 15- and 60-minute candles, and every feature of the fill model |
+| One full run | 634,882,654 fill-simulator steps, 24,289,095 trades |
+| Time budget | 30 seconds for load, replay of all 30 configurations and comparison with the reference digests |
 
-Measured on an Intel Core i7-11700F (8 cores, 16 threads), .NET 8.0.34, Linux:
-2.5 to 3.3 seconds on 16 threads in twelve of thirteen consecutive runs and
-5.9 seconds in the other, and 13 seconds on one thread. The pandas reference
-needs 243 seconds of wall time on the same 16 threads, 64 minutes of CPU, for
-the same 19.5 million trades.
+Measured on an Intel Core i7-11700F (8 cores, 16 threads), .NET 8.0, Linux,
+with other work running on the machine: 5.3 and 5.9 seconds on 16 threads in
+two of three consecutive runs and 12.3 seconds in the third; 19.5 seconds on
+one thread; about 10 seconds for the synthetic dataset when limited to 4
+cores. The pandas reference needs 304 seconds of wall time on the same 16
+threads, 80 minutes of CPU, for the same 24.3 million trades.
 
 ## The hard problem
 
@@ -83,13 +84,14 @@ bit patterns. So equal bytes means every trade is present in both, in the
 same order, and equal to the last bit, including in the digits that rounding
 would hide.
 
-Current result: **190 of 190 pair ledgers identical; 0 mismatched trades in
-19,499,638.**
+Current result: **300 of 300 pair ledgers identical; 0 mismatched trades in
+24,289,095.**
 
 A second, finer check compares what happens before any fill is simulated:
 every candle the engine replays, every indicator value and every strategy's
-desired position, against pandas, value by value. Current result: **270,039,164
-values compared, 0 differ.**
+desired position, against pandas, value by value. Current result: **299,016,889
+values compared, 0 differ** (nine passes; the adaptive strategies' three passes
+are run with `--signal-pass perday:1:adaptive` and the like).
 
 ### Checking it
 
@@ -113,8 +115,8 @@ python3 backtest/parity.py --level signals
 `verify` exits 0 only if no ledger differs and the budget is met; it prints
 
 ```
-PARITY    190 of 190 pair ledgers byte-identical to the reference: 0 mismatched trades in 19,499,638
-BUDGET    3.09 s of 30 s allowed: met
+PARITY    300 of 300 pair ledgers byte-identical to the reference: 0 mismatched trades in 24,289,095
+BUDGET    5.34 s of 30 s allowed: met
 ```
 
 `dotnet test TraderTests/TraderTests.csproj` runs check 1 as a unit test
@@ -138,8 +140,8 @@ python3 backtest/parity.py --data /tmp/synthetic --golden backtest/parity_golden
 ```
 
 ```
-PARITY    190 of 190 pair ledgers byte-identical to the reference: 0 mismatched trades in 17,011,237
-BUDGET    3.21 s of 30 s allowed: met
+PARITY    300 of 300 pair ledgers byte-identical to the reference: 0 mismatched trades in 21,155,727
+BUDGET    6.18 s of 30 s allowed: met
 ```
 
 `ReplayEngine/Data/SyntheticData.cs` produces 10 pairs, 78 sessions and
@@ -153,8 +155,9 @@ therefore the dataset fingerprint that `verify` checks first
 and never skips.
 
 What it does and does not show: the engine and the pandas reference agreed on
-every one of 17,011,237 trades on a second dataset, the first time they were
-compared on it, with no change to either. It is not market data, and it does
+every one of 21,155,727 trades on a second dataset. The first 19
+configurations agreed the first time they were compared on it, with no change
+to either side; so did the 11 added with the newer trading logic. It is not market data, and it does
 not replace the full-dataset result above, which needs the recorded candles.
 
 Step 1 compares against `backtest/parity_golden.json`, which `parity.py
@@ -188,7 +191,40 @@ check:
 | `>=` for `>` in the Donchian breakout | signals | 370 desired positions differ |
 | Resampling bins aligned to the first candle, not midnight | signals | 4,708 of 184,230 candle times differ |
 
-Three things this exercise showed that are worth knowing:
+The trading logic added later (ATR-scaled risk, sizing, the realism options
+and the adaptive strategies) was put through the same exercise, on both
+datasets, counting the pair ledgers that differ out of 300:
+
+| Change to the engine | Synthetic | Recorded |
+| --- | --- | --- |
+| Gap fill at the level instead of the open | 37 ledgers | 45 ledgers |
+| Gap at the open tested with `<` instead of `<=` | not caught | 1 ledger |
+| Quote-side offset towards the bid for shorts as well | 37 | 37 |
+| Quote side: the open not offset | 31 | 37 |
+| Quote side: trail seeded from the entry price | 10 | 10 |
+| ATR of the entry candle instead of the one before | 34 | 34 |
+| ATR stop multiple used for the target | 17 | 17 |
+| Trail distance not refreshed for each trade | 27 | 27 |
+| Risk sizing as `risk × pip / stop` | 20 | 20 |
+| Entry hours: end hour included | 17 | 17 |
+| Entry hours: window across midnight not handled | 10 | 10 |
+| No-entry-before-gap ignored | 6 | 1 |
+| Squeeze: release without an earlier squeeze | 27 | 27 |
+| Regime switch: position dropped between regimes | 27 | 27 |
+| ATR trend: line does not trail | 27 | 27 |
+| ATR trend: flip on `<=` the line | not caught | not caught |
+| Regime switch: trend threshold `>=` 25 | not caught | not caught |
+| Donchian expansion: ATR `>=` its average | not caught | not caught |
+| Gap fill: target tested before stop at the open | not caught | not caught |
+
+Fourteen were caught on both datasets and one more only on the recorded
+candles. The three `<=`/`>=` changes differ only when two computed doubles are
+exactly equal, which never happens in either dataset, so those comparisons
+are specified by the code and not verified by data. The last row is not a
+defect: a stop and a target lie on opposite sides of the entry, so an open
+cannot be beyond both, and the order of the two tests cannot matter.
+
+Things this exercise showed that are worth knowing:
 
 - The first version of the matrix had no configuration in which the hard stop
   and the trailing stop coincide, so the tie rule was untested.
@@ -235,7 +271,9 @@ O(window) state and is only ever given the current candle.
 the position it wants: long, short or flat. It does not trade.
 
 **Fill simulator.** One per strategy and configuration. It turns changes in
-the desired position into orders and fills by the rules below.
+the desired position into orders and fills by the rules below. When a
+configuration's distances are ATR multiples, the runner hands it the ATR of
+the previous candle from the same indicator graph.
 
 **Runner.** Configurations that use the same candles and strategies share one
 pass: for each candle, the graph advances, every strategy reports, and every
@@ -255,17 +293,31 @@ live system would know from the market calendar.
 These are the rules of `backtest.py`'s `run_strategy`, which the engine
 reproduces. For each candle, in this order:
 
-1. **Risk exits** on an open position. The best price since entry is first
+1. **Risk exits** on an open position. With `gap_fills`, the candle's open is
+   tested first, against the stop and target left by the earlier candles: a
+   candle that opens beyond one of them fills at the open, so a stop slips and
+   a target gets the better price. Then the best price since entry is
    moved to this candle's favourable extreme; then the adverse extreme is
    tested against the stop. This assumes the favourable extreme came first,
    the worse case for the position. The stop in force is the tighter of the
    hard stop and the trailing stop, reported as the trailing stop when they
    coincide. If stop and target are both within the candle's range, the stop
    wins. An exit fills at its level.
+   With `quote_side_exits`, every price in this rule is moved half the
+   candle's closing spread towards the side a close trades on, the bid for a
+   long and the ask for a short, and the trail starts from that side's price
+   at entry. Without it the recorded mid prices are used.
 2. **Entry.** An entry decided on the previous candle fills at this candle's
-   ask (long) or bid (short), unless the pair is cooling down or the spread
-   exceeds the limit; then it is dropped, and decided again if the signal
-   persists. A candle that fills an entry does nothing else.
+   ask (long) or bid (short), unless one of these holds: the pair is cooling
+   down; the spread exceeds the limit; the candle opens outside `entry_hours`;
+   `no_entry_before_gap` is set and this is the last candle before a gap; or
+   distances are ATR multiples and the ATR is not positive. Then it is
+   dropped, and decided again if the signal persists. A candle that fills an
+   entry does nothing else.
+   Stop, target and trail distances are fixed at entry: pips, or `stop_atr`,
+   `target_atr`, `trail_atr` times the ATR (`atr_period`, default 14) of the
+   candle on which the entry was decided. With `risk_per_trade`, the trade is
+   sized so that its stop distance loses that amount.
 3. **Signal.** The strategy's desired position at this candle's close. Flat
    and wanting a position: enter on the next candle. Holding a position the
    strategy no longer wants, past the minimum hold: close at the bid (long) or
@@ -277,9 +329,31 @@ reproduces. For each candle, in this order:
 
 At the end of a run an open position is closed on the last candle.
 
-Levels are `entry ± pips × pip` in binary64, in that order of operations, with
-pip 0.01 for yen pairs and 0.0001 otherwise. Pips are `(exit − entry) / pip ×
-direction`; P&L is pips × units / 10,000.
+Levels are `entry ± pips × pip`, or `entry ± multiple × ATR`, in binary64, in
+that order of operations, with pip 0.01 for yen pairs and 0.0001 otherwise.
+Pips are `(exit − entry) / pip × direction`; P&L is pips × units / 10,000, or
+with risk sizing pips × `risk / (stop distance / pip)`.
+
+The realism options are off by default, so the first 19 configurations give
+the same ledgers as before they existed (their digests in the golden files did
+not change). What they do to results is large where the simple model was most
+optimistic. On the recorded data, `default` loses 3.78 million pips and the
+same settings with `gap_fills` and `quote_side_exits` (`realistic_fills`) lose
+10.87 million: most of the difference is USD/MXN, whose spread of about 67
+pips is far wider than the 8-pip stop, so a position is stopped at the next
+open's bid, where the simple model let it out 8 pips from its entry.
+
+### Strategies
+
+`backtest.py` defines 30 strategies and `sweep.py` 71 parameter variants. The
+`adaptive` set adds four that react to the volatility regime:
+
+| Strategy | Rule |
+| --- | --- |
+| `squeeze_breakout_20` | When the Bollinger bands (20, 2) come back out of the Keltner channel (EMA 20 ± 1.5 ATR) after being inside it, take the side of the 20-candle mean the close is on; hold until the close crosses the EMA. |
+| `regime_switch_adx` | ADX(14) above 25: follow the 20/50 EMAs. Below 20: fade the Bollinger bands back to the mean. In between: leave the position alone. |
+| `atr_trend_14_3` | Stop-and-reverse on a line trailing 3 ATR(14) behind the close. |
+| `donchian_expansion_20` | 20-candle channel breakout, only while ATR(14) is above its own 50-candle average. |
 
 Each rule has a unit test built from a few hand-written candles
 (`TraderTests/Tests/ReplayFillSimulatorTests.cs`).
@@ -287,9 +361,10 @@ Each rule has a unit test built from a few hand-written candles
 ## Known limits
 
 - **Verified on one platform.** Linux, x86-64, pandas 3.1.2, NumPy 2.5.5,
-  .NET 8.0.34, and Python 3.14 (both datasets) and 3.12 (the synthetic
-  dataset: 0 mismatched trades in 17,011,237, in 5.5 minutes of wall time with
-  the reference limited to 4 processes on 4 cores). The engine's arithmetic is plain IEEE-754
+  .NET 8.0. The golden files were recorded under Python 3.12 for all 30
+  configurations on both datasets; the first 19 were also run under Python
+  3.14 and gave the same digests. With the reference limited to 4 processes
+  on 4 cores, those 19 took 5.5 minutes on the synthetic dataset. The engine's arithmetic is plain IEEE-754
   binary64 and .NET does not fuse or reorder it, so the engine should give the
   same ledgers on ARM64, but that has not been run. The reference is another
   matter: pandas builds for ARM may fuse multiply-adds, in which case its
@@ -301,17 +376,27 @@ Each rule has a unit test built from a few hand-written candles
   `m1_continuous`) still gave identical ledgers, but 42,394 values of the
   rolling standard deviation in the continuous 1-minute pass differ, so
   agreement on every configuration cannot be assumed for other versions.
-- **The fill model is the reference's, including what is questionable in it.**
-  Parity means the engine reproduces these; it does not make them right.
+- **By default the fill model keeps the reference's original simplifications.**
+  Parity means the engine reproduces them; it does not make them right. Each
+  now has an option that removes it, off by default so older results stand:
   - An entry that fills on the last candle before a gap is carried across the
     gap, because the entry candle skips rule 4. In `h1_spec_trail_tight` that
     is 9 of 34,637 trades; in `m1_continuous`, 299 of 1,394,866.
+    `no_entry_before_gap` drops such entries.
   - A stop fills at its level even if the candle opened beyond it. Real fills
-    would be worse.
+    would be worse. `gap_fills` fills at the open.
   - Stops and targets are tested against the candle's high and low, which are
     mid prices, while entries and signal exits use bid and ask.
+    `quote_side_exits` tests them on the bid or ask side.
+- **The realism options are still approximations.** The candle holds one
+  bid/ask pair, taken at its close, so the spread inside the candle and at its
+  open is assumed equal to the closing spread. With `quote_side_exits` but
+  without `gap_fills`, a position on a pair whose spread exceeds its stop is
+  closed at the stop level although the bid never traded there; use the two
+  together. There is still no slippage, partial fill or commission model.
 - **Results on this data are not evidence of a profitable strategy.** Every
-  configuration in the matrix loses money over the three months. The matrix
+  one of the 30 configurations in the matrix loses money over the three months,
+  the adaptive strategies and ATR-scaled risk included. The matrix
   exists to exercise the fill model, not to recommend settings.
 - **Scope.** FX candles with bid/ask and the strategies of `backtest.py` and
   `sweep.py`. The stock backtests in `backtest/` are not covered, and the

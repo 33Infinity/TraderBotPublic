@@ -19,6 +19,17 @@
     {"name": "sweep_target_rr",   "mode": "perday", "timeframe": 1, "strategy_set": "sweep", "stop_pips": 15, "target_pips": 10, "min_hold": 2, "cooldown": 1, "max_spread_pips": 2.0},
     {"name": "h1_spec_trail_wide",  "mode": "continuous", "timeframe": 60, "strategy_set": "sweep", "stop_pips": 12, "trail_pips": 10, "min_hold": 3, "cooldown": 1, "max_spread_pips": 2.0, "flat_gap_hours": 6},
     {"name": "h1_spec_trail_tight", "mode": "continuous", "timeframe": 60, "strategy_set": "sweep", "stop_pips": 8, "trail_pips": 6, "min_hold": 2, "cooldown": 1, "max_spread_pips": 2.0, "flat_gap_hours": 6},
-    {"name": "h1_spec_target_rr",   "mode": "continuous", "timeframe": 60, "strategy_set": "sweep", "stop_pips": 15, "target_pips": 10, "min_hold": 2, "cooldown": 1, "max_spread_pips": 2.0, "flat_gap_hours": 6}
+    {"name": "h1_spec_target_rr",   "mode": "continuous", "timeframe": 60, "strategy_set": "sweep", "stop_pips": 15, "target_pips": 10, "min_hold": 2, "cooldown": 1, "max_spread_pips": 2.0, "flat_gap_hours": 6},
+    {"name": "atr_risk",          "mode": "perday", "timeframe": 1, "strategy_set": "all", "stop_atr": 2, "target_atr": 3, "max_spread_pips": 2.0},
+    {"name": "atr_trail_sized",   "mode": "perday", "timeframe": 5, "strategy_set": "all", "stop_atr": 2.5, "trail_atr": 2, "atr_period": 10, "risk_per_trade": 50, "cooldown": 1},
+    {"name": "realistic_fills",   "mode": "perday", "timeframe": 1, "strategy_set": "all", "stop_pips": 8, "target_pips": 12, "gap_fills": true, "quote_side_exits": true},
+    {"name": "realistic_trail",   "mode": "perday", "timeframe": 1, "strategy_set": "all", "stop_pips": 10, "trail_pips": 8, "gap_fills": true, "quote_side_exits": true, "assumed_spread_pips": 0.5, "risk_per_trade": 25},
+    {"name": "gap_fills_only",    "mode": "continuous", "timeframe": 15, "strategy_set": "all", "stop_pips": 10, "target_pips": 20, "trail_pips": 12, "gap_fills": true},
+    {"name": "london_ny_hours",   "mode": "perday", "timeframe": 1, "strategy_set": "all", "stop_pips": 8, "target_pips": 12, "max_spread_pips": 2.0, "entry_hours": [7, 17]},
+    {"name": "asia_hours_wrap",   "mode": "perday", "timeframe": 5, "strategy_set": "all", "stop_pips": 8, "trail_pips": 6, "entry_hours": [22, 6]},
+    {"name": "h1_strict_gap",     "mode": "continuous", "timeframe": 60, "strategy_set": "sweep", "stop_pips": 8, "trail_pips": 6, "min_hold": 2, "cooldown": 1, "max_spread_pips": 2.0, "flat_gap_hours": 6, "no_entry_before_gap": true},
+    {"name": "adaptive_default",  "mode": "perday", "timeframe": 1, "strategy_set": "adaptive", "stop_pips": 8, "target_pips": 12},
+    {"name": "adaptive_m5_atr",   "mode": "perday", "timeframe": 5, "strategy_set": "adaptive", "stop_atr": 2, "trail_atr": 3, "max_spread_pips": 2.0, "gap_fills": true, "quote_side_exits": true},
+    {"name": "adaptive_m15_full", "mode": "continuous", "timeframe": 15, "strategy_set": "adaptive", "stop_atr": 2, "target_atr": 4, "trail_atr": 3, "risk_per_trade": 100, "gap_fills": true, "quote_side_exits": true, "entry_hours": [6, 20], "flat_gap_hours": 6, "no_entry_before_gap": true, "min_hold": 1}
   ]
 }

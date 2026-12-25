@@ -193,6 +193,11 @@ public static class ReplayRunner
             // Fresh indicator and strategy state for every run.
             var graph = new IndicatorGraph();
             var signals = definitions.Select(d => d.Build(graph)).ToArray();
+            // ATR for the configurations whose distances are ATR multiples; asked for
+            // after the strategies, so the nodes the strategies read are unaffected.
+            var atrNodes = executions.Select(e => e.UsesAtr ? graph.Atr(e.AtrPeriod) : null).ToArray();
+            var previousAtr = new double[configCount];
+            Array.Fill(previousAtr, double.NaN);
             for (var c = 0; c < configCount; c++)
                 for (var s = 0; s < strategyCount; s++)
                 {
@@ -215,8 +220,10 @@ public static class ReplayRunner
                 {
                     var gapAfter = hoursToNext > gapHours[c];
                     var offset = c * strategyCount;
+                    var atr = previousAtr[c];
                     for (var s = 0; s < strategyCount; s++)
-                        simulators[offset + s].OnBar(i, time[i], high[i], low[i], bid[i], ask[i], desired[s], gapAfter);
+                        simulators[offset + s].OnBar(i, time[i], open[i], high[i], low[i], bid[i], ask[i], desired[s], gapAfter, atr);
+                    if (atrNodes[c] is { } node) previousAtr[c] = node.Value;
                 }
             }
 

@@ -42,8 +42,45 @@ public sealed record ExecutionConfig
     /// <summary>Close whatever is open on the last candle of the run.</summary>
     public bool FlattenAtEnd { get; init; } = true;
 
-    public bool HasStop => StopPips is > 0 or < 0;
-    public bool HasTarget => TargetPips is > 0 or < 0;
-    public bool HasTrail => TrailPips is > 0 or < 0;
+    /// <summary>Hard stop as a multiple of the ATR at the candle the entry was decided on. Replaces <see cref="StopPips"/>.</summary>
+    public double? StopAtr { get; init; }
+
+    /// <summary>Take-profit as a multiple of that ATR. Replaces <see cref="TargetPips"/>.</summary>
+    public double? TargetAtr { get; init; }
+
+    /// <summary>Trailing distance as a multiple of that ATR. Replaces <see cref="TrailPips"/>.</summary>
+    public double? TrailAtr { get; init; }
+
+    /// <summary>ATR length in candles for the three multiples above.</summary>
+    public int AtrPeriod { get; init; } = 14;
+
+    /// <summary>Size each trade so that its stop distance loses this much. Needs a stop.</summary>
+    public double? RiskPerTrade { get; init; }
+
+    /// <summary>A candle that opens beyond a stop or target fills at the open instead of at the level.</summary>
+    public bool GapFills { get; init; }
+
+    /// <summary>
+    /// Test stops, targets and trails against the side a close trades on (bid
+    /// for longs, ask for shorts), half the candle's closing spread away from
+    /// the recorded mid prices.
+    /// </summary>
+    public bool QuoteSideExits { get; init; }
+
+    /// <summary>Do not open a position on the last candle before a <see cref="FlatGapHours"/> gap.</summary>
+    public bool NoEntryBeforeGap { get; init; }
+
+    /// <summary>Only enter on candles opening in [start, end) hours UTC; start &gt; end wraps past midnight.</summary>
+    public (int Start, int End)? EntryHours { get; init; }
+
+    public bool HasStopAtr => StopAtr is > 0 or < 0;
+    public bool HasTargetAtr => TargetAtr is > 0 or < 0;
+    public bool HasTrailAtr => TrailAtr is > 0 or < 0;
+    public bool UsesAtr => HasStopAtr || HasTargetAtr || HasTrailAtr;
+    public bool HasRiskSizing => RiskPerTrade is > 0 or < 0;
+
+    public bool HasStop => HasStopAtr || StopPips is > 0 or < 0;
+    public bool HasTarget => HasTargetAtr || TargetPips is > 0 or < 0;
+    public bool HasTrail => HasTrailAtr || TrailPips is > 0 or < 0;
     public bool HasGapRule => FlatGapHours is > 0 or < 0;
 }

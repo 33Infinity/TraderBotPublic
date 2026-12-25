@@ -80,6 +80,11 @@ def to_config(entry: dict, folder: str) -> bt.Config:
         timeframe=int(entry.get("timeframe", 1)), strategy_set=entry.get("strategy_set", "all"),
         continuous=entry.get("mode", "perday") == "continuous",
         flat_gap_hours=entry.get("flat_gap_hours"), flatten_eod=bool(entry.get("flatten_eod", True)),
+        stop_atr=entry.get("stop_atr"), target_atr=entry.get("target_atr"), trail_atr=entry.get("trail_atr"),
+        atr_period=int(entry.get("atr_period", 14)), risk_per_trade=entry.get("risk_per_trade"),
+        gap_fills=bool(entry.get("gap_fills", False)), quote_side_exits=bool(entry.get("quote_side_exits", False)),
+        no_entry_before_gap=bool(entry.get("no_entry_before_gap", False)),
+        entry_hours=tuple(entry["entry_hours"]) if entry.get("entry_hours") else None,
     )
 
 

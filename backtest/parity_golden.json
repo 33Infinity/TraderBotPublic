@@ -9,13 +9,13 @@
   "sessions": 78
  },
  "reference": {
-  "python": "3.14.4",
+  "python": "3.12.16",
   "pandas": "3.1.2",
   "numpy": "2.5.5",
   "machine": "x86_64",
   "system": "Linux"
  },
- "trades": 19499638,
+ "trades": 24289095,
  "configs": {
   "default": {
    "trades": 1401971,
@@ -888,6 +888,512 @@
     "USD_MXN": {
      "trades": 0,
      "digest": "43130faf1707bd5dac18a342b7c27f80e3812f252856619092bfcd61b51839f9"
+    }
+   }
+  },
+  "atr_risk": {
+   "trades": 930208,
+   "fingerprint": "c54a959bffa468e62e0409ab320cc4d91b4847a59abc597ef3931f431b388ee6",
+   "symbols": {
+    "AUD_USD": {
+     "trades": 136747,
+     "digest": "d90cf2c5d6ee4f9e363bcaaa6e4c5fe0c89e146632154db02a1e68b844820884"
+    },
+    "EUR_JPY": {
+     "trades": 0,
+     "digest": "43130faf1707bd5dac18a342b7c27f80e3812f252856619092bfcd61b51839f9"
+    },
+    "EUR_USD": {
+     "trades": 135428,
+     "digest": "78458077d9ceafad03006c81fe1faa54ea8bb426e5d0bff046d40e9f3f5537ab"
+    },
+    "GBP_JPY": {
+     "trades": 0,
+     "digest": "43130faf1707bd5dac18a342b7c27f80e3812f252856619092bfcd61b51839f9"
+    },
+    "GBP_USD": {
+     "trades": 125616,
+     "digest": "ff71ff71a2b8b1e938ec068af1b01c4274b53caa806f1cb8aee858710eed1f00"
+    },
+    "NZD_USD": {
+     "trades": 133365,
+     "digest": "e9f4277142f99d9f176db8281760eefadfb073672725dfeb35219c0b40e5db46"
+    },
+    "USD_CAD": {
+     "trades": 131332,
+     "digest": "71c5eeba34724c8a60c2863a2a373f4103e13b9851c7f8b6baa2be9f8d761b77"
+    },
+    "USD_CHF": {
+     "trades": 133080,
+     "digest": "c82cb15abe0060a963054518f457dc551a58971d7a51d526d80d12a2b4d50023"
+    },
+    "USD_JPY": {
+     "trades": 134640,
+     "digest": "8db4637b4af5a733efaf8059df96039f3df67bbbbf21632e6f4d60b3f81e8ccd"
+    },
+    "USD_MXN": {
+     "trades": 0,
+     "digest": "43130faf1707bd5dac18a342b7c27f80e3812f252856619092bfcd61b51839f9"
+    }
+   }
+  },
+  "atr_trail_sized": {
+   "trades": 281802,
+   "fingerprint": "e23c8e2ad193f29d5f24f56e2e5139dde43153a4e4b2b88fde6c8f4699e93608",
+   "symbols": {
+    "AUD_USD": {
+     "trades": 28399,
+     "digest": "68c68abbb46a6e3bace6bcfdabc146686c901778511663c6bb6640b59eb8a943"
+    },
+    "EUR_JPY": {
+     "trades": 28001,
+     "digest": "07fd5e715eb2ff14be2e53b70f6c1de4ee155840fb932d7f2707aed374359bb5"
+    },
+    "EUR_USD": {
+     "trades": 28549,
+     "digest": "eba2689f029c6fcdd3dcf41ebf682ac4330d9a1a3b9a7a9de56b6ae33f7bf50b"
+    },
+    "GBP_JPY": {
+     "trades": 28001,
+     "digest": "38a2f9b351814ce4551c8ca6ade5abfcbd4869730353745dd8490e6976de43f4"
+    },
+    "GBP_USD": {
+     "trades": 28413,
+     "digest": "11b346ae27f2efc913d72da3723bf14fd1b0bace6b22b1367d1bd932cef93041"
+    },
+    "NZD_USD": {
+     "trades": 27988,
+     "digest": "0028d277ff1b8da49cf5afa2e953346dd40866e0425c5f78dbbb7609a6865c63"
+    },
+    "USD_CAD": {
+     "trades": 28459,
+     "digest": "f8868b1f1be82af711c15db384e588695b1142ebc5f2d77b51ac3dffa183d453"
+    },
+    "USD_CHF": {
+     "trades": 28145,
+     "digest": "e35a011b5e5e064a141b54cffb23eae6254506d91df84ba97812b85446b820f9"
+    },
+    "USD_JPY": {
+     "trades": 27922,
+     "digest": "203cd8ba48c8a52d2bf3b9ce1520db5010f9cf64425a9f16b2794edbe108ff69"
+    },
+    "USD_MXN": {
+     "trades": 27925,
+     "digest": "ca3ecf001a26b1009307d7d83136f98aaf26b9932b5780f695cc356a8b38fb8d"
+    }
+   }
+  },
+  "realistic_fills": {
+   "trades": 1401971,
+   "fingerprint": "6846b466e67fb7392c87d83dc253a685d916efa5643d673fb065e8b649c490c8",
+   "symbols": {
+    "AUD_USD": {
+     "trades": 141351,
+     "digest": "bda8f658db198d0655a85c7a4a217717e6f3124e4a726b7ee680899ec2034d6c"
+    },
+    "EUR_JPY": {
+     "trades": 141590,
+     "digest": "29b3f861fc66311efc7fee3930105abecb1d9285b6028379caaa56ebaf7b312d"
+    },
+    "EUR_USD": {
+     "trades": 140105,
+     "digest": "446323418fc67939b9706158dcec022e859f749d01e622d09b55a53521382dff"
+    },
+    "GBP_JPY": {
+     "trades": 141764,
+     "digest": "d97ac08af8721931f01ffbdc564212c16da3376c2ebac6a55b41dcfc46ad35aa"
+    },
+    "GBP_USD": {
+     "trades": 140119,
+     "digest": "43b3763413a4e047b94ff0137265f4d2f7666110617108a1a912427705fbfcb4"
+    },
+    "NZD_USD": {
+     "trades": 138961,
+     "digest": "5c07d310b728229d7bb781f622d3da017d592aa6f8c1372af7b9fd3785177b29"
+    },
+    "USD_CAD": {
+     "trades": 139640,
+     "digest": "61da86ea34d2c8f14a0994e20d8fbf63f71c86392c1bfb15e4cd9bd283bacf99"
+    },
+    "USD_CHF": {
+     "trades": 139744,
+     "digest": "3fe003e8f7a3ec7ddddad05e17e82ffc8c1aea2bd9aa6f25e64ec37e64273e7f"
+    },
+    "USD_JPY": {
+     "trades": 140779,
+     "digest": "ce02b6edfa82b791ecbc0aad846a44849aa32909e5903679738afc8688aa3a0c"
+    },
+    "USD_MXN": {
+     "trades": 137918,
+     "digest": "bcf8d2c3537cfad84354d42edc63074f32b19f73d89739307b2b0ad8cf355dfd"
+    }
+   }
+  },
+  "realistic_trail": {
+   "trades": 1401971,
+   "fingerprint": "820223bff3a4134e92e3cd282b8f9e289838212eae8c9f02496f2b1d5ee9187c",
+   "symbols": {
+    "AUD_USD": {
+     "trades": 141351,
+     "digest": "e10a97093ef8a82aaf607b6096de095ceefd1d5ac362caefd74b5fca6372f8b4"
+    },
+    "EUR_JPY": {
+     "trades": 141590,
+     "digest": "7aa90a7cd47fc83c4b4dc7ec7fb991d7a2318e6dc53587dbc2652dcad25ffc3f"
+    },
+    "EUR_USD": {
+     "trades": 140105,
+     "digest": "8a67d6f15837f66020bfabaee8a38ed7ef70ab8cab90e91e33ffd058f6a0755b"
+    },
+    "GBP_JPY": {
+     "trades": 141764,
+     "digest": "edea1cb3e0a0b7a093b0936c4af147f82bb2662636c3d1d8324d77733b7cc670"
+    },
+    "GBP_USD": {
+     "trades": 140119,
+     "digest": "4507254b2cbab21ebdd4fd8a14b8c5f7147640a04e7101b6dcb87c5d382cd615"
+    },
+    "NZD_USD": {
+     "trades": 138961,
+     "digest": "b3bed979d8c9edbc09b9ae0ad4a999e40a1167c572280e794a9cbae4e871f849"
+    },
+    "USD_CAD": {
+     "trades": 139640,
+     "digest": "4dd2bca783e3c5af53d095a9d7115b9de1d09df0ed24f4867d220ed2f2629932"
+    },
+    "USD_CHF": {
+     "trades": 139744,
+     "digest": "11754f2c0967c6e69d7903a8fc12db3f43ab8c8e0b1f75894d65ac812f73618b"
+    },
+    "USD_JPY": {
+     "trades": 140779,
+     "digest": "f5896560390cdff207951a34b4ff7fc806feef5fd9bed68ef0f7ce97426552aa"
+    },
+    "USD_MXN": {
+     "trades": 137918,
+     "digest": "1c8b7f5f1686b6dac24cb21bde8b6c162ed2991fd183d79b6bf7c8203e8d088f"
+    }
+   }
+  },
+  "gap_fills_only": {
+   "trades": 93602,
+   "fingerprint": "4b902e06ff1e98fa52ea9ec7fedd793770116126a7fc88c72f69e55fc08721d7",
+   "symbols": {
+    "AUD_USD": {
+     "trades": 9470,
+     "digest": "33467b826664c0e47283d49452cf25b618949e484f833d69a59663a45f7b0e8b"
+    },
+    "EUR_JPY": {
+     "trades": 9373,
+     "digest": "c1a56cd48f2afa5a0e9b80235a9b3f216379b9f4596d4739a69726c28fa78162"
+    },
+    "EUR_USD": {
+     "trades": 9334,
+     "digest": "6cc82bc06ec8e025f28ab9bf53c2d656f2ab3bf189fcb66774879442a98c0bfc"
+    },
+    "GBP_JPY": {
+     "trades": 9077,
+     "digest": "e66b2f9d50b0a284efcb7264afa60896d3c0876627d71d10ac805e563ce06852"
+    },
+    "GBP_USD": {
+     "trades": 9360,
+     "digest": "e3d5be1d1279d54d519be2d1b7cf8b091c82d881decf28b9cae314379b7582e5"
+    },
+    "NZD_USD": {
+     "trades": 9329,
+     "digest": "8c0441131add9e1e0ccae6142cc0cee1b950602e51d062a0109854d71ddfed8f"
+    },
+    "USD_CAD": {
+     "trades": 9570,
+     "digest": "2611deeb5f6ff4e4db368a93dc1f4dfa738cf60dd2446cea074162c5180624f4"
+    },
+    "USD_CHF": {
+     "trades": 9314,
+     "digest": "1d4a6f6dc5ec4a5e65cfa6c61999ff8b910e7f6dd4ea7b22c2a8311b7af440af"
+    },
+    "USD_JPY": {
+     "trades": 9286,
+     "digest": "75fbb13db8d3e5fdf4e12093ec79eb98e885f86bebefbaba0eef018be54487c9"
+    },
+    "USD_MXN": {
+     "trades": 9489,
+     "digest": "c8f3a1658b673b1686ed06dde48233b930fdec06a5b24727943b066f6eeb4716"
+    }
+   }
+  },
+  "london_ny_hours": {
+   "trades": 417813,
+   "fingerprint": "56a93d2ee0b8c64934c71859e5d1277e36636583d73817b149cfefbc075c09ae",
+   "symbols": {
+    "AUD_USD": {
+     "trades": 60495,
+     "digest": "c305131e0dbef6dda4ab6849ac5323c1a807c77e31738fc5a9d8a0d105322811"
+    },
+    "EUR_JPY": {
+     "trades": 0,
+     "digest": "43130faf1707bd5dac18a342b7c27f80e3812f252856619092bfcd61b51839f9"
+    },
+    "EUR_USD": {
+     "trades": 59848,
+     "digest": "4e6dc0b346c78dc861a0157db666b4b9e2534e1cdd399135452c872bfa529a1e"
+    },
+    "GBP_JPY": {
+     "trades": 0,
+     "digest": "43130faf1707bd5dac18a342b7c27f80e3812f252856619092bfcd61b51839f9"
+    },
+    "GBP_USD": {
+     "trades": 59011,
+     "digest": "97cf51a7e4b5055c61e5009a04d00d074fb7e385e5707d8e69aa55e9aee54db6"
+    },
+    "NZD_USD": {
+     "trades": 59420,
+     "digest": "38c3f0e3db6a0333c3f53a3a769e2db8dc61e373c007db683de7843737de03da"
+    },
+    "USD_CAD": {
+     "trades": 59453,
+     "digest": "30cb67e8862fccd08c56d598922d4c8e82d7e04694e5eaff6cd38cf2894b73f2"
+    },
+    "USD_CHF": {
+     "trades": 59748,
+     "digest": "9939b22db652289b61e9a5e486e8fd5e6710decb5789b713cb379dd996773273"
+    },
+    "USD_JPY": {
+     "trades": 59838,
+     "digest": "02aff9a09fbf27a6eaf5597e8def06919cd179891717228a9f91503e40e35031"
+    },
+    "USD_MXN": {
+     "trades": 0,
+     "digest": "43130faf1707bd5dac18a342b7c27f80e3812f252856619092bfcd61b51839f9"
+    }
+   }
+  },
+  "asia_hours_wrap": {
+   "trades": 100768,
+   "fingerprint": "401ba9657c8b3f7f0d38789a0e8615de89e9337968ac48d6b66095f518efadbe",
+   "symbols": {
+    "AUD_USD": {
+     "trades": 10250,
+     "digest": "eed8e9a4a84460be4c32f78d9a5c1512b7738f09d10fe0e9b91a6bfba72e7190"
+    },
+    "EUR_JPY": {
+     "trades": 10130,
+     "digest": "07795dfa93ddd5f6aa907009f6263eeca79685bec778913f647b41213edff397"
+    },
+    "EUR_USD": {
+     "trades": 10290,
+     "digest": "f3f2bc58faa5542960cc9ec7d2c62c3a2240f2b7446ca6638bfb65c0aa152f28"
+    },
+    "GBP_JPY": {
+     "trades": 10063,
+     "digest": "f03c1f9f949bcba2c63a2a16d9139cfaaaee51f1c2dfae5acf09866fa033ab80"
+    },
+    "GBP_USD": {
+     "trades": 10108,
+     "digest": "084cd435177230c2921f1a14fe60c9a84e464cb137959d7f8bbf5fc1013cfc47"
+    },
+    "NZD_USD": {
+     "trades": 9867,
+     "digest": "6ba2c21251bbe9a9ef98f5059dc851b26cb3555ffddd5750a1b8453e9a6243a8"
+    },
+    "USD_CAD": {
+     "trades": 9991,
+     "digest": "e584720c3cfd97f76cb927a6fe04bdf2f1c0649e90706938bd334e43c4601fd0"
+    },
+    "USD_CHF": {
+     "trades": 9892,
+     "digest": "1cdaf8c5add54da1799353647eea8694624ad08045e48ac09b58bb37f7a89e39"
+    },
+    "USD_JPY": {
+     "trades": 10045,
+     "digest": "74ed61c07ae96a7a8a20e79bd399b2dfc6aa5ddbe5881db8757e86042cc7ca2f"
+    },
+    "USD_MXN": {
+     "trades": 10132,
+     "digest": "3b5feea523a147da5c8023ff35068672cd82fcbd5bbe4fbb10d09751b5660054"
+    }
+   }
+  },
+  "h1_strict_gap": {
+   "trades": 34633,
+   "fingerprint": "0d34764cb9d7de22eed7ed29b068bf055fdf5eb6b9987be19b7bd61d9fd45a53",
+   "symbols": {
+    "AUD_USD": {
+     "trades": 5011,
+     "digest": "4b8ed5ce3c80a6aebeb1d2b3a9eaf27ea501d32fc1a8be3ed141efd7b76f1546"
+    },
+    "EUR_JPY": {
+     "trades": 0,
+     "digest": "43130faf1707bd5dac18a342b7c27f80e3812f252856619092bfcd61b51839f9"
+    },
+    "EUR_USD": {
+     "trades": 5043,
+     "digest": "530671623605f5a328d850518e029cd61f7c9be56e1ca822c1a70355de1860a0"
+    },
+    "GBP_JPY": {
+     "trades": 0,
+     "digest": "43130faf1707bd5dac18a342b7c27f80e3812f252856619092bfcd61b51839f9"
+    },
+    "GBP_USD": {
+     "trades": 4912,
+     "digest": "14e453a8d62e361433326d8a85b11b916cbf09c7f6fa5519fd35dbed4c038e8e"
+    },
+    "NZD_USD": {
+     "trades": 4867,
+     "digest": "03ab14795a16c71996f3afabf86d3da93cdf24481bf38173e0b05dff02e0d3c9"
+    },
+    "USD_CAD": {
+     "trades": 5037,
+     "digest": "0079db55e3f1bdfdb3280527e2a599e5f7dcf97610745f9cddce546a2d8d7126"
+    },
+    "USD_CHF": {
+     "trades": 4992,
+     "digest": "028c20ff8f1d112c7451f3dad50ce71adac16871c8f5384b22fe254f5d52c75c"
+    },
+    "USD_JPY": {
+     "trades": 4771,
+     "digest": "4832083dc65512f8c12e7f0978e70b1c8a9f1d2f54a57c605baf8b07fd0354a6"
+    },
+    "USD_MXN": {
+     "trades": 0,
+     "digest": "43130faf1707bd5dac18a342b7c27f80e3812f252856619092bfcd61b51839f9"
+    }
+   }
+  },
+  "adaptive_default": {
+   "trades": 106568,
+   "fingerprint": "d7896f301d5af01e8850d0da89636cfb7b76e30c92934b13a512c649c8cf6266",
+   "symbols": {
+    "AUD_USD": {
+     "trades": 10712,
+     "digest": "c5ed0dba975c798c98b849152de1cac116d497a69b1d3dcc2613e621c71b1b1d"
+    },
+    "EUR_JPY": {
+     "trades": 10730,
+     "digest": "0cad6fcd7ef0cd292dc8fe53169d46a79c43bf9a68aba8acefc8f729d6eaab13"
+    },
+    "EUR_USD": {
+     "trades": 10812,
+     "digest": "b60930920c3cdfc765d4c8b8eeb78c0f0ff080158b6e4d0b6041ef4b1e6b6502"
+    },
+    "GBP_JPY": {
+     "trades": 10651,
+     "digest": "b25644a9f53b605994e4a8acf95ed4bc0b8b0cc65c093dce91e93828f9061d8c"
+    },
+    "GBP_USD": {
+     "trades": 10680,
+     "digest": "d8e6ea2d76c020d62f328f4ce2702a1b9e895186bba4a4c3ced06423a5bd0178"
+    },
+    "NZD_USD": {
+     "trades": 10511,
+     "digest": "3de4130f74a2bc1372d862e8dff46c04fc1665db1d4a5b4fe9d4823073fed054"
+    },
+    "USD_CAD": {
+     "trades": 10918,
+     "digest": "3fc69a5d302ec80d4ba0641e3f3d46dec25c260402b2240d495dc97b132d0565"
+    },
+    "USD_CHF": {
+     "trades": 10785,
+     "digest": "fb00dec3749372a728f8d60ebd457ae4b32446e96f3046b36f2ebb1679263989"
+    },
+    "USD_JPY": {
+     "trades": 10177,
+     "digest": "4373e2441cbd9cbfdedfc4b95f036f602a30673166f25729c935f41c7e38c14e"
+    },
+    "USD_MXN": {
+     "trades": 10592,
+     "digest": "3952c060cb5a587d65cb66b1acac8569a210bdd24ddaac54ae56fbc9837c6782"
+    }
+   }
+  },
+  "adaptive_m5_atr": {
+   "trades": 14031,
+   "fingerprint": "5e8088eccb94285dec0d316ec42578b53fa78ef3d6032e5b0c3aefe10e5032b2",
+   "symbols": {
+    "AUD_USD": {
+     "trades": 1982,
+     "digest": "eb227d10276d76367bccd5bcb9d7ee363fef659c6eb143941ac8b21e9ae55cd8"
+    },
+    "EUR_JPY": {
+     "trades": 0,
+     "digest": "43130faf1707bd5dac18a342b7c27f80e3812f252856619092bfcd61b51839f9"
+    },
+    "EUR_USD": {
+     "trades": 2072,
+     "digest": "cf4bd3f85cd3cee9f3e0500062e027542a1aabba5a4169c75d40d8279d03a27e"
+    },
+    "GBP_JPY": {
+     "trades": 0,
+     "digest": "43130faf1707bd5dac18a342b7c27f80e3812f252856619092bfcd61b51839f9"
+    },
+    "GBP_USD": {
+     "trades": 1958,
+     "digest": "f15f690a061c8009c7aee2256e1735c57d9cb6cada1d6f59ade95291fa2ba17f"
+    },
+    "NZD_USD": {
+     "trades": 1997,
+     "digest": "d1f39cf71646e2409f22607273486297187895571de6cb8fe07c0c10d5d7c3f7"
+    },
+    "USD_CAD": {
+     "trades": 2080,
+     "digest": "9bac3299c3b66916cc3e1f5a6559a910214202f4a1924590010cdb250d8d8c68"
+    },
+    "USD_CHF": {
+     "trades": 2079,
+     "digest": "b461947921dc08c1e5b3623b6ca403a236e5ad5b4b2228a719d4837636de795a"
+    },
+    "USD_JPY": {
+     "trades": 1863,
+     "digest": "018c10090536f63a914e0f9d2cd5ccc750597449ec86efeff7f898e8f4ef7bf3"
+    },
+    "USD_MXN": {
+     "trades": 0,
+     "digest": "43130faf1707bd5dac18a342b7c27f80e3812f252856619092bfcd61b51839f9"
+    }
+   }
+  },
+  "adaptive_m15_full": {
+   "trades": 6090,
+   "fingerprint": "80869df56b9a7a325752b56f3adec55ba4d94dfe8636b7f2c0c170ed0f7886f0",
+   "symbols": {
+    "AUD_USD": {
+     "trades": 587,
+     "digest": "31ca39f8d01394a5b444aa3840f1f40ef17f764cd2fff294a73670b89654b711"
+    },
+    "EUR_JPY": {
+     "trades": 575,
+     "digest": "527625a044e0f4094443512cac020fe8ff5878a71e8a8ea3869b77cf460b48a6"
+    },
+    "EUR_USD": {
+     "trades": 631,
+     "digest": "e8602eb372de6b0ba8fc539222830c93c76ffb16acee130263ff7c6e9057fa02"
+    },
+    "GBP_JPY": {
+     "trades": 588,
+     "digest": "81ba98a064c3dba25a41dcfa8534075cef13af8a256f958baf7892ca591d6af3"
+    },
+    "GBP_USD": {
+     "trades": 675,
+     "digest": "53534b349cf3a862549b4011b0830a75dfa98a1befd8e538b44c2eeaf45da180"
+    },
+    "NZD_USD": {
+     "trades": 552,
+     "digest": "04e5d425648286b33c3ae1edcecd0bada2a808c58266fce85a495e0b3ebe692c"
+    },
+    "USD_CAD": {
+     "trades": 666,
+     "digest": "74648fda9626f5683cf7034d57ec4ed7387156708d18faa882fbac49315bd1fe"
+    },
+    "USD_CHF": {
+     "trades": 651,
+     "digest": "4cf168283d2cdd1dd0f3fbd9d8730243aa0156f44ca68f9b511a6810a83a9dc2"
+    },
+    "USD_JPY": {
+     "trades": 537,
+     "digest": "c84602046c30e036c16ef1ca9630eb0d705d57bb667e2308b54f97254724339f"
+    },
+    "USD_MXN": {
+     "trades": 628,
+     "digest": "90e947a8cbc73a782857cf2e60eb2df4ebaaa713bb7544dfc14a025cfafe3261"
     }
    }
   }

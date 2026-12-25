@@ -26,8 +26,9 @@ public static class StrategyCatalog
     public static IReadOnlyList<StrategyDefinition> Confluence { get; } = BuildConfluence();
     public static IReadOnlyList<StrategyDefinition> All { get; } = Simple.Concat(Confluence).ToArray();
     public static IReadOnlyList<StrategyDefinition> Sweep { get; } = BuildSweep();
+    public static IReadOnlyList<StrategyDefinition> Adaptive { get; } = BuildAdaptive();
 
-    public static IReadOnlyList<string> SetNames { get; } = new[] { "simple", "confluence", "all", "sweep" };
+    public static IReadOnlyList<string> SetNames { get; } = new[] { "simple", "confluence", "all", "sweep", "adaptive" };
 
     public static IReadOnlyList<StrategyDefinition> Set(string name) => name switch
     {
@@ -35,6 +36,7 @@ public static class StrategyCatalog
         "confluence" => Confluence,
         "all" => All,
         "sweep" => Sweep,
+        "adaptive" => Adaptive,
         _ => throw new ArgumentException($"Unknown strategy set '{name}'. Known: {string.Join(", ", SetNames)}."),
     };
 
@@ -151,6 +153,103 @@ public static class StrategyCatalog
                           () => r.Value > 70 && k.Value > 80, () => r.Value <= 50);
         }),
     };
+
+    // ---- the 4 adaptive strategies: react to the volatility regime ---------
+
+    private static StrategyDefinition[] BuildAdaptive() => new StrategyDefinition[]
+    {
+        // Bollinger bands come back out of the Keltner channel: take the side of
+        // the mean the close is on, hold until the close crosses the EMA.
+        new("squeeze_breakout_20", g =>
+        {
+            Node c = g.Close, mid = g.Sma(20), sd = g.Std(20), e = g.Ema(20), a = g.Atr(20);
+            var was = false;
+            var release = false;
+            var step = Revert(() => release && c.Value > mid.Value, () => c.Value < e.Value,
+                              () => release && c.Value < mid.Value, () => c.Value > e.Value);
+            return () =>
+            {
+                var squeezed = mid.Value + 2.0 * sd.Value < e.Value + a.Value * 1.5 &&
+                               mid.Value - 2.0 * sd.Value > e.Value - a.Value * 1.5;
+                release = was && !squeezed;
+                was = squeezed;
+                return step();
+            };
+        }),
+        // Follow the EMAs when ADX shows a trend, fade the bands when it shows
+        // none, leave the position alone in between.
+        new("regime_switch_adx", g =>
+        {
+            Node c = g.Close, fast = g.Ema(20), slow = g.Ema(50), mid = g.Sma(20), sd = g.Std(20), a = g.Adx(14);
+            var position = 0;
+            return () =>
+            {
+                if (a.Value > 25.0)
+                {
+                    position = fast.Value > slow.Value ? 1 : fast.Value < slow.Value ? -1 : 0;
+                }
+                else if (a.Value < 20.0 && !double.IsNaN(mid.Value))
+                {
+                    if (position == 0)
+                    {
+                        if (c.Value < mid.Value - 2.0 * sd.Value) position = 1;
+                        else if (c.Value > mid.Value + 2.0 * sd.Value) position = -1;
+                    }
+                    else if (position == 1 && c.Value >= mid.Value) position = 0;
+                    else if (position == -1 && c.Value <= mid.Value) position = 0;
+                }
+                return position;
+            };
+        }),
+        // Stop-and-reverse on a line trailing 3 ATRs behind the close.
+        new("atr_trend_14_3", g =>
+        {
+            Node c = g.Close, a = g.Atr(14);
+            const double k = 3.0;
+            var position = 0;
+            var line = 0.0;
+            var previous = double.NaN;
+            var seen = false;
+            return () =>
+            {
+                var close = c.Value;
+                if (position == 0)
+                {
+                    if (seen)
+                    {
+                        if (close > previous) { position = 1; line = close - k * a.Value; }
+                        else if (close < previous) { position = -1; line = close + k * a.Value; }
+                    }
+                }
+                else if (position == 1)
+                {
+                    if (close < line) { position = -1; line = close + k * a.Value; }
+                    else line = PythonMax(line, close - k * a.Value);
+                }
+                else
+                {
+                    if (close > line) { position = 1; line = close - k * a.Value; }
+                    else line = PythonMin(line, close + k * a.Value);
+                }
+                previous = close;
+                seen = true;
+                return position;
+            };
+        }),
+        // Channel breakout, only while ATR is above its own 50-candle average.
+        new("donchian_expansion_20", g =>
+        {
+            Node c = g.Close, hh = g.Lag(g.Max(g.High, 20), 1), ll = g.Lag(g.Min(g.Low, 20), 1);
+            Node a = g.Atr(14), average = g.Sma(g.Atr(14), 50);
+            return () => State(c.Value > hh.Value && a.Value > average.Value, c.Value < ll.Value && a.Value > average.Value);
+        }),
+    };
+
+    /// <summary>Python's <c>max(a, b)</c>: b only if it is strictly greater.</summary>
+    private static double PythonMax(double a, double b) => b > a ? b : a;
+
+    /// <summary>Python's <c>min(a, b)</c>: b only if it is strictly less.</summary>
+    private static double PythonMin(double a, double b) => b < a ? b : a;
 
     // ---- the 71 strategies of the parameter sweep -------------------------
 

@@ -39,7 +39,7 @@ python backtest.py --min-hold 10 --cooldown 5 --max-spread-pips 2.0
 - `--continuous` — run the whole period as one series per pair instead of resetting each day;
   with `--flat-gap-hours H`, positions are closed before any gap in the data longer than H hours
   (use 6 to stay flat over weekends).
-- `--strategy-set simple|confluence|all|sweep` — 15, 15, 30 or the 71 strategies of `sweep.py`.
+- `--strategy-set simple|confluence|all|sweep|adaptive` — 15, 15, 30, the 71 strategies of `sweep.py`, or the 4 adaptive ones.
 - `--trail-pips X` — trailing stop: exit when price retraces X pips from the best
   point reached (0 = off). **Lets winners run** — pair with `--target-pips 0` to
   uncap them. This is how you capture big trend moves instead of clipping them at a
@@ -91,6 +91,45 @@ you scan for a strategy that *consistently* works.
   and rely purely on each strategy's own exits).
 - One position at a time per (symbol, strategy); flattened at end of day.
 - Pip size = 0.01 for `*_JPY` pairs, else 0.0001.
+
+### Volatility-scaled risk and sizing
+
+Fixed pip distances treat a quiet hour and a news hour alike. These options size the
+distances from the market instead; each replaces its `--*-pips` twin:
+
+- `--stop-atr K`, `--target-atr K`, `--trail-atr K`: distance = K × ATR, taken at the bar on
+  which the entry was decided (the bar before the fill) and fixed for the life of the trade.
+  `--atr-period N` sets the ATR length (default 14). An entry with no positive ATR is skipped.
+- `--risk-per-trade X`: size every trade so that its stop distance loses X (in the same
+  $-per-pip convention as `--units`). A wide stop then means a small position. Needs a stop.
+
+### More realistic fills
+
+Off by default, so earlier results do not change. Each removes an optimism of the simple model:
+
+- `--gap-fills`: a bar that **opens** beyond a stop or target fills at the open, not at the
+  level. Stops slip; targets get the better price.
+- `--quote-side-exits`: stops, targets and trails are tested on the side a close trades on
+  (bid for longs, ask for shorts), half the bar's closing spread from the mid prices in the
+  candle. Without it a long's stop is tested against mid lows although it would be sold at
+  the bid. Use it together with `--gap-fills`: on a pair whose spread is wider than the stop,
+  the position is then closed at the next open's bid instead of at a level the bid never traded.
+- `--no-entry-before-gap`: with `--flat-gap-hours`, do not open a position on the last bar
+  before a gap (the simple model carries such an entry over the weekend).
+- `--entry-hours START-END`: only enter on bars opening in these UTC hours, e.g. `7-17` for
+  London and New York; `22-6` wraps past midnight. Exits are never restricted.
+
+### Adaptive strategies (`--strategy-set adaptive`)
+
+Four strategies that react to the volatility regime instead of fixed thresholds:
+
+- `squeeze_breakout_20`: when the Bollinger bands come back out of the Keltner channel after
+  a quiet spell, take the side of the mean the close is on; hold until it crosses the EMA.
+- `regime_switch_adx`: follow the 20/50 EMAs when ADX > 25, fade the Bollinger bands when
+  ADX < 20, and leave the position alone in between.
+- `atr_trend_14_3`: stop-and-reverse on a line trailing 3 ATRs behind the close.
+- `donchian_expansion_20`: 20-bar channel breakout, taken only while ATR is above its own
+  50-bar average.
 
 ## Strategies included (15)
 

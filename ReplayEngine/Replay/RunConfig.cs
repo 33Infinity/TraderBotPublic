@@ -34,6 +34,17 @@ public sealed record RunConfig
     public double? AssumedSpreadPips { get; init; }
     public double? FlatGapHours { get; init; }
     public bool FlattenEod { get; init; } = true;
+    public double? StopAtr { get; init; }
+    public double? TargetAtr { get; init; }
+    public double? TrailAtr { get; init; }
+    public int AtrPeriod { get; init; } = 14;
+    public double? RiskPerTrade { get; init; }
+    public bool GapFills { get; init; }
+    public bool QuoteSideExits { get; init; }
+    public bool NoEntryBeforeGap { get; init; }
+
+    /// <summary>[start, end) hours UTC in which entries are allowed; null for any hour.</summary>
+    public int[]? EntryHours { get; init; }
 
     [JsonIgnore]
     public bool Continuous => Mode == "continuous";
@@ -51,6 +62,15 @@ public sealed record RunConfig
         AssumedSpreadPips = AssumedSpreadPips,
         FlatGapHours = FlatGapHours,
         FlattenAtEnd = FlattenEod,
+        StopAtr = StopAtr,
+        TargetAtr = TargetAtr,
+        TrailAtr = TrailAtr,
+        AtrPeriod = AtrPeriod,
+        RiskPerTrade = RiskPerTrade,
+        GapFills = GapFills,
+        QuoteSideExits = QuoteSideExits,
+        NoEntryBeforeGap = NoEntryBeforeGap,
+        EntryHours = EntryHours is null ? null : (EntryHours[0], EntryHours[1]),
     };
 
     public void Validate()
@@ -67,9 +87,19 @@ public sealed record RunConfig
                      ("units", (double?)Units), ("stop_pips", StopPips), ("target_pips", TargetPips),
                      ("trail_pips", TrailPips), ("max_spread_pips", MaxSpreadPips),
                      ("assumed_spread_pips", AssumedSpreadPips), ("flat_gap_hours", FlatGapHours),
+                     ("stop_atr", StopAtr), ("target_atr", TargetAtr), ("trail_atr", TrailAtr),
+                     ("risk_per_trade", RiskPerTrade),
                  })
             if (value is { } v && !(v >= 0 && double.IsFinite(v)))
                 throw new ArgumentException($"{Name}: {field} must be a finite, non-negative number.");
+        if (AtrPeriod < 1) throw new ArgumentException($"{Name}: atr_period must be at least 1.");
+        if (Execution.HasStopAtr && StopPips is > 0 || Execution.HasTargetAtr && TargetPips is > 0 ||
+            Execution.HasTrailAtr && TrailPips is > 0)
+            throw new ArgumentException($"{Name}: give a distance in pips or as an ATR multiple, not both.");
+        if (Execution.HasRiskSizing && !Execution.HasStop)
+            throw new ArgumentException($"{Name}: risk_per_trade needs stop_pips or stop_atr.");
+        if (EntryHours is not null && (EntryHours.Length != 2 || EntryHours.Any(h => h is < 0 or > 24) || EntryHours[0] == EntryHours[1]))
+            throw new ArgumentException($"{Name}: entry_hours must be two different hours [start, end] between 0 and 24.");
         Strategies.StrategyCatalog.Set(StrategySet);
     }
 }
